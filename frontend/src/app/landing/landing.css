@@ -1,0 +1,239 @@
+/* Mobile primeiro; telas maiores nas media queries do fim. */
+:host {
+  display: block;
+}
+
+section {
+  padding-block: var(--space-5);
+}
+
+h1 {
+  font-size: clamp(2.25rem, 8vw, 3.75rem);
+}
+
+h2 {
+  font-size: clamp(1.75rem, 5vw, 2.5rem);
+}
+
+.lead {
+  font-size: 1.2rem;
+  max-width: 40rem;
+}
+
+.hero {
+  display: grid;
+  gap: var(--space-4);
+  padding-block: var(--space-4);
+}
+
+.hearth {
+  width: min(100%, 26rem);
+  justify-self: center;
+}
+
+.stones {
+  fill: none;
+  stroke: #4a3a33;
+  stroke-width: 26;
+  stroke-linecap: round;
+  stroke-dasharray: 34 37;
+}
+
+.seats {
+  fill: var(--color-rust);
+}
+
+.flame {
+  transform-origin: 200px 200px;
+  animation: flicker 4s ease-in-out infinite;
+}
+
+@keyframes flicker {
+  50% {
+    transform: scale(1.05) rotate(3deg);
+  }
+}
+
+.eyebrow {
+  color: var(--color-accent-text);
+  font-weight: 700;
+}
+
+.ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+}
+
+.hint {
+  font-size: 0.95rem;
+}
+
+.center {
+  text-align: center;
+}
+
+.center > .lead {
+  margin-inline: auto;
+}
+
+.grid {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.card {
+  padding: var(--space-3);
+  border: 1px solid #ecd9c4;
+  border-radius: var(--radius);
+  background: var(--color-white);
+  box-shadow: 0 0.75rem 2rem rgb(168 66 15 / 8%);
+}
+
+.card h3 {
+  color: var(--color-accent-text);
+  font-size: 1.35rem;
+}
+
+.card p:last-child {
+  margin-bottom: 0;
+}
+
+.warm {
+  background: linear-gradient(160deg, #ffe9c2, var(--color-white) 70%);
+}
+
+/* textura de papel das cartas */
+.paper {
+  background: repeating-linear-gradient(#fffaf0 0 1.7rem, #f3e6cf 1.7rem calc(1.7rem + 1px));
+}
+
+.icon {
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-bottom: var(--space-2);
+  padding: 0.55rem;
+  border-radius: 50%;
+  background: var(--color-orange);
+  fill: none;
+  stroke: var(--color-black);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.number {
+  display: block;
+  color: var(--color-rust);
+  font: 600 2.5rem/1.2 var(--font-title);
+}
+
+.dark {
+  background: var(--color-black);
+  color: var(--color-white);
+}
+
+.dark h2 {
+  color: var(--color-amber);
+}
+
+.checks {
+  padding-left: 1.2rem;
+  font-size: 1.15rem;
+}
+
+.checks li {
+  margin-bottom: var(--space-1);
+}
+
+.faq {
+  max-width: 46rem;
+}
+
+details {
+  border-bottom: 1px solid #ecd9c4;
+}
+
+summary {
+  padding-block: var(--space-2);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.price {
+  font: 600 1.5rem var(--font-title);
+}
+
+.waitlist {
+  text-align: center;
+}
+
+.field {
+  margin-inline: auto;
+}
+
+label {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-weight: 700;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-width: 36rem;
+}
+
+input {
+  flex: 1;
+  min-height: 3rem;
+  padding-inline: var(--space-2);
+  border: 2px solid #6b5b52;
+  border-radius: 999px;
+  font: inherit;
+}
+
+input[aria-invalid='true'] {
+  border-color: var(--color-rust);
+}
+
+.message {
+  min-height: 1.6em;
+  margin-top: var(--space-1);
+  color: var(--color-accent-text);
+  font-weight: 600;
+}
+
+@media (min-width: 40rem) {
+  .field {
+    flex-direction: row;
+  }
+}
+
+@media (min-width: 40rem) {
+  .grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 56rem) {
+  .hero {
+    grid-template-columns: 1.1fr 1fr;
+    align-items: center;
+    padding-block: var(--space-5);
+  }
+
+  .three {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .four {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}

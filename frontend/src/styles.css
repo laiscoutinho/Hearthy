@@ -1,0 +1,112 @@
+/* Tokens de design: seção 2 do contexto. */
+:root {
+  --color-orange: #ff7a1a;
+  --color-amber: #ffb62e;
+  --color-rust: #a8420f;
+  --color-black: #0b0b0b;
+  --color-white: #ffffff;
+
+  /* Texto sobre fundo claro usa preto ou ferrugem: laranja e âmbar não têm contraste suficiente. */
+  --color-text: var(--color-black);
+  --color-accent-text: var(--color-rust);
+  --color-focus: var(--color-rust);
+
+  --font-title: 'Fraunces Variable', Georgia, serif;
+  --font-body: 'Manrope Variable', system-ui, sans-serif;
+
+  --space-1: 0.5rem;
+  --space-2: 1rem;
+  --space-3: 1.5rem;
+  --space-4: 2.5rem;
+  --space-5: 4rem;
+  --radius: 1.25rem;
+  --content-width: 68rem;
+
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  color: var(--color-text);
+  background: var(--color-white);
+  font-family: var(--font-body);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-title);
+  line-height: 1.15;
+  margin: 0 0 var(--space-2);
+  text-wrap: balance;
+}
+
+p {
+  margin: 0 0 var(--space-2);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.container {
+  width: min(100% - 2 * var(--space-3), var(--content-width));
+  margin-inline: auto;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3rem;
+  padding: var(--space-1) var(--space-3);
+  border: 2px solid var(--color-orange);
+  border-radius: 999px;
+  background: var(--color-orange);
+  color: var(--color-black);
+  font: 700 1rem var(--font-body);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--color-amber);
+  border-color: var(--color-amber);
+}
+
+.button.secondary {
+  border-color: currentColor;
+  background: transparent;
+  color: inherit;
+}
+
+main:focus,
+section:focus {
+  outline: none;
+}

@@ -1,0 +1,40 @@
+@let t = i18n.text();
+
+<a class="skip-link" href="#content" (click)="skipToContent($event, content)">{{ t.skipLink }}</a>
+
+<header class="header container">
+  <a class="logo" routerLink="/" [attr.aria-label]="t.header.home">
+    <svg viewBox="186 142 226 326" aria-hidden="true">
+      <circle cx="296" cy="358" r="110" fill="var(--color-orange)" />
+      <circle cx="342" cy="264" r="70" fill="var(--color-amber)" />
+      <circle cx="278" cy="176" r="34" fill="var(--color-orange)" />
+    </svg>
+    hearthy
+  </a>
+
+  <div class="actions">
+    <div class="languages" role="group" [attr.aria-label]="t.languageLabel">
+      <button type="button" lang="en" aria-label="English" [attr.aria-pressed]="i18n.language() === 'en'"
+        (click)="i18n.use('en')">EN</button>
+      <button type="button" lang="pt-BR" aria-label="Português (Brasil)"
+        [attr.aria-pressed]="i18n.language() === 'pt-BR'" (click)="i18n.use('pt-BR')">PT-BR</button>
+    </div>
+    <button type="button" class="button access" (click)="openAccess()">{{ t.header.access }}</button>
+  </div>
+</header>
+
+<main #content id="content" tabindex="-1">
+  <router-outlet />
+</main>
+
+<app-footer />
+
+<!-- Acesso de mentira: ainda não existe login, então nada é pedido à pessoa. -->
+<dialog #access aria-labelledby="access-title">
+  <h2 id="access-title">{{ t.access.title }}</h2>
+  <p>{{ t.access.body }}</p>
+  <div class="dialog-actions">
+    <a class="button" routerLink="/" fragment="waitlist" (click)="access.close()">{{ t.access.waitlist }}</a>
+    <button type="button" class="button secondary" (click)="access.close()">{{ t.access.close }}</button>
+  </div>
+</dialog>

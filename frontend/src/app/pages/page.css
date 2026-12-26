@@ -1,0 +1,21 @@
+:host {
+  display: block;
+  padding-block: var(--space-5);
+  text-align: center;
+  min-height: 55vh;
+}
+
+h1 {
+  font-size: clamp(2rem, 7vw, 3.25rem);
+}
+
+.text {
+  max-width: 40rem;
+  margin-inline: auto;
+}
+
+.code {
+  margin: 0;
+  font: 600 clamp(5rem, 25vw, 9rem) / 1 var(--font-title);
+  color: var(--color-orange);
+}

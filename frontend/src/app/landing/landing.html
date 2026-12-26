@@ -1,0 +1,164 @@
+@let t = i18n.text();
+
+  <section class="hero container" aria-labelledby="hero-title">
+    <div>
+      <p class="eyebrow">{{ t.hero.eyebrow }}</p>
+      <h1 id="hero-title">{{ t.hero.title }}</h1>
+      <p class="lead">{{ t.hero.lead }}</p>
+      <div class="ctas">
+        <a class="button" routerLink="/" fragment="waitlist">{{ t.hero.cta }}</a>
+        <a class="button secondary" routerLink="/" fragment="inside">{{ t.hero.secondary }}</a>
+      </div>
+      <p class="hint">{{ t.hero.note }}</p>
+    </div>
+
+    <!-- Lareira vista de cima: pedras, lenha, fogo e grupos ao redor. -->
+    <svg class="hearth" viewBox="0 0 400 400" role="img" [attr.aria-label]="t.hero.imageAlt">
+      <defs>
+        <radialGradient id="glow">
+          <stop offset="0.35" stop-color="#FFB62E" stop-opacity="0.55" />
+          <stop offset="1" stop-color="#FF7A1A" stop-opacity="0" />
+        </radialGradient>
+      </defs>
+      <circle cx="200" cy="200" r="195" fill="url(#glow)" />
+      <circle class="stones" cx="200" cy="200" r="104" />
+      <circle cx="200" cy="200" r="88" fill="var(--color-black)" />
+      <g stroke="var(--color-rust)" stroke-width="22" stroke-linecap="round">
+        <path d="M145 160 255 240" />
+        <path d="M255 160 145 240" />
+        <path d="M200 135v130" />
+      </g>
+      <g class="flame">
+        <path fill="var(--color-orange)"
+          d="M200 138c30 6 24 30 46 40s10 44-8 54-14 34-42 30-46-10-46-36-10-36 8-52 20-40 42-36Z" />
+        <path fill="var(--color-amber)"
+          d="M204 165c18 6 10 20 24 32s2 36-20 40-40-6-38-26 4-20 14-28 6-22 20-18Z" />
+        <circle cx="198" cy="205" r="14" fill="var(--color-white)" />
+      </g>
+      <g class="seats">
+        <g transform="translate(200 42)"><circle r="24" /><circle cx="24" cy="12" r="15" /></g>
+        <g transform="translate(348 248)"><circle r="21" /><circle cx="-6" cy="26" r="14" /><circle cx="17" cy="17" r="10" /></g>
+        <g transform="translate(66 282)"><circle r="23" /><circle cx="-20" cy="-18" r="13" /></g>
+      </g>
+    </svg>
+  </section>
+
+  <section class="container center" aria-labelledby="feelings-title">
+    <h2 id="feelings-title">{{ t.feelings.title }}</h2>
+    <p class="lead">{{ t.feelings.lead }}</p>
+    <ul class="grid four">
+      @for (item of t.feelings.items; track $index) {
+        <li class="card warm">
+          <h3>{{ item.title }}</h3>
+          <p>{{ item.body }}</p>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <section id="about" tabindex="-1" class="container center" aria-labelledby="about-title">
+    <h2 id="about-title">{{ t.about.title }}</h2>
+    <p class="lead">{{ t.about.body }}</p>
+    <p>{{ t.about.note }}</p>
+  </section>
+
+  <section id="inside" tabindex="-1" class="container center" aria-labelledby="inside-title">
+    <h2 id="inside-title">{{ t.inside.title }}</h2>
+    <p class="lead">{{ t.inside.lead }}</p>
+    <ul class="grid three">
+      @for (item of t.inside.items; track $index) {
+        <li class="card" [class.paper]="item.icon === 'letter'">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path [attr.d]="icons[item.icon]" />
+          </svg>
+          <h3>{{ item.title }}</h3>
+          <p>{{ item.body }}</p>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <section id="how" tabindex="-1" class="container center" aria-labelledby="how-title">
+    <h2 id="how-title">{{ t.how.title }}</h2>
+    <ol class="grid three">
+      @for (step of t.how.steps; track $index) {
+        <li class="card warm">
+          <span class="number" aria-hidden="true">{{ $index + 1 }}</span>
+          <h3>{{ step.title }}</h3>
+          <p>{{ step.body }}</p>
+        </li>
+      }
+    </ol>
+  </section>
+
+  <section class="container center" aria-labelledby="audience-title">
+    <h2 id="audience-title">{{ t.audience.title }}</h2>
+    <ul class="grid three">
+      @for (item of t.audience.items; track $index) {
+        <li class="card">
+          <h3>{{ item.title }}</h3>
+          <p>{{ item.body }}</p>
+        </li>
+      }
+    </ul>
+    <p>{{ t.audience.note }}</p>
+  </section>
+
+  <section class="dark" aria-labelledby="safety-title">
+    <div class="container">
+      <h2 id="safety-title">{{ t.safety.title }}</h2>
+      <ul class="checks">
+        @for (item of t.safety.items; track $index) {
+          <li>{{ item }}</li>
+        }
+      </ul>
+      <p>{{ t.privacy.stored }} {{ t.privacy.notE2e }} {{ t.privacy.scope }}</p>
+    </div>
+  </section>
+
+  <section id="waitlist" class="waitlist container" tabindex="-1" aria-labelledby="waitlist-title">
+    <h2 id="waitlist-title">{{ t.waitlist.title }}</h2>
+    <p>{{ t.waitlist.body }}</p>
+
+    <form novalidate (submit)="submit($event, email)">
+      <label for="email">{{ t.waitlist.label }}</label>
+      <div class="field">
+        <input #email id="email" name="email" type="email" autocomplete="email" required
+          [attr.aria-invalid]="waitlist() === 'invalid'" aria-describedby="waitlist-message"
+          (input)="waitlist.set('idle')" />
+        <button class="button" type="submit">{{ t.waitlist.button }}</button>
+      </div>
+      <p id="waitlist-message" class="message" role="status">
+        @switch (waitlist()) {
+          @case ('invalid') { {{ t.waitlist.invalid }} }
+          @case ('closed') { {{ t.waitlist.closed }} }
+        }
+      </p>
+    </form>
+  </section>
+
+  <section id="faq" tabindex="-1" class="faq container" aria-labelledby="faq-title">
+    <h2 id="faq-title">{{ t.faq.title }}</h2>
+    @for (item of t.faq.items; track $index) {
+      <details>
+        <summary>{{ item.q }}</summary>
+        <p>{{ item.a }}</p>
+      </details>
+    }
+  </section>
+
+  <section id="plans" tabindex="-1" class="container center" aria-labelledby="plans-title">
+    <h2 id="plans-title">{{ t.plans.title }}</h2>
+    <p class="lead">{{ t.plans.lead }}</p>
+    <ul class="grid three">
+      @for (plan of t.plans.items; track $index) {
+        <li class="card plan">
+          <h3>{{ plan.name }}</h3>
+          <p class="price">{{ plan.price || t.plans.soon }}</p>
+          <p><strong>{{ plan.created }}</strong> {{ t.plans.created }}</p>
+          <p><strong>{{ plan.total }}</strong> {{ t.plans.total }}</p>
+        </li>
+      }
+    </ul>
+    <a class="button" routerLink="/" fragment="waitlist">{{ t.plans.cta }}</a>
+  </section>

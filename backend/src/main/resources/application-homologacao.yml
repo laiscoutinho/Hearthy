@@ -1,0 +1,6 @@
+# Sem valores padrão: a aplicação não sobe se faltar uma variável.
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}

@@ -11,10 +11,13 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -114,6 +117,40 @@ class AuthController {
 
 	private static String normalize(String email) {
 		return email.strip().toLowerCase(Locale.ROOT);
+	}
+
+	/**
+	 * Sessões ativas da conta. {@code lastUsedAt} ainda não é registrado: vai como null até o
+	 * banco guardar o último uso (ver docs/pendencias.md).
+	 */
+	record SessionItem(UUID id, Instant createdAt, Instant lastUsedAt, boolean current) {
+	}
+
+	record SessionList(List<SessionItem> data) {
+	}
+
+	@GetMapping("/auth/sessions")
+	SessionList sessions(HttpServletRequest request) {
+		CurrentUser user = requireUser(request);
+		List<SessionItem> items = authService.listSessions(user.id(), SessionFilter.cookie(request, Cookies.SESSION))
+				.stream()
+				.map(session -> new SessionItem(session.id(), session.createdAt(), null, session.current()))
+				.toList();
+		return new SessionList(items);
+	}
+
+	@DeleteMapping("/auth/sessions/{sessionId}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void revokeSession(HttpServletRequest request, @PathVariable UUID sessionId) {
+		authService.revokeSession(requireUser(request).id(), sessionId);
+	}
+
+	private static CurrentUser requireUser(HttpServletRequest request) {
+		CurrentUser user = (CurrentUser) request.getAttribute(SessionFilter.CURRENT_USER_ATTRIBUTE);
+		if (user == null) {
+			throw new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "Entre para continuar.");
+		}
+		return user;
 	}
 
 	@GetMapping("/me")

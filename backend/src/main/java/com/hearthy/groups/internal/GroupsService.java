@@ -95,8 +95,10 @@ public class GroupsService {
 	}
 
 	Group update(AuthenticatedUser user, UUID groupId, GroupInput input) {
-		find(user, groupId);
-		groups.updateGroup(groupId, input.name().strip(), blankToNull(input.description()), clock.instant());
+		var current = find(user, groupId);
+		// Descrição ausente mantém a atual; "" (ou espaços) limpa a descrição.
+		String description = input.description() == null ? current.description() : blankToNull(input.description());
+		groups.updateGroup(groupId, input.name().strip(), description, clock.instant());
 		return view(find(user, groupId));
 	}
 

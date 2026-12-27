@@ -5,6 +5,7 @@ import java.sql.SQLException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -25,6 +26,39 @@ class IdentityRepository {
 
 	IdentityRepository(JdbcClient jdbc) {
 		this.jdbc = jdbc;
+	}
+
+	record SessionView(UUID id, Instant createdAt, boolean current) {
+	}
+
+	/** Sessões ativas do usuário, da mais recente à mais antiga. {@code current} marca a sessão desta requisição. */
+	List<SessionView> listActiveSessions(UUID userId, String currentAccessHash, Instant now) {
+		return jdbc.sql("""
+				SELECT id, created_at, (access_token_hash = :current) AS current
+				FROM sessions
+				WHERE user_id = :userId AND revoked_at IS NULL AND refresh_expires_at > :now
+				ORDER BY created_at DESC
+				""")
+				.param("userId", userId)
+				.param("current", currentAccessHash)
+				.param("now", ts(now))
+				.query((rs, n) -> new SessionView(
+						rs.getObject("id", UUID.class),
+						instant(rs, "created_at"),
+						rs.getBoolean("current")))
+				.list();
+	}
+
+	/** Encerra uma sessão ativa do próprio usuário. Falso se ela não existe ou já está encerrada. */
+	boolean revokeUserSession(UUID userId, UUID sessionId, Instant now) {
+		return jdbc.sql("""
+				UPDATE sessions SET revoked_at = :now
+				WHERE id = :sessionId AND user_id = :userId AND revoked_at IS NULL AND refresh_expires_at > :now
+				""")
+				.param("sessionId", sessionId)
+				.param("userId", userId)
+				.param("now", ts(now))
+				.update() > 0;
 	}
 
 	/** Insere a conta. Devolve false se o e-mail já existe, sem erro, para não revelar a existência. */

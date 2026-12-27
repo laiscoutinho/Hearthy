@@ -49,6 +49,9 @@ final class GroupViews {
 	record Invite(UUID id, String token, String url, Instant createdAt, Instant expiresAt, UUID createdBy) {
 	}
 
+	record InviteList(List<Invite> data) {
+	}
+
 	record InvitePreview(String groupName, int memberCount, String kind, Instant expiresAt) {
 	}
 

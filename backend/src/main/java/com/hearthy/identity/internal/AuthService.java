@@ -3,6 +3,7 @@ package com.hearthy.identity.internal;
 import com.hearthy.platform.ApiException;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
@@ -149,6 +150,17 @@ class AuthService {
 		}
 		if (refreshToken != null) {
 			repository.revokeSessionByToken(Tokens.hash(refreshToken), now);
+		}
+	}
+
+	List<IdentityRepository.SessionView> listSessions(UUID userId, String accessToken) {
+		String currentHash = accessToken == null ? "" : Tokens.hash(accessToken);
+		return repository.listActiveSessions(userId, currentHash, clock.instant());
+	}
+
+	void revokeSession(UUID userId, UUID sessionId) {
+		if (!repository.revokeUserSession(userId, sessionId, clock.instant())) {
+			throw new ApiException(HttpStatus.NOT_FOUND, "SESSION_NOT_FOUND", "Sessão não encontrada.");
 		}
 	}
 

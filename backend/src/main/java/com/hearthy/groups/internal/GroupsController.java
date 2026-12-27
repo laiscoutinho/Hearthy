@@ -4,6 +4,7 @@ import com.hearthy.groups.internal.GroupViews.Group;
 import com.hearthy.groups.internal.GroupViews.GroupInput;
 import com.hearthy.groups.internal.GroupViews.GroupPage;
 import com.hearthy.groups.internal.GroupViews.Invite;
+import com.hearthy.groups.internal.GroupViews.InviteList;
 import com.hearthy.groups.internal.GroupViews.JoinRequestPage;
 import com.hearthy.groups.internal.GroupViews.Member;
 import com.hearthy.groups.internal.GroupViews.MemberPage;
@@ -105,8 +106,8 @@ class GroupsController {
 	}
 
 	@GetMapping("/{groupId}/invites")
-	List<Invite> invites(@Authenticated AuthenticatedUser user, @PathVariable UUID groupId) {
-		return groups.invites(user, groupId);
+	InviteList invites(@Authenticated AuthenticatedUser user, @PathVariable UUID groupId) {
+		return new InviteList(groups.invites(user, groupId));
 	}
 
 	@PostMapping("/{groupId}/invites")

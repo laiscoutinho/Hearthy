@@ -1,0 +1,3932 @@
+openapi: 3.1.0
+info:
+  title: Hearthy API
+  version: 0.1.0
+  summary: API REST do Hearthy, prefixo /v1.
+  description: |
+    Contrato da API do Hearthy. Escrito a partir de
+    [docs/Hearthy_contexto_projeto.md](../Hearthy_contexto_projeto.md), seção 11, e das regras de negócio.
+    Quando a implementação existir, a documentação gerada do código deve bater com este arquivo.
+
+    **Convenções**
+    - Erros no formato Problem Details (RFC 9457), com o campo `code` em inglês (ver `Problem`).
+    - Operações que movem Spark ou dinheiro exigem o cabeçalho `Idempotency-Key` (UUID gerado pelo cliente por ação).
+    - Listas são paginadas por cursor: `cursor` e `limit`. A resposta traz `nextCursor` (null quando acabou).
+    - Dinheiro em centavos, inteiro, com código de moeda (`BRL` ou `USD`). Spark em inteiros.
+    - Datas e horários em UTC, no formato ISO 8601. O horário é sempre o do servidor.
+    - Autenticação por `Authorization: Bearer <accessToken>`. Token de acesso curto. O refresh rotaciona a cada uso.
+
+    **Premissas (o contexto não define; confirmar)**
+    - O refresh token vai no corpo da requisição, não em cookie.
+    - O custo em Spark de cartas, datas especiais, retrospectiva, itens e a taxa do marketplace vêm do servidor (`cost`), porque o produto ainda não definiu os valores.
+    - Limite de 5 sessões simultâneas: ao abrir a sexta, a mais antiga é encerrada.
+
+    **Fora deste arquivo**
+    - Tempo real: STOMP sobre WebSocket em `/ws`. Tópico por grupo: `/topic/groups/{groupId}`. Eventos de chat, enquete e presença. Não é coberto pelo OpenAPI.
+    - Rotas administrativas da plataforma (análise de denúncias, banimento por CPF): fora do contrato público.
+  contact:
+    name: Hearthy
+  license:
+    name: Proprietário
+servers:
+  - url: http://localhost:8080
+    description: Ambiente local (docker-compose)
+security:
+  - bearerAuth: []
+tags:
+  - name: Sistema
+  - name: Autenticação
+  - name: Conta
+  - name: Perfil
+  - name: Arquivos
+  - name: Onboarding
+  - name: Grupos
+  - name: Membros e convites
+  - name: Chat
+  - name: Enquetes
+  - name: Calendário
+  - name: Cartas
+  - name: Planos e carteira
+  - name: Loja
+  - name: Presentes
+  - name: Marketplace
+  - name: Notificações
+  - name: Moderação
+  - name: Integrações
+
+paths:
+  /v1/health:
+    get:
+      tags: [Sistema]
+      operationId: health
+      summary: Estado do serviço
+      security: []
+      responses:
+        "200":
+          description: Serviço no ar.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    examples: [UP]
+
+  # ---------- Autenticação ----------
+  /v1/auth/signup:
+    post:
+      tags: [Autenticação]
+      operationId: signup
+      summary: Cadastro por e-mail e senha
+      description: |
+        Cria a conta pendente de verificação e envia o e-mail de confirmação.
+        Não revela se o e-mail já existe: a resposta é sempre a mesma.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignupRequest"
+      responses:
+        "202":
+          description: Pedido aceito. Confirme o e-mail para usar a conta.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /v1/auth/verify-email:
+    post:
+      tags: [Autenticação]
+      operationId: verifyEmail
+      summary: Confirma o e-mail com o token recebido
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token:
+                  type: string
+      responses:
+        "204":
+          description: E-mail confirmado.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /v1/auth/resend-verification:
+    post:
+      tags: [Autenticação]
+      operationId: resendVerification
+      summary: Reenvia o e-mail de confirmação
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  format: email
+      responses:
+        "202":
+          description: Pedido aceito, sem revelar se o e-mail existe.
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /v1/auth/login:
+    post:
+      tags: [Autenticação]
+      operationId: login
+      summary: Entrar com e-mail e senha
+      description: |
+        Após 5 falhas seguidas a conta fica bloqueada por um período (`ACCOUNT_LOCKED`).
+        Conta com e-mail não verificado não entra.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Sessão criada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenPair"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "423":
+          $ref: "#/components/responses/Locked"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /v1/auth/google:
+    post:
+      tags: [Autenticação]
+      operationId: loginWithGoogle
+      summary: Entrar ou cadastrar com Google
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idToken]
+              properties:
+                idToken:
+                  type: string
+                  description: Token de identidade emitido pelo Google para o cliente web.
+      responses:
+        "200":
+          description: Sessão criada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenPair"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /v1/auth/refresh:
+    post:
+      tags: [Autenticação]
+      operationId: refresh
+      summary: Renova o token de acesso
+      description: O refresh token usado é invalidado e um novo par é emitido (rotação).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refreshToken]
+              properties:
+                refreshToken:
+                  type: string
+      responses:
+        "200":
+          description: Novo par de tokens.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenPair"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /v1/auth/logout:
+    post:
+      tags: [Autenticação]
+      operationId: logout
+      summary: Sai da sessão atual
+      responses:
+        "204":
+          description: Sessão encerrada.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /v1/auth/sessions:
+    get:
+      tags: [Autenticação]
+      operationId: listSessions
+      summary: Lista as sessões abertas da conta
+      responses:
+        "200":
+          description: Sessões ativas, da mais recente à mais antiga.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Session"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /v1/auth/sessions/{sessionId}:
+    delete:
+      tags: [Autenticação]
+      operationId: revokeSession
+      summary: Encerra uma sessão da conta
+      parameters:
+        - $ref: "#/components/parameters/SessionId"
+      responses:
+        "204":
+          description: Sessão encerrada.
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/auth/password/forgot:
+    post:
+      tags: [Autenticação]
+      operationId: forgotPassword
+      summary: Pede a recuperação de senha
+      description: Envia link ou código por e-mail. A resposta não revela se o e-mail existe.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  format: email
+      responses:
+        "202":
+          description: Pedido aceito.
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /v1/auth/password/reset:
+    post:
+      tags: [Autenticação]
+      operationId: resetPassword
+      summary: Define nova senha com o token de recuperação
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, newPassword]
+              properties:
+                token:
+                  type: string
+                newPassword:
+                  $ref: "#/components/schemas/Password"
+      responses:
+        "204":
+          description: Senha trocada. As sessões abertas são encerradas.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  # ---------- Conta ----------
+  /v1/me:
+    get:
+      tags: [Conta]
+      operationId: getMe
+      summary: Dados da conta autenticada
+      responses:
+        "200":
+          description: Conta.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    patch:
+      tags: [Conta]
+      operationId: updateMe
+      summary: Atualiza nome e idioma da conta
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                displayName:
+                  type: string
+                  maxLength: 60
+                locale:
+                  $ref: "#/components/schemas/Locale"
+      responses:
+        "200":
+          description: Conta atualizada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+    delete:
+      tags: [Conta]
+      operationId: deleteMe
+      summary: Exclui a conta
+      description: A conta fica arquivada. Se a pessoa era admin de algum grupo, a administração passa para outra pessoa.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password:
+                  type: string
+                  description: Confirmação com a senha atual.
+      responses:
+        "202":
+          description: Exclusão iniciada.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /v1/me/export:
+    post:
+      tags: [Conta]
+      operationId: requestExport
+      summary: Pede a exportação dos dados (LGPD)
+      description: Gera um ZIP com JSON e as fotos. Fica disponível por download pré-assinado.
+      responses:
+        "202":
+          description: Exportação em preparo.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExportJob"
+
+  /v1/me/export/{exportId}:
+    get:
+      tags: [Conta]
+      operationId: getExport
+      summary: Estado da exportação e link de download
+      parameters:
+        - name: exportId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Exportação.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExportJob"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  # ---------- Perfil ----------
+  /v1/profiles/{userId}:
+    get:
+      tags: [Perfil]
+      operationId: getProfile
+      summary: Perfil público de uma pessoa
+      description: Mostra o que a pessoa escolheu expor (avatar, itens da vitrine, lista de desejos conforme a visibilidade e os itens à venda).
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+      responses:
+        "200":
+          description: Perfil.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/me/profile:
+    patch:
+      tags: [Perfil]
+      operationId: updateMyProfile
+      summary: Atualiza o perfil
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                bio:
+                  type: string
+                  maxLength: 280
+                avatarFileId:
+                  type: string
+                  format: uuid
+                  nullable: true
+                spark:
+                  type: object
+                  description: Visibilidade do saldo. Privado por padrão.
+                  properties:
+                    visibility:
+                      $ref: "#/components/schemas/Visibility"
+      responses:
+        "200":
+          description: Perfil atualizado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /v1/me/wishlist:
+    get:
+      tags: [Perfil]
+      operationId: listWishlist
+      summary: Lista de desejos da pessoa
+      responses:
+        "200":
+          description: Itens.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WishlistPage"
+    post:
+      tags: [Perfil]
+      operationId: addWishlistItem
+      summary: Adiciona item à lista de desejos
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WishlistItemInput"
+      responses:
+        "201":
+          description: Item criado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WishlistItem"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /v1/me/wishlist/{itemId}:
+    patch:
+      tags: [Perfil]
+      operationId: updateWishlistItem
+      summary: Edita um item da lista de desejos
+      parameters:
+        - $ref: "#/components/parameters/ItemId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WishlistItemInput"
+      responses:
+        "200":
+          description: Item atualizado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WishlistItem"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [Perfil]
+      operationId: deleteWishlistItem
+      summary: Remove um item da lista de desejos
+      parameters:
+        - $ref: "#/components/parameters/ItemId"
+      responses:
+        "204":
+          description: Removido.
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  # ---------- Arquivos ----------
+  /v1/files/uploads:
+    post:
+      tags: [Arquivos]
+      operationId: createUpload
+      summary: Pede uma URL pré-assinada para enviar uma foto
+      description: |
+        O cliente envia o arquivo direto ao armazenamento (S3) pela URL recebida e depois chama `complete`.
+        Limite de 10 MB; JPG, PNG ou WebP.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UploadRequest"
+      responses:
+        "201":
+          description: URL pré-assinada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Upload"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /v1/files/{fileId}/complete:
+    post:
+      tags: [Arquivos]
+      operationId: completeUpload
+      summary: Confirma o envio e aciona a validação e o redimensionamento
+      parameters:
+        - $ref: "#/components/parameters/FileId"
+      responses:
+        "200":
+          description: Arquivo validado e pronto para uso.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Upload"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+
+  # ---------- Onboarding ----------
+  /v1/me/onboarding:
+    get:
+      tags: [Onboarding]
+      operationId: getOnboarding
+      summary: Estado do onboarding
+      responses:
+        "200":
+          description: Estado e respostas.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Onboarding"
+    put:
+      tags: [Onboarding]
+      operationId: answerOnboarding
+      summary: Responde a pergunta do onboarding
+      description: |
+        Primeira pergunta: para que a pessoa quer usar o app (`COUPLE` ou `FRIENDS`).
+        O tipo define o template do primeiro grupo. As demais perguntas estão pendentes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OnboardingAnswers"
+      responses:
+        "200":
+          description: Respostas salvas.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Onboarding"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /v1/me/onboarding/complete:
+    post:
+      tags: [Onboarding]
+      operationId: completeOnboarding
+      summary: Conclui o onboarding e cria o primeiro grupo a partir do template
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                createFirstGroup:
+                  type: boolean
+                  default: true
+                groupName:
+                  type: string
+                  maxLength: 60
+                  description: Nome do grupo. Se ausente, usa o nome do template.
+      responses:
+        "200":
+          description: Onboarding concluído. O grupo criado vem em `group`, quando houver.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [onboarding]
+                properties:
+                  onboarding:
+                    $ref: "#/components/schemas/Onboarding"
+                  group:
+                    $ref: "#/components/schemas/Group"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /v1/group-templates:
+    get:
+      tags: [Onboarding]
+      operationId: listGroupTemplates
+      summary: Templates de grupo disponíveis
+      description: "Casal: tom mais carinhoso. Amigos: tom neutro."
+      security: []
+      responses:
+        "200":
+          description: Templates.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/GroupTemplate"
+
+  # ---------- Grupos ----------
+  /v1/groups:
+    get:
+      tags: [Grupos]
+      operationId: listGroups
+      summary: Grupos da pessoa
+      description: |
+        Por padrão, grupos ativos. Com `archived=true`, os arquivados.
+        A ordem e os fixados são pessoais e vêm no campo `myOrder` e `pinned`.
+      parameters:
+        - name: archived
+          in: query
+          schema:
+            type: boolean
+            default: false
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Grupos.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GroupPage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      tags: [Grupos]
+      operationId: createGroup
+      summary: Cria um grupo
+      description: Conferido contra o limite de grupos criados do plano (`GROUP_LIMIT_REACHED`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GroupInput"
+      responses:
+        "201":
+          description: Grupo criado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Group"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /v1/groups/{groupId}:
+    parameters:
+      - $ref: "#/components/parameters/GroupId"
+    get:
+      tags: [Grupos]
+      operationId: getGroup
+      summary: Dados de um grupo
+      responses:
+        "200":
+          description: Grupo.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Group"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      tags: [Grupos]
+      operationId: updateGroup
+      summary: Edita nome, descrição ou imagem
+      description: Qualquer membro pode editar.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GroupInput"
+      responses:
+        "200":
+          description: Grupo atualizado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Group"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [Grupos]
+      operationId: deleteGroup
+      summary: Exclui o grupo para todos
+      description: |
+        Só o admin pode excluir, ativo ou arquivado. Os membros são removidos.
+        O conteúdo fica disponível para exportação por 30 dias e depois é apagado.
+      responses:
+        "202":
+          description: Exclusão iniciada.
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/groups/{groupId}/leave:
+    post:
+      tags: [Grupos]
+      operationId: leaveGroup
+      summary: Sai do grupo
+      description: |
+        O criador só sai depois de nomear outro admin (`CREATOR_MUST_TRANSFER_ADMIN`).
+        O último membro que sai exclui o grupo na hora. O conteúdo enviado pela pessoa fica preservado.
+      parameters:
+        - $ref: "#/components/parameters/GroupId"
+      responses:
+        "204":
+          description: Saiu do grupo.
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /v1/groups/{groupId}/admin:
+    put:
+      tags: [Grupos]
+      operationId: transferAdmin
+      summary: Passa a administração para outro membro
+      parameters:
+        - $ref: "#/components/parameters/GroupId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [userId]
+              properties:
+                userId:
+                  type: string
+                  format: uuid
+      responses:
+        "204":
+          description: Administração transferida.
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /v1/groups/{groupId}/archive:
+    put:
+      tags: [Grupos]
+      operationId: archiveGroup
+      summary: Arquiva o grupo para a pessoa
+      description: |
+        Arquivar é pessoal: para de receber notificação e sai da tela principal, mas a pessoa continua no grupo
+        e o grupo continua contando nos limites. Não conta como interação.
+      parameters:
+        - $ref: "#/components/parameters/GroupId"
+      responses:
+        "204":
+          description: Arquivado.
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [Grupos]
+      operationId: unarchiveGroup
+      summary: Desarquiva o grupo para a pessoa
+      parameters:
+        - $ref: "#/components/parameters/GroupId"
+      responses:
+        "204":
+          description: Desarquivado.
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/groups/{groupId}/archive-preferences:
+    put:
+      tags: [Grupos]
+      operationId: setAutoUnarchive
+      summary: Define se o grupo arquivado desarquiva quando alguém interage
+      parameters:
+        - $ref: "#/components/parameters/GroupId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [autoUnarchive]
+              properties:
+                autoUnarchive:
+                  type: boolean
+      responses:
+        "204":
+          description: Preferência salva.
+
+  /v1/groups/{groupId}/calendar:
+    put:
+      tags: [Grupos]
+      operationId: setCalendarEnabled
+      summary: Ativa ou desativa o calendário do grupo
+      description: Só o admin. Sem calendário ativo, o grupo não cria datas especiais.
+      parameters:
+        - $ref: "#/components/parameters/GroupId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled]
+              properties:
+                enabled:
+                  type: boolean
+      responses:
+        "200":
+          description: Calendário atualizado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Group"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /v1/me/groups/order:
+    put:
+      tags: [Grupos]
+      operationId: setGroupOrder
+      summary: Define a ordem pessoal dos grupos
+      description: Ordem só para a pessoa. Não afeta os outros membros.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [groupIds]
+              properties:
+                groupIds:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+      responses:
+        "204":
+          description: Ordem salva.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /v1/me/groups/{groupId}/pin:
+    put:
+      tags: [Grupos]
+      operationId: setGroupPinned
+      summary: Fixa ou desfixa o grupo para abrir primeiro
+      parameters:
+        - $ref: "#/components/parameters/GroupId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pinned]
+              properties:
+                pinned:
+                  type: boolean
+      responses:
+        "204":
+          description: Preferência salva.
+
+  /v1/groups/{groupId}/settings:
+    patch:
+      tags: [Membros e convites]
+      operationId: updateGroupSettings
+      summary: Regras de convite do grupo
+      description: Só o admin. Define se os membros podem convidar e a validade do link.
+      parameters:
+        - $ref: "#/components/parameters/GroupId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                membersCanInvite:
+                  type: boolean
+                inviteLinkTtlHours:
+                  type: integer
+                  nullable: true
+                  minimum: 1
+                  description: "Validade do link de convite em horas. Nulo: sem validade."
+      responses:
+        "200":
+          description: Regras atualizadas.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GroupSettings"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  # ---------- Membros e convites ----------
+  /v1/groups/{groupId}/members:
+    get:
+      tags: [Membros e convites]
+      operationId: listMembers
+      summary: Membros do grupo
+      parameters:
+        - $ref: "#/components/parameters/GroupId"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Membros, com papel e último acesso.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MemberPage"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /v1/groups/{groupId}/members/{userId}:
+    delete:
+      tags: [Membros e convites]
+      operationId: removeMember
+      summary: Remove um membro do grupo
+      description: Só o admin. O conteúdo que a pessoa enviou fica preservado.
+      parameters:
+        - $ref: "#/components/parameters/GroupId"
+        - $ref: "#/components/parameters/UserId"
+      responses:
+        "204":
+          description: Membro removido.
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/groups/{groupId}/invites:
+    get:
+      tags: [Membros e convites]
+      operationId: listInvites
+      summary: Convites ativos do grupo
+      parameters:
+        - $ref: "#/components/parameters/GroupId"
+      responses:
+        "200":
+          description: Convites.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Invite"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      tags: [Membros e convites]
+      operationId: createInvite
+      summary: Cria um link de convite
+      description: Admin sempre pode. Membros só se o admin permitir (`membersCanInvite`). Sem limite de convites por pessoa.
+      parameters:
+        - $ref: "#/components/parameters/GroupId"
+      responses:
+        "201":
+          description: Convite criado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invite"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /v1/groups/{groupId}/invites/{inviteId}:
+    delete:
+      tags: [Membros e convites]
+      operationId: revokeInvite
+      summary: Revoga um link de convite
+      parameters:
+        - $ref: "#/components/parameters/GroupId"
+        - $ref: "#/components/parameters/InviteId"
+      responses:
+        "204":
+          description: Revogado.
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/invites/{token}:
+    get:
+      tags: [Membros e convites]
+      operationId: previewInvite
+      summary: Mostra o grupo do convite antes de pedir para entrar
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Prévia do grupo.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvitePreview"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "410":
+          $ref: "#/components/responses/Gone"
+
+  /v1/invites/{token}/requests:
+    post:
+      tags: [Membros e convites]
+      operationId: requestJoin
+      summary: Pede para entrar no grupo pelo convite
+      description: |
+        Não entra direto: cria um pedido pendente. O admin aprova ou recusa.
+        Recusado, a pessoa pode pedir de novo, sem limite. O limite do plano é conferido na aprovação.
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "202":
+          description: Pedido criado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JoinRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+
+  /v1/groups/{groupId}/join-requests:
+    get:
+      tags: [Membros e convites]
+      operationId: listJoinRequests
+      summary: Pedidos pendentes de entrada
+      parameters:
+        - $ref: "#/components/parameters/GroupId"
+      responses:
+        "200":
+          description: Pedidos.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/JoinRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /v1/groups/{groupId}/join-requests/{requestId}/approve:
+    post:
+      tags: [Membros e convites]
+      operationId: approveJoinRequest
+      summary: Aprova o pedido de entrada
+      description: Só o admin. Confere o limite de grupos da pessoa no plano dela.
+      parameters:
+        - $ref: "#/components/parameters/GroupId"
+        - $ref: "#/components/parameters/RequestId"
+      responses:
+        "200":
+          description: Pessoa entrou no grupo.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Member"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /v1/groups/{groupId}/join-requests/{requestId}/decline:
+    post:
+      tags: [Membros e convites]
+      operationId: declineJoinRequest
+      summary: Recusa o pedido de entrada
+      description: Só o admin. O link continua válido e a pessoa pode pedir de novo.
+      parameters:
+        - $ref: "#/components/parameters/GroupId"
+        - $ref: "#/components/parameters/RequestId"
+      responses:
+        "204":
+          description: Pedido recusado.
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  # ---------- Chat ----------
+  /v1/groups/{groupId}/messages:
+    get:
+      tags: [Chat]
+      operationId: listMessages
+      summary: Histórico de mensagens do grupo
+      description: Mais recentes primeiro. Histórico guardado por 5 anos. Mensagens apagadas não aparecem.
+      parameters:
+        - $ref: "#/components/parameters/GroupId"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Mensagens.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessagePage"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      tags: [Chat]
+      operationId: sendMessage
+      summary: Envia uma mensagem
+      description: Conta como interação (define ofensiva, sucessão e arquivamento). Também é enviada em tempo real pelo WebSocket.
+      parameters:
+        - $ref: "#/components/parameters/GroupId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MessageInput"
+      responses:
+        "201":
+          description: Mensagem enviada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /v1/groups/{groupId}/messages/{messageId}:
+    patch:
+      tags: [Chat]
+      operationId: editMessage
+      summary: Edita a própria mensagem
+      description: A mensagem editada fica marcada como editada.
+      parameters:
+        - $ref: "#/components/parameters/GroupId"
+        - $ref: "#/components/parameters/MessageId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MessageInput"
+      responses:
+        "200":
+          description: Mensagem editada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [Chat]
+      operationId: deleteMessage
+      summary: Apaga a mensagem para todos
+      description: Autor pode apagar a própria mensagem; admin pode apagar qualquer uma.
+      parameters:
+        - $ref: "#/components/parameters/GroupId"
+        - $ref: "#/components/parameters/MessageId"
+      responses:
+        "204":
+          description: Apagada.
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  # ---------- Enquetes ----------
+  /v1/groups/{groupId}/polls:
+    get:
+      tags: [Enquetes]
+      operationId: listPolls
+      summary: Enquetes do grupo
+      parameters:
+        - $ref: "#/components/parameters/GroupId"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Enquetes.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PollPage"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      tags: [Enquetes]
+      operationId: createPoll
+      summary: Cria uma enquete
+      description: Qualquer membro cria. Conta como interação.
+      parameters:
+        - $ref: "#/components/parameters/GroupId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PollInput"
+      responses:
+        "201":
+          description: Enquete criada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Poll"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /v1/groups/{groupId}/polls/{pollId}:
+    get:
+      tags: [Enquetes]
+      operationId: getPoll
+      summary: Enquete com a contagem de votos
+      parameters:
+        - $ref: "#/components/parameters/GroupId"
+        - $ref: "#/components/parameters/PollId"
+      responses:
+        "200":
+          description: Enquete.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Poll"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/groups/{groupId}/polls/{pollId}/vote:
+    put:
+      tags: [Enquetes]
+      operationId: votePoll
+      summary: Vota ou muda o voto
+      description: Quem vota pode mudar o voto enquanto a enquete estiver aberta. Substitui o voto anterior.
+      parameters:
+        - $ref: "#/components/parameters/GroupId"
+        - $ref: "#/components/parameters/PollId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [optionIds]
+              properties:
+                optionIds:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: string
+                    format: uuid
+      responses:
+        "200":
+          description: Voto registrado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Poll"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /v1/groups/{groupId}/polls/{pollId}/close:
+    post:
+      tags: [Enquetes]
+      operationId: closePoll
+      summary: Encerra a enquete antes do prazo
+      description: Criador da enquete ou admin.
+      parameters:
+        - $ref: "#/components/parameters/GroupId"
+        - $ref: "#/components/parameters/PollId"
+      responses:
+        "200":
+          description: Enquete encerrada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Poll"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  # ---------- Calendário ----------
+  /v1/groups/{groupId}/special-dates:
+    get:
+      tags: [Calendário]
+      operationId: listSpecialDates
+      summary: Datas especiais do grupo
+      parameters:
+        - $ref: "#/components/parameters/GroupId"
+      responses:
+        "200":
+          description: Datas.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/SpecialDate"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      tags: [Calendário]
+      operationId: createSpecialDate
+      summary: Cria uma data especial
+      description: Qualquer membro cria, desde que o calendário do grupo esteja ativo. Conta como interação. Fazer algo especial na data tem custo em Spark, cobrado na ação, não na criação.
+      parameters:
+        - $ref: "#/components/parameters/GroupId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SpecialDateInput"
+      responses:
+        "201":
+          description: Data criada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpecialDate"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /v1/groups/{groupId}/special-dates/{dateId}:
+    delete:
+      tags: [Calendário]
+      operationId: deleteSpecialDate
+      summary: Remove uma data especial
+      description: Criador da data ou admin.
+      parameters:
+        - $ref: "#/components/parameters/GroupId"
+        - $ref: "#/components/parameters/SpecialDateId"
+      responses:
+        "204":
+          description: Removida.
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  # ---------- Cartas ----------
+  /v1/letters:
+    get:
+      tags: [Cartas]
+      operationId: listLetters
+      summary: Cartas recebidas e enviadas
+      parameters:
+        - name: direction
+          in: query
+          schema:
+            type: string
+            enum: [RECEIVED, SENT]
+            default: RECEIVED
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Cartas. Cartas agendadas aparecem com a data de abertura, sem conteúdo até lá.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LetterPage"
+    post:
+      tags: [Cartas]
+      operationId: sendLetter
+      summary: Envia uma carta
+      description: |
+        Só para uma pessoa com quem há grupo em comum. Pode ser agendada e anônima.
+        Carta anônima não revela o remetente e não pode ser respondida.
+        Custo em Spark definido pelo servidor (`cost` na resposta). Exige `Idempotency-Key`.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LetterInput"
+      responses:
+        "201":
+          description: Carta enviada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Letter"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "402":
+          $ref: "#/components/responses/InsufficientSpark"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /v1/letters/{letterId}:
+    get:
+      tags: [Cartas]
+      operationId: getLetter
+      summary: Abre a carta
+      description: Só mostra o conteúdo depois da data de abertura, se agendada.
+      parameters:
+        - $ref: "#/components/parameters/LetterId"
+      responses:
+        "200":
+          description: Carta.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Letter"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/letters/{letterId}/answers:
+    post:
+      tags: [Cartas]
+      operationId: answerLetter
+      summary: Responde a carta ou a pergunta de jogo
+      description: Cartas anônimas não podem ser respondidas (`LETTER_NOT_REPLYABLE`).
+      parameters:
+        - $ref: "#/components/parameters/LetterId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LetterAnswerInput"
+      responses:
+        "201":
+          description: Resposta enviada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Letter"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /v1/letter-games:
+    get:
+      tags: [Cartas]
+      operationId: listLetterGames
+      summary: Jogos disponíveis para cartas
+      description: Perguntas guiadas em formato de jogo. Fluxo completo ainda pendente.
+      security: []
+      responses:
+        "200":
+          description: Jogos.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/LetterGame"
+
+  # ---------- Planos e carteira ----------
+  /v1/plans:
+    get:
+      tags: [Planos e carteira]
+      operationId: listPlans
+      summary: Planos, limites e preços
+      security: []
+      responses:
+        "200":
+          description: Planos.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Plan"
+
+  /v1/me/subscription:
+    get:
+      tags: [Planos e carteira]
+      operationId: getSubscription
+      summary: Plano atual da pessoa
+      responses:
+        "200":
+          description: Plano e uso dos limites.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subscription"
+    post:
+      tags: [Planos e carteira]
+      operationId: subscribe
+      summary: Assina um plano
+      description: |
+        Cobrança mensal, cancelamento a qualquer momento, reembolso em até 7 dias.
+        Retorna o link de checkout do provedor. Exige `Idempotency-Key`.
+        Downgrade com excesso bloqueia criação e entrada, sem apagar nada.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [plan, currency]
+              properties:
+                plan:
+                  type: string
+                  enum: [CHAMA, FOGUEIRA]
+                currency:
+                  $ref: "#/components/schemas/Currency"
+      responses:
+        "201":
+          description: Checkout criado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Checkout"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /v1/wallet:
+    get:
+      tags: [Planos e carteira]
+      operationId: getWallet
+      summary: Saldo de Spark
+      description: Saldo é privado por padrão. Reserva é o Spark comprometido com ofertas pendentes.
+      responses:
+        "200":
+          description: Saldo.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Wallet"
+
+  /v1/wallet/ledger:
+    get:
+      tags: [Planos e carteira]
+      operationId: listLedger
+      summary: Extrato de Spark
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Movimentos.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LedgerPage"
+
+  /v1/spark-packs:
+    get:
+      tags: [Planos e carteira]
+      operationId: listSparkPacks
+      summary: Pacotes de Spark à venda
+      description: Pacotes e preços ainda não definidos pelo produto. Lista vazia até lá.
+      security: []
+      responses:
+        "200":
+          description: Pacotes.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/SparkPack"
+
+  /v1/purchases:
+    post:
+      tags: [Planos e carteira]
+      operationId: buySparkPack
+      summary: Compra um pacote de Spark
+      description: Checkout do provedor. Crédito só após o webhook de confirmação. Exige `Idempotency-Key`.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [packId, currency]
+              properties:
+                packId:
+                  type: string
+                  format: uuid
+                currency:
+                  $ref: "#/components/schemas/Currency"
+      responses:
+        "201":
+          description: Compra criada, aguardando pagamento.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Purchase"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /v1/purchases/{purchaseId}/refund:
+    post:
+      tags: [Planos e carteira]
+      operationId: requestRefund
+      summary: Pede devolução de uma compra de Spark
+      description: |
+        Só em até 7 dias, se o saldo cobre o pacote e não houve gasto desde a compra. Gasto inclui presente,
+        oferta reservada, item, carta e ofensiva. Se algo foi gasto, a devolução é negada (`REFUND_NOT_ALLOWED`).
+        A checagem é feita antes de pedir o estorno ao provedor. Exige `Idempotency-Key`.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/PurchaseId"
+      responses:
+        "202":
+          description: Estorno solicitado ao provedor.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Purchase"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /v1/streak:
+    get:
+      tags: [Planos e carteira]
+      operationId: getStreak
+      summary: Ofensiva da pessoa
+      description: Dias seguidos de atividade. Marcos (7, 30, 90, 180 e 365 dias) dão mais Spark. Valores exatos pendentes.
+      responses:
+        "200":
+          description: Ofensiva.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Streak"
+
+  # ---------- Loja ----------
+  /v1/store/items:
+    get:
+      tags: [Loja]
+      operationId: listItems
+      summary: Catálogo da loja
+      parameters:
+        - name: type
+          in: query
+          schema:
+            $ref: "#/components/schemas/ItemType"
+        - name: category
+          in: query
+          schema:
+            type: string
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Itens.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ItemPage"
+
+  /v1/store/items/{itemId}:
+    get:
+      tags: [Loja]
+      operationId: getItem
+      summary: Detalhe de um item
+      parameters:
+        - $ref: "#/components/parameters/ItemId"
+      responses:
+        "200":
+          description: Item, com faixa de preço para o marketplace.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Item"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/store/items/{itemId}/purchase:
+    post:
+      tags: [Loja]
+      operationId: purchaseItem
+      summary: Compra um item com Spark
+      description: |
+        Item de uso: pode comprar várias vezes, cada compra dá um uso. Roupa do avatar: só uma vez
+        (`ITEM_ALREADY_OWNED`). Exige `Idempotency-Key`.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/ItemId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [quantity]
+              properties:
+                quantity:
+                  type: integer
+                  minimum: 1
+                  maximum: 99
+                  description: Para item de uso. Roupa do avatar aceita só 1.
+      responses:
+        "201":
+          description: Compra feita. As unidades entram no inventário.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [units, wallet]
+                properties:
+                  units:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/InventoryUnit"
+                  wallet:
+                    $ref: "#/components/schemas/Wallet"
+        "402":
+          $ref: "#/components/responses/InsufficientSpark"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /v1/me/inventory:
+    get:
+      tags: [Loja]
+      operationId: listInventory
+      summary: Inventário da pessoa
+      description: Privado por padrão. Mostra todas as unidades, inclusive as anunciadas.
+      parameters:
+        - name: type
+          in: query
+          schema:
+            $ref: "#/components/schemas/ItemType"
+        - name: status
+          in: query
+          schema:
+            $ref: "#/components/schemas/UnitStatus"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Unidades.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, nextCursor]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/InventoryUnit"
+                  nextCursor:
+                    type: string
+                    nullable: true
+
+  /v1/me/inventory/{unitId}/use:
+    post:
+      tags: [Loja]
+      operationId: useItem
+      summary: Usa uma unidade de item de uso
+      description: Gasta a unidade. Não volta, mesmo se a pessoa sair do grupo. Pode ser usado em qualquer grupo.
+      parameters:
+        - $ref: "#/components/parameters/UnitId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                groupId:
+                  type: string
+                  format: uuid
+      responses:
+        "200":
+          description: Unidade consumida.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InventoryUnit"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /v1/me/avatar:
+    get:
+      tags: [Loja]
+      operationId: getAvatar
+      summary: Avatar com a roupa vestida
+      responses:
+        "200":
+          description: Avatar.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Avatar"
+    put:
+      tags: [Loja]
+      operationId: wearOutfit
+      summary: Veste uma roupa do inventário
+      description: Roupa anunciada no marketplace não pode ser vestida (`ITEM_NOT_AVAILABLE`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [unitId]
+              properties:
+                unitId:
+                  type: string
+                  format: uuid
+      responses:
+        "200":
+          description: Avatar atualizado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Avatar"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /v1/me/showcase:
+    put:
+      tags: [Loja]
+      operationId: setShowcase
+      summary: Escolhe os itens mostrados publicamente no perfil
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [unitIds]
+              properties:
+                unitIds:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+      responses:
+        "204":
+          description: Vitrine salva.
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  # ---------- Presentes ----------
+  /v1/gifts:
+    post:
+      tags: [Presentes]
+      operationId: sendGift
+      summary: Envia um presente para outra pessoa
+      description: Spark é debitado ao enviar. Fica pendente até a pessoa aceitar. Exige `Idempotency-Key`.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GiftInput"
+      responses:
+        "201":
+          description: Presente enviado, pendente de aceite.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Gift"
+        "402":
+          $ref: "#/components/responses/InsufficientSpark"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /v1/gifts/received:
+    get:
+      tags: [Presentes]
+      operationId: listReceivedGifts
+      summary: Presentes recebidos
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Presentes.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GiftPage"
+
+  /v1/gifts/{giftId}/accept:
+    post:
+      tags: [Presentes]
+      operationId: acceptGift
+      summary: Aceita o presente
+      parameters:
+        - $ref: "#/components/parameters/GiftId"
+      responses:
+        "200":
+          description: Presente aceito. A peça entra no inventário.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Gift"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /v1/gifts/{giftId}/decline:
+    post:
+      tags: [Presentes]
+      operationId: declineGift
+      summary: Recusa o presente
+      description: O Spark volta para quem enviou.
+      parameters:
+        - $ref: "#/components/parameters/GiftId"
+      responses:
+        "200":
+          description: Presente recusado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Gift"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  # ---------- Marketplace ----------
+  /v1/listings:
+    post:
+      tags: [Marketplace]
+      operationId: createListing
+      summary: Anuncia uma unidade à venda
+      description: |
+        A unidade sai do inventário e não pode ser usada, vestida nem presenteada. Roupa vestida sai do avatar.
+        O preço fica dentro da faixa mínimo-máximo do item (`PRICE_OUT_OF_BOUNDS`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [unitId, priceSpark]
+              properties:
+                unitId:
+                  type: string
+                  format: uuid
+                priceSpark:
+                  type: integer
+                  minimum: 1
+      responses:
+        "201":
+          description: Anúncio criado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Listing"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /v1/listings/{listingId}:
+    delete:
+      tags: [Marketplace]
+      operationId: cancelListing
+      summary: Cancela o anúncio
+      description: Devolve a unidade ao estoque, cancela as ofertas pendentes e libera o Spark reservado.
+      parameters:
+        - $ref: "#/components/parameters/ListingId"
+      responses:
+        "204":
+          description: Anúncio cancelado.
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/profiles/{userId}/listings:
+    get:
+      tags: [Marketplace]
+      operationId: listProfileListings
+      summary: Itens à venda no perfil da pessoa
+      description: Qualquer pessoa pode comprar acessando o perfil de quem vende.
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Anúncios ativos.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListingPage"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/listings/{listingId}/offers:
+    post:
+      tags: [Marketplace]
+      operationId: makeOffer
+      summary: Faz uma oferta acima do preço anunciado
+      description: |
+        O valor fica reservado ao fazer a oferta. A oferta não expira. Exige `Idempotency-Key`.
+        Não pode passar do Spark disponível (`INSUFFICIENT_SPARK`).
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/ListingId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [priceSpark]
+              properties:
+                priceSpark:
+                  type: integer
+                  minimum: 1
+      responses:
+        "201":
+          description: Oferta feita.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Offer"
+        "402":
+          $ref: "#/components/responses/InsufficientSpark"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /v1/me/offers:
+    get:
+      tags: [Marketplace]
+      operationId: listMyOffers
+      summary: Minhas ofertas
+      description: Visível só para a própria pessoa.
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Ofertas.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OfferPage"
+
+  /v1/offers/{offerId}:
+    delete:
+      tags: [Marketplace]
+      operationId: cancelOffer
+      summary: Cancela a própria oferta
+      description: Libera o Spark reservado.
+      parameters:
+        - $ref: "#/components/parameters/OfferId"
+      responses:
+        "204":
+          description: Oferta cancelada.
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/offers/{offerId}/accept:
+    post:
+      tags: [Marketplace]
+      operationId: acceptOffer
+      summary: Aceita a oferta (vendedor)
+      description: |
+        Aprovação de cada venda. Consome o Spark reservado, paga o vendedor menos a taxa e transfere a unidade.
+        A unidade sai de vez do inventário de quem vendeu.
+      parameters:
+        - $ref: "#/components/parameters/OfferId"
+      responses:
+        "200":
+          description: Venda concluída.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Sale"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /v1/offers/{offerId}/decline:
+    post:
+      tags: [Marketplace]
+      operationId: declineOffer
+      summary: Recusa a oferta (vendedor)
+      description: |
+        Libera o Spark reservado. O comprador só pode fazer nova oferta pelo mesmo item e com o mesmo vendedor
+        após 24 horas (`OFFER_COOLDOWN_ACTIVE`).
+      parameters:
+        - $ref: "#/components/parameters/OfferId"
+      responses:
+        "204":
+          description: Oferta recusada.
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /v1/me/sales:
+    get:
+      tags: [Marketplace]
+      operationId: listMySales
+      summary: Vendas e ofertas recebidas
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Vendas.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SalePage"
+
+  # ---------- Notificações ----------
+  /v1/notifications:
+    get:
+      tags: [Notificações]
+      operationId: listNotifications
+      summary: Caixa de entrada
+      parameters:
+        - name: unread
+          in: query
+          schema:
+            type: boolean
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Notificações.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationPage"
+
+  /v1/notifications/{notificationId}/read:
+    post:
+      tags: [Notificações]
+      operationId: markNotificationRead
+      summary: Marca uma notificação como lida
+      parameters:
+        - $ref: "#/components/parameters/NotificationId"
+      responses:
+        "204":
+          description: Lida.
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/notifications/read-all:
+    post:
+      tags: [Notificações]
+      operationId: markAllNotificationsRead
+      summary: Marca todas como lidas
+      responses:
+        "204":
+          description: Todas lidas.
+
+  /v1/me/notification-preferences:
+    get:
+      tags: [Notificações]
+      operationId: getNotificationPreferences
+      summary: Preferências de notificação
+      responses:
+        "200":
+          description: Preferências por tipo e canal.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationPreferences"
+    put:
+      tags: [Notificações]
+      operationId: setNotificationPreferences
+      summary: Liga ou desliga notificações por tipo e canal
+      description: Canais são `IN_APP` e `EMAIL`. Avisos de arquivamento e exclusão (30, 7 e 1 dia) seguem a mesma regra, mas o aviso de exclusão sempre vai por e-mail e na plataforma.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NotificationPreferences"
+      responses:
+        "200":
+          description: Preferências salvas.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationPreferences"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  # ---------- Moderação ----------
+  /v1/reports:
+    post:
+      tags: [Moderação]
+      operationId: createReport
+      summary: Denuncia usuário, grupo ou conteúdo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReportInput"
+      responses:
+        "201":
+          description: Denúncia registrada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Report"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /v1/blocks:
+    get:
+      tags: [Moderação]
+      operationId: listBlocks
+      summary: Pessoas bloqueadas
+      responses:
+        "200":
+          description: Bloqueios.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Block"
+    post:
+      tags: [Moderação]
+      operationId: blockUser
+      summary: Bloqueia uma pessoa
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [userId]
+              properties:
+                userId:
+                  type: string
+                  format: uuid
+      responses:
+        "201":
+          description: Bloqueada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Block"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /v1/blocks/{userId}:
+    delete:
+      tags: [Moderação]
+      operationId: unblockUser
+      summary: Desbloqueia uma pessoa
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+      responses:
+        "204":
+          description: Desbloqueada.
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  # ---------- Integrações ----------
+  /v1/webhooks/payments/{provider}:
+    post:
+      tags: [Integrações]
+      operationId: paymentWebhook
+      summary: Recebe eventos do provedor de pagamento
+      description: |
+        Chamado pelo provedor, não pelo cliente. Valida a assinatura do provedor e é idempotente pelo ID do evento
+        do provedor. Confirmação credita o Spark no ledger; estorno debita. Repetido não gera crédito duplicado.
+        Provedor ainda não escolhido.
+      security: []
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "200":
+          description: Evento aceito (ou já processado).
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Token de acesso curto. Renovado por `/v1/auth/refresh`.
+
+  parameters:
+    GroupId:
+      name: groupId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    UserId:
+      name: userId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ItemId:
+      name: itemId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    FileId:
+      name: fileId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    SessionId:
+      name: sessionId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    InviteId:
+      name: inviteId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    RequestId:
+      name: requestId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    MessageId:
+      name: messageId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    PollId:
+      name: pollId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    SpecialDateId:
+      name: dateId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    LetterId:
+      name: letterId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    UnitId:
+      name: unitId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    PurchaseId:
+      name: purchaseId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ListingId:
+      name: listingId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    OfferId:
+      name: offerId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    GiftId:
+      name: giftId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    NotificationId:
+      name: notificationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: UUID gerado pelo cliente para cada ação que move Spark ou dinheiro. Repetir a mesma chave devolve o mesmo resultado.
+      schema:
+        type: string
+        format: uuid
+    Cursor:
+      name: cursor
+      in: query
+      schema:
+        type: string
+      description: Cursor devolvido em `nextCursor`.
+    Limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+
+  responses:
+    BadRequest:
+      description: Dados inválidos.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Unauthorized:
+      description: Sessão ausente, expirada ou inválida.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Forbidden:
+      description: Sem permissão para esta ação (papel no grupo, dono do recurso ou limite do plano).
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    NotFound:
+      description: Recurso não encontrado ou fora do alcance da pessoa.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Conflict:
+      description: "Conflito com o estado atual (ex.: limite do plano, oferta pendente, cooldown)."
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Gone:
+      description: Convite expirado ou revogado.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Locked:
+      description: Conta bloqueada por falhas de login (`ACCOUNT_LOCKED`).
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    InsufficientSpark:
+      description: Saldo de Spark insuficiente (`INSUFFICIENT_SPARK`).
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Unprocessable:
+      description: Arquivo rejeitado (tipo, tamanho ou conteúdo).
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    TooManyRequests:
+      description: Limite de requisições atingido.
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+
+  schemas:
+    Problem:
+      type: object
+      description: Problem Details (RFC 9457) com `code` fixo em inglês.
+      required: [type, title, status, code]
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
+          type: string
+          description: |
+            Código estável para o cliente. Exemplos: `GROUP_LIMIT_REACHED`, `INSUFFICIENT_SPARK`,
+            `OFFER_COOLDOWN_ACTIVE`, `ITEM_NOT_AVAILABLE`, `INVITE_EXPIRED`, `ACCOUNT_LOCKED`,
+            `ITEM_ALREADY_OWNED`, `CREATOR_MUST_TRANSFER_ADMIN`, `REFUND_NOT_ALLOWED`,
+            `LETTER_NOT_REPLYABLE`, `PRICE_OUT_OF_BOUNDS`, `IDEMPOTENCY_KEY_REUSED`.
+          examples: [GROUP_LIMIT_REACHED]
+
+    Password:
+      type: string
+      minLength: 10
+      maxLength: 128
+      description: Senha com pelo menos 10 caracteres. Armazenada com Argon2id.
+      format: password
+
+    Locale:
+      type: string
+      enum: [en, pt-BR, es]
+      description: Inglês é o padrão do site. Português do Brasil e espanhol são opcionais.
+
+    Visibility:
+      type: string
+      enum: [PRIVATE, GROUP, ALL]
+      description: Quem vê. Privado por padrão.
+
+    Currency:
+      type: string
+      enum: [BRL, USD]
+
+    ItemType:
+      type: string
+      enum: [USE, OUTFIT]
+
+    UnitStatus:
+      type: string
+      enum: [AVAILABLE, LISTED, CONSUMED, GIFT_PENDING]
+
+    SignupRequest:
+      type: object
+      required: [email, password, displayName, acceptedTerms]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          $ref: "#/components/schemas/Password"
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 60
+        acceptedTerms:
+          type: boolean
+          const: true
+          description: Caixa marcada de aceite dos termos.
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+
+    TokenPair:
+      type: object
+      required: [accessToken, refreshToken, expiresIn]
+      properties:
+        accessToken:
+          type: string
+        refreshToken:
+          type: string
+        expiresIn:
+          type: integer
+          description: Segundos até o token de acesso expirar.
+
+    Session:
+      type: object
+      required: [id, createdAt, lastUsedAt, current]
+      properties:
+        id:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        lastUsedAt:
+          type: string
+          format: date-time
+        device:
+          type: string
+        current:
+          type: boolean
+
+    Account:
+      type: object
+      required: [id, email, displayName, emailVerified, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        displayName:
+          type: string
+        emailVerified:
+          type: boolean
+        locale:
+          $ref: "#/components/schemas/Locale"
+        isAdmin:
+          type: boolean
+          description: Admin de algum grupo, não administrador da plataforma.
+        createdAt:
+          type: string
+          format: date-time
+
+    ExportJob:
+      type: object
+      required: [id, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [PENDING, READY, FAILED, EXPIRED]
+        downloadUrl:
+          type: string
+          format: uri
+          nullable: true
+          description: URL pré-assinada, presente quando READY.
+        expiresAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    Profile:
+      type: object
+      required: [userId, displayName, createdAt]
+      properties:
+        userId:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+        bio:
+          type: string
+          nullable: true
+        avatar:
+          $ref: "#/components/schemas/Avatar"
+        spark:
+          type: object
+          description: Presente só quando a pessoa expõe o saldo.
+          properties:
+            balance:
+              type: integer
+        showcase:
+          type: array
+          items:
+            $ref: "#/components/schemas/InventoryUnit"
+        wishlist:
+          type: array
+          items:
+            $ref: "#/components/schemas/WishlistItem"
+          description: Itens visíveis para quem consulta, conforme a visibilidade de cada item.
+        createdAt:
+          type: string
+          format: date-time
+
+    WishlistItemInput:
+      type: object
+      required: [description, visibility]
+      properties:
+        title:
+          type: string
+          maxLength: 120
+        link:
+          type: string
+          format: uri
+          description: Opcional. A plataforma não responde por compra externa.
+        photoFileId:
+          type: string
+          format: uuid
+          nullable: true
+        description:
+          type: string
+          maxLength: 500
+        price:
+          $ref: "#/components/schemas/Money"
+          nullable: true
+          description: Preenchido à mão. Opcional.
+        platformItemId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Quando o item é da própria loja.
+        visibility:
+          type: object
+          required: [scope]
+          properties:
+            scope:
+              type: string
+              enum: [GROUP, ALL, NONE]
+            groupId:
+              type: string
+              format: uuid
+              nullable: true
+              description: Obrigatório quando `scope` é GROUP.
+
+    WishlistItem:
+      allOf:
+        - $ref: "#/components/schemas/WishlistItemInput"
+        - type: object
+          required: [id, createdAt]
+          properties:
+            id:
+              type: string
+              format: uuid
+            createdAt:
+              type: string
+              format: date-time
+
+    WishlistPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/WishlistItem"
+        nextCursor:
+          type: string
+          nullable: true
+
+    Money:
+      type: object
+      required: [currency, amountCents]
+      properties:
+        currency:
+          $ref: "#/components/schemas/Currency"
+        amountCents:
+          type: integer
+          minimum: 0
+          description: Valor em centavos, inteiro.
+
+    UploadRequest:
+      type: object
+      required: [purpose, contentType, sizeBytes]
+      properties:
+        purpose:
+          type: string
+          enum: [AVATAR, GROUP_IMAGE, WISHLIST_PHOTO, LETTER_PHOTO, CHAT_IMAGE]
+        contentType:
+          type: string
+          enum: [image/jpeg, image/png, image/webp]
+        sizeBytes:
+          type: integer
+          maximum: 10485760
+
+    Upload:
+      type: object
+      required: [id, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [PENDING_UPLOAD, PROCESSING, READY, REJECTED]
+        uploadUrl:
+          type: string
+          format: uri
+          description: URL pré-assinada, presente em PENDING_UPLOAD.
+        expiresAt:
+          type: string
+          format: date-time
+          nullable: true
+        url:
+          type: string
+          format: uri
+          nullable: true
+          description: URL de leitura, presente em READY.
+
+    Onboarding:
+      type: object
+      required: [completed]
+      properties:
+        completed:
+          type: boolean
+        purpose:
+          type: string
+          enum: [COUPLE, FRIENDS]
+          nullable: true
+
+    OnboardingAnswers:
+      type: object
+      required: [purpose]
+      properties:
+        purpose:
+          type: string
+          enum: [COUPLE, FRIENDS]
+          description: Para que a pessoa quer o app.
+
+    GroupTemplate:
+      type: object
+      required: [id, kind, name, defaultTone]
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+          enum: [COUPLE, FRIENDS]
+        name:
+          type: string
+        defaultTone:
+          type: string
+          enum: [AFFECTIONATE, NEUTRAL]
+        calendarEnabledByDefault:
+          type: boolean
+
+    GroupInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        description:
+          type: string
+          maxLength: 280
+        imageFileId:
+          type: string
+          format: uuid
+          nullable: true
+        kind:
+          type: string
+          enum: [COUPLE, FRIENDS]
+          description: Só na criação. Muda o padrão do onboarding e a forma de uso.
+        templateId:
+          type: string
+          nullable: true
+          description: Só na criação. Preenche o padrão do template.
+
+    Group:
+      type: object
+      required: [id, name, kind, createdAt, myRole, archived, pinned]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        imageUrl:
+          type: string
+          format: uri
+          nullable: true
+        kind:
+          type: string
+          enum: [COUPLE, FRIENDS]
+        createdAt:
+          type: string
+          format: date-time
+        myRole:
+          type: string
+          enum: [ADMIN, MEMBER]
+        archived:
+          type: boolean
+          description: Arquivado para a pessoa.
+        pinned:
+          type: boolean
+        myOrder:
+          type: integer
+          nullable: true
+        calendarEnabled:
+          type: boolean
+        memberCount:
+          type: integer
+        unreadCount:
+          type: integer
+          description: Notificações não lidas do grupo.
+        lastInteractionAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    GroupPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Group"
+        nextCursor:
+          type: string
+          nullable: true
+
+    GroupSettings:
+      type: object
+      required: [membersCanInvite, inviteLinkTtlHours]
+      properties:
+        membersCanInvite:
+          type: boolean
+        inviteLinkTtlHours:
+          type: integer
+          nullable: true
+
+    Member:
+      type: object
+      required: [userId, displayName, role, joinedAt]
+      properties:
+        userId:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+        avatar:
+          $ref: "#/components/schemas/Avatar"
+        role:
+          type: string
+          enum: [ADMIN, MEMBER]
+        joinedAt:
+          type: string
+          format: date-time
+        lastActiveAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    MemberPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Member"
+        nextCursor:
+          type: string
+          nullable: true
+
+    Invite:
+      type: object
+      required: [id, token, url, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        token:
+          type: string
+        url:
+          type: string
+          format: uri
+        createdAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdBy:
+          type: string
+          format: uuid
+
+    InvitePreview:
+      type: object
+      required: [groupName, memberCount, kind]
+      properties:
+        groupName:
+          type: string
+        memberCount:
+          type: integer
+        kind:
+          type: string
+          enum: [COUPLE, FRIENDS]
+        expiresAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    JoinRequest:
+      type: object
+      required: [id, status, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [PENDING, APPROVED, DECLINED]
+        createdAt:
+          type: string
+          format: date-time
+        user:
+          type: object
+          properties:
+            userId:
+              type: string
+              format: uuid
+            displayName:
+              type: string
+
+    Avatar:
+      type: object
+      required: [outfitUnitId]
+      properties:
+        outfitUnitId:
+          type: string
+          format: uuid
+          nullable: true
+        imageUrl:
+          type: string
+          format: uri
+          nullable: true
+
+    MessageInput:
+      type: object
+      required: [body]
+      properties:
+        body:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        imageFileId:
+          type: string
+          format: uuid
+          nullable: true
+
+    Message:
+      type: object
+      required: [id, groupId, authorId, body, createdAt, edited]
+      properties:
+        id:
+          type: string
+          format: uuid
+        groupId:
+          type: string
+          format: uuid
+        authorId:
+          type: string
+          format: uuid
+        body:
+          type: string
+        imageUrl:
+          type: string
+          format: uri
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        edited:
+          type: boolean
+        editedAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    MessagePage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Message"
+        nextCursor:
+          type: string
+          nullable: true
+
+    PollInput:
+      type: object
+      required: [question, options, closesAt]
+      properties:
+        question:
+          type: string
+          maxLength: 300
+        options:
+          type: array
+          minItems: 2
+          maxItems: 12
+          items:
+            type: string
+            maxLength: 120
+        closesAt:
+          type: string
+          format: date-time
+        maxChoices:
+          type: integer
+          minimum: 1
+          default: 1
+        allowVoteChange:
+          type: boolean
+          default: true
+
+    PollOption:
+      type: object
+      required: [id, text, votes]
+      properties:
+        id:
+          type: string
+          format: uuid
+        text:
+          type: string
+        votes:
+          type: integer
+        votedByMe:
+          type: boolean
+
+    Poll:
+      type: object
+      required: [id, groupId, question, options, closesAt, closed, createdBy]
+      properties:
+        id:
+          type: string
+          format: uuid
+        groupId:
+          type: string
+          format: uuid
+        question:
+          type: string
+        options:
+          type: array
+          items:
+            $ref: "#/components/schemas/PollOption"
+        closesAt:
+          type: string
+          format: date-time
+        closed:
+          type: boolean
+        maxChoices:
+          type: integer
+        allowVoteChange:
+          type: boolean
+        createdBy:
+          type: string
+          format: uuid
+
+    PollPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Poll"
+        nextCursor:
+          type: string
+          nullable: true
+
+    SpecialDateInput:
+      type: object
+      required: [title, date]
+      properties:
+        title:
+          type: string
+          maxLength: 80
+        date:
+          type: string
+          format: date
+        recurring:
+          type: boolean
+          default: true
+          description: Repete todo ano na mesma data.
+
+    SpecialDate:
+      allOf:
+        - $ref: "#/components/schemas/SpecialDateInput"
+        - type: object
+          required: [id, groupId, createdBy]
+          properties:
+            id:
+              type: string
+              format: uuid
+            groupId:
+              type: string
+              format: uuid
+            createdBy:
+              type: string
+              format: uuid
+
+    LetterInput:
+      type: object
+      required: [recipientUserId, groupId, body]
+      properties:
+        recipientUserId:
+          type: string
+          format: uuid
+        groupId:
+          type: string
+          format: uuid
+          description: Grupo em comum que justifica o envio.
+        body:
+          type: string
+          maxLength: 5000
+        openAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Data de abertura agendada, escolhida por quem escreve.
+        anonymous:
+          type: boolean
+          default: false
+        gameId:
+          type: string
+          nullable: true
+
+    LetterAnswerInput:
+      type: object
+      required: [answer]
+      properties:
+        answer:
+          type: string
+          maxLength: 2000
+
+    Letter:
+      type: object
+      required: [id, status, cost, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [SCHEDULED, DELIVERED, OPENED]
+        openAt:
+          type: string
+          format: date-time
+          nullable: true
+        body:
+          type: string
+          nullable: true
+          description: Ausente enquanto a carta está agendada.
+        sender:
+          type: object
+          nullable: true
+          description: Nulo em carta anônima.
+          properties:
+            userId:
+              type: string
+              format: uuid
+            displayName:
+              type: string
+        anonymous:
+          type: boolean
+        cost:
+          type: integer
+          description: Custo em Spark, definido pelo servidor. Valor ainda pendente.
+        createdAt:
+          type: string
+          format: date-time
+
+    LetterPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Letter"
+        nextCursor:
+          type: string
+          nullable: true
+
+    LetterGame:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+
+    Plan:
+      type: object
+      required: [id, name, createdGroupsLimit, totalGroupsLimit, prices]
+      properties:
+        id:
+          type: string
+          enum: [GRATIS, CHAMA, FOGUEIRA]
+        name:
+          type: string
+          description: Grátis, Chama ou Fogueira.
+        createdGroupsLimit:
+          type: integer
+          description: Grupos que a pessoa pode criar. Grátis 2, Chama 8, Fogueira 20.
+        totalGroupsLimit:
+          type: integer
+          description: Total de grupos em que está, contando os criados. Grátis 5, Chama 15, Fogueira 30.
+        highlighted:
+          type: boolean
+          description: Plano em destaque na landing. Fogueira, por ser o de maior preço.
+        prices:
+          type: array
+          items:
+            $ref: "#/components/schemas/Money"
+          description: Mensal. Chama BRL 1899 e USD 499; Fogueira BRL 2499 e USD 999.
+
+    Subscription:
+      type: object
+      required: [plan, createdGroupsUsed, totalGroupsUsed]
+      properties:
+        plan:
+          type: string
+          enum: [GRATIS, CHAMA, FOGUEIRA]
+        createdGroupsUsed:
+          type: integer
+        totalGroupsUsed:
+          type: integer
+        overLimit:
+          type: boolean
+          description: Verdadeiro após downgrade com excesso. Bloqueia criação e entrada.
+        renewsAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    Checkout:
+      type: object
+      required: [id, checkoutUrl, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        checkoutUrl:
+          type: string
+          format: uri
+        status:
+          type: string
+          enum: [PENDING]
+
+    Wallet:
+      type: object
+      required: [balance, reserved, available]
+      properties:
+        balance:
+          type: integer
+          minimum: 0
+        reserved:
+          type: integer
+          minimum: 0
+          description: Spark reservado em ofertas pendentes.
+        available:
+          type: integer
+          minimum: 0
+          description: Saldo menos o reservado.
+
+    LedgerEntry:
+      type: object
+      required: [id, kind, amount, balanceAfter, createdAt]
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: Sequencial. Único tipo de id que não é UUID.
+        kind:
+          type: string
+          enum: [PURCHASE, REFUND, DAILY_ACTIVITY, STREAK_BONUS, SPEND_LETTER, SPEND_ITEM, SPEND_GIFT, SPEND_RETROSPECTIVE, SPEND_SPECIAL_DATE, GIFT_REFUND, OFFER_RESERVE, OFFER_RELEASE, SALE_RECEIVED, SALE_FEE, PURCHASE_ITEM]
+        amount:
+          type: integer
+          description: Positivo para crédito, negativo para débito.
+        balanceAfter:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+
+    LedgerPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/LedgerEntry"
+        nextCursor:
+          type: string
+          nullable: true
+
+    SparkPack:
+      type: object
+      required: [id, sparkAmount, prices]
+      properties:
+        id:
+          type: string
+          format: uuid
+        sparkAmount:
+          type: integer
+        prices:
+          type: array
+          items:
+            $ref: "#/components/schemas/Money"
+
+    Purchase:
+      type: object
+      required: [id, status, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [PENDING, PAID, FAILED, REFUND_REQUESTED, REFUNDED, REFUND_DENIED]
+        sparkAmount:
+          type: integer
+        price:
+          $ref: "#/components/schemas/Money"
+        checkoutUrl:
+          type: string
+          format: uri
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+
+    Streak:
+      type: object
+      required: [days]
+      properties:
+        days:
+          type: integer
+        lastActiveDate:
+          type: string
+          format: date
+          nullable: true
+        nextMilestone:
+          type: integer
+          nullable: true
+
+    Item:
+      type: object
+      required: [id, name, type, category]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        type:
+          $ref: "#/components/schemas/ItemType"
+        category:
+          type: string
+        imageUrl:
+          type: string
+          format: uri
+          nullable: true
+        price:
+          type: object
+          description: Preço em Spark. Custo do item definido pelo produto.
+          properties:
+            sparkAmount:
+              type: integer
+        marketplace:
+          type: object
+          description: Faixa de preço para anúncios no marketplace.
+          nullable: true
+          properties:
+            minSpark:
+              type: integer
+            maxSpark:
+              type: integer
+        feeBasisPoints:
+          type: integer
+          nullable: true
+          description: Taxa do marketplace paga pelo vendedor, em pontos base. Pendente.
+
+    ItemPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Item"
+        nextCursor:
+          type: string
+          nullable: true
+
+    InventoryUnit:
+      type: object
+      required: [id, itemId, status, acquiredAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        itemId:
+          type: string
+          format: uuid
+        type:
+          $ref: "#/components/schemas/ItemType"
+        status:
+          $ref: "#/components/schemas/UnitStatus"
+        worn:
+          type: boolean
+          description: Roupa vestida no avatar.
+        acquiredAt:
+          type: string
+          format: date-time
+
+    Gift:
+      type: object
+      required: [id, status, itemId, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [PENDING, ACCEPTED, DECLINED]
+        itemId:
+          type: string
+          format: uuid
+        sparkAmount:
+          type: integer
+        message:
+          type: string
+          nullable: true
+        anonymous:
+          type: boolean
+        sender:
+          type: object
+          nullable: true
+          description: Nulo quando anônimo para quem recebe.
+          properties:
+            userId:
+              type: string
+              format: uuid
+            displayName:
+              type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    GiftInput:
+      type: object
+      required: [recipientUserId, itemId]
+      properties:
+        recipientUserId:
+          type: string
+          format: uuid
+        itemId:
+          type: string
+          format: uuid
+        message:
+          type: string
+          maxLength: 280
+        anonymous:
+          type: boolean
+          default: false
+
+    GiftPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Gift"
+        nextCursor:
+          type: string
+          nullable: true
+
+    Listing:
+      type: object
+      required: [id, unitId, itemId, priceSpark, status, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        unitId:
+          type: string
+          format: uuid
+        itemId:
+          type: string
+          format: uuid
+        priceSpark:
+          type: integer
+        status:
+          type: string
+          enum: [ACTIVE, CANCELLED, SOLD]
+        createdAt:
+          type: string
+          format: date-time
+
+    ListingPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Listing"
+        nextCursor:
+          type: string
+          nullable: true
+
+    Offer:
+      type: object
+      required: [id, listingId, priceSpark, status, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        listingId:
+          type: string
+          format: uuid
+        priceSpark:
+          type: integer
+        status:
+          type: string
+          enum: [PENDING, ACCEPTED, DECLINED, CANCELLED]
+        createdAt:
+          type: string
+          format: date-time
+
+    OfferPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Offer"
+        nextCursor:
+          type: string
+          nullable: true
+
+    Sale:
+      type: object
+      required: [id, offerId, itemId, priceSpark, feeSpark, netSpark, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        offerId:
+          type: string
+          format: uuid
+        itemId:
+          type: string
+          format: uuid
+        priceSpark:
+          type: integer
+        feeSpark:
+          type: integer
+        netSpark:
+          type: integer
+          description: Valor que o vendedor recebe, depois da taxa.
+        createdAt:
+          type: string
+          format: date-time
+
+    SalePage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Sale"
+        nextCursor:
+          type: string
+          nullable: true
+
+    Notification:
+      type: object
+      required: [id, type, createdAt, read]
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: [GROUP_INVITE, JOIN_REQUEST, JOIN_APPROVED, MESSAGE, POLL_CREATED, POLL_CLOSED, SPECIAL_DATE, LETTER_RECEIVED, GIFT_RECEIVED, OFFER_RECEIVED, OFFER_ACCEPTED, OFFER_DECLINED, ARCHIVE_WARNING, DELETION_WARNING, ACCOUNT_LOCKED]
+        title:
+          type: string
+        body:
+          type: string
+        groupId:
+          type: string
+          format: uuid
+          nullable: true
+        read:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+
+    NotificationPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Notification"
+        nextCursor:
+          type: string
+          nullable: true
+
+    NotificationPreferences:
+      type: object
+      description: Por tipo e canal. Ausente significa padrão.
+      additionalProperties:
+        type: object
+        properties:
+          IN_APP:
+            type: boolean
+          EMAIL:
+            type: boolean
+
+    ReportInput:
+      type: object
+      required: [targetType, targetId, reason]
+      properties:
+        targetType:
+          type: string
+          enum: [USER, GROUP, MESSAGE, POLL, LETTER, WISHLIST_ITEM]
+        targetId:
+          type: string
+          format: uuid
+        reason:
+          type: string
+          enum: [SPAM, HARASSMENT, HATE, SEXUAL, VIOLENCE, OTHER]
+        details:
+          type: string
+          maxLength: 1000
+
+    Report:
+      type: object
+      required: [id, status, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [OPEN]
+        createdAt:
+          type: string
+          format: date-time
+
+    Block:
+      type: object
+      required: [userId, createdAt]
+      properties:
+        userId:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+        createdAt:
+          type: string
+          format: date-time

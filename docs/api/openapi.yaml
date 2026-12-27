@@ -17,7 +17,9 @@ info:
     - Autenticação por `Authorization: Bearer <accessToken>`. Token de acesso curto. O refresh rotaciona a cada uso.
 
     **Premissas (o contexto não define; confirmar)**
-    - O refresh token vai no corpo da requisição, não em cookie.
+    - Autenticação por cookie, decidida em 26/12/2026. O login define dois cookies `HttpOnly; Secure; SameSite=Strict`: `hearthy_session` (token de acesso, curto) e `hearthy_refresh` (refresh, com caminho restrito a `/v1/auth`). O cliente não guarda token em `localStorage`.
+    - Proteção contra CSRF: toda requisição que altera dados exige o cabeçalho `X-CSRF-Token`, igual ao valor de um cookie legível `hearthy_csrf`, e confere a origem. Os cookies não são enviados em outros sites.
+    - `Authorization: Bearer` continua aceito para integrações futuras e para testes automatizados, mas não é usado pelo site.
     - O custo em Spark de cartas, datas especiais, retrospectiva, itens e a taxa do marketplace vêm do servidor (`cost`), porque o produto ainda não definiu os valores.
     - Limite de 5 sessões simultâneas: ao abrir a sexta, a mais antiga é encerrada.
 
@@ -159,12 +161,8 @@ paths:
             schema:
               $ref: "#/components/schemas/LoginRequest"
       responses:
-        "200":
-          description: Sessão criada.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/TokenPair"
+        "204":
+          description: Sessão criada. Os cookies `hearthy_session`, `hearthy_refresh` e `hearthy_csrf` são definidos na resposta.
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -178,7 +176,8 @@ paths:
     post:
       tags: [Autenticação]
       operationId: loginWithGoogle
-      summary: Entrar ou cadastrar com Google
+      summary: Entrar ou cadastrar com Google (adiado)
+      description: Fora da primeira entrega. Depende do banco hospedado na AWS e das credenciais do Google.
       security: []
       requestBody:
         required: true
@@ -206,27 +205,19 @@ paths:
       tags: [Autenticação]
       operationId: refresh
       summary: Renova o token de acesso
-      description: O refresh token usado é invalidado e um novo par é emitido (rotação).
+      description: |
+        Lê o cookie `hearthy_refresh`. O refresh usado é invalidado e novos cookies são emitidos (rotação).
+        Reuso de um refresh já rotacionado encerra a sessão, por suspeita de roubo.
       security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [refreshToken]
-              properties:
-                refreshToken:
-                  type: string
+      parameters:
+        - $ref: "#/components/parameters/CsrfToken"
       responses:
-        "200":
-          description: Novo par de tokens.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/TokenPair"
+        "204":
+          description: Novos cookies de sessão emitidos.
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 
   /v1/auth/logout:
     post:
@@ -2572,6 +2563,13 @@ components:
       schema:
         type: string
         format: uuid
+    CsrfToken:
+      name: X-CSRF-Token
+      in: header
+      required: true
+      description: Igual ao valor do cookie `hearthy_csrf`. Exigido em toda requisição que altera dados.
+      schema:
+        type: string
     Cursor:
       name: cursor
       in: query

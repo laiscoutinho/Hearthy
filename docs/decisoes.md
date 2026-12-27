@@ -76,6 +76,16 @@
 - Os grupos laterais ficam menores que o central. O grupo central fica maior.
 - O painel da ficha fica à direita e o painel de ações à esquerda, mais perto do anel.
 
+## Arquitetura e segurança (26/12/2026)
+
+- **Login com Google:** adiado. Só depois que o banco estiver hospedado. Hospedar na AWS não impede o login com Google: basta cadastrar o domínio de retorno no console do Google.
+- **Armazenamento de arquivos:** MinIO, também em local.
+- **Sessão por cookie:** sim. Cookies `HttpOnly`, `Secure` e `SameSite=Strict`. O token não fica em `localStorage`. Requisições que alteram dados exigem proteção contra CSRF (cabeçalho `X-CSRF-Token`, conferência de origem). Contrato atualizado em `docs/api/openapi.yaml`.
+- **Observabilidade:** faz parte da plataforma, inclusive da área de administração. Detalhes depois.
+- **Área de administração:** a tela de entrada comum e um acesso de administrador separado, que leva a uma tela específica. Detalhes depois.
+- **Prioridade de segurança:** a proteção contra XSS (sem HTML vindo do usuário sem tratamento, política de conteúdo), contra SQL injection (consultas sempre parametrizadas) e contra envio repetido (botão desabilitado durante o envio e idempotência no servidor) entra desde o início, não depois.
+- **Branches:** trabalho só na `main` por enquanto, porque o projeto ainda não está em produção. Criar branch só quando Laís pedir.
+
 ## Contradições com o repositório antigo
 
 O código e a documentação do conceito Hearted foram removidos. Eles estão no histórico do git.

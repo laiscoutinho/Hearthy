@@ -30,6 +30,11 @@
 20. Termos de uso e política de privacidade: texto final. Laís pediu que eu escreva a versão inicial, com o conteúdo básico e necessário, a ser revisada.
 23. Provedor de pagamento: escolha do site externo. O código depende só do webhook. Laís adiou essa decisão.
 
+**Adiadas por decisão de Laís (26/12/2026)**
+- Login com Google: depois do banco hospedado na AWS. Precisa das credenciais do Google e do domínio de retorno.
+- Área de administração: como é a tela de entrada de administrador, o que ela mostra e quem tem acesso.
+- Observabilidade: o que monitorar, onde aparece na plataforma e no painel de administração.
+
 ---
 
 ## Ambiguidades no contexto

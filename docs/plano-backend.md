@@ -9,6 +9,7 @@
 - **Produção desde o início.** Mesmas regras em local e em homologação. Sem atalhos de "depois arrumamos".
 - **Módulos com fronteira.** Cada módulo tem `api` (público) e `internal` (privado). O teste `ModuleBoundaryTest` garante isso.
 - **Dinheiro e Spark com garantia no banco.** Saldo nunca negativo, reserva nunca acima do saldo e webhooks idempotentes são regras de constraint e transação, não só de código.
+- **Segurança desde o início.** XSS (saída escapada, política de conteúdo, nenhum HTML do usuário sem tratamento), SQL injection (só consultas parametrizadas), envio repetido (botão desabilitado no cliente e idempotência no servidor), CSRF nos cookies, limites de requisição.
 - **Sem decisão inventada.** O que o contrato não define está listado na seção 7, para confirmação.
 
 ## 2. Ambiente local
@@ -17,7 +18,7 @@
 - **Migrações:** Flyway. Cada módulo cria as próprias tabelas em `db/migration`. Hoje existe só `V1__inicial.sql`, vazio.
 - **Testes de integração:** Testcontainers com PostgreSQL real. Não usar H2.
 - **E-mail:** Mailpit (`mail`, SMTP `127.0.0.1:1025`, interface `8025`) para verificação de e-mail e recuperação de senha.
-- **Armazenamento de arquivos:** a decidir (seção 7). Para o local, um substituto compatível com S3 (ex.: MinIO) ou um adaptador de disco atrás da mesma interface.
+- **Armazenamento de arquivos:** MinIO, local e em homologação, atrás da interface de S3. Decidido em 26/12/2026.
 - **Perfil:** `local` (já existe em `application-local.yml`), `homologacao`, e produção com variáveis de ambiente.
 
 ## 3. Fases
@@ -27,13 +28,14 @@ Cada fase termina com testes passando e um contrato da Swagger que funciona de p
 ### Fase 0: base
 - Build e testes do Gradle (`./gradlew test`) passando. Os testes de arquitetura entram aqui.
 - Flyway configurado, Testcontainers, perfis, endpoint `/v1/health` (já existe).
-- Padrões transversais: Problem Details (RFC 9457) com `code` fixo, cabeçalho `Idempotency-Key` (tabela e filtro), paginação por cursor, relógio do servidor injetável para testes de tempo.
+- Padrões transversais: cookies e CSRF, cabeçalhos de segurança (CSP, HSTS, `X-Content-Type-Options`), Problem Details (RFC 9457) com `code` fixo, cabeçalho `Idempotency-Key` (tabela e filtro), paginação por cursor, relógio do servidor injetável para testes de tempo.
 
 ### Fase 1: identidade (módulo `identity`)
 - Cadastro, verificação de e-mail, entrar, sair, renovar token com rotação, sessões (máximo 5, a sexta encerra a mais antiga), bloqueio após 5 falhas, recuperação de senha.
 - Senha com Argon2id. E-mail não revela se a conta existe.
 - Limite de requisição por usuário nas rotas autenticadas e por IP em cadastro, entrada e recuperação.
-- Login com Google fica por último nesta fase, depois da decisão da seção 7.
+- Sessão por cookie: `hearthy_session` (acesso, curto), `hearthy_refresh` (rotação, caminho `/v1/auth`), `hearthy_csrf` (legível, para o cabeçalho `X-CSRF-Token`). Todos `HttpOnly` exceto o CSRF, `Secure` e `SameSite=Strict`.
+- Login com Google fica adiado até o banco estar hospedado na AWS.
 - Tabelas: `users`, `sessions`, `email_tokens`, `login_failures`.
 
 ### Fase 2: perfil e arquivos (módulos `profile`, `files`)
@@ -74,6 +76,11 @@ Cada fase termina com testes passando e um contrato da Swagger que funciona de p
 - Backup diário com retenção de 7 dias, e logs de acesso por 6 meses. Esses dois itens são de infraestrutura, fora do código.
 - Tabelas: `notification_preferences`, `outbox`, `notifications`, `reports`, `blocks`, `banned_cpfs`, `audit_log`, `job_locks`.
 
+### Fase 7: área de administração e observabilidade
+- Dois acessos: a entrada comum de usuários e uma entrada de administrador separada, que leva a uma tela específica. Detalhes a definir (pendência registrada).
+- Observabilidade: métricas, logs estruturados e rastreamento, visíveis no painel de administração. O que monitorar e onde aparece a definir (pendência registrada).
+- Os acessos de administrador usam sessão separada e exigem autenticação mais forte. A forma exata fica para definir.
+
 ## 4. Ligação com o frontend
 
 Em paralelo, no frontend:
@@ -103,15 +110,15 @@ Em paralelo, no frontend:
 Reunidos para uma decisão só. Laís pediu que o assistente pergunte em lote.
 
 **Infraestrutura e acesso**
-- Credenciais do Google para o login (cliente web). Sem elas, a fase 1 segue sem Google.
-- Armazenamento local de arquivos: MinIO, ou adaptador de disco?
+- Credenciais do Google e domínio de retorno: quando o banco estiver na AWS (adiado).
+- Hospedagem do banco na AWS: qual serviço (ex.: RDS) e quando migrar.
 - Provedor de pagamento (pendência 23). O código depende só do webhook, então pode ser ligado depois.
 
 **Propostas minhas no contrato, que o produto ainda não confirmou**
 - Enums de notificação (`Notification.type`), de denúncia (`ReportInput.reason`, `targetType`) e de tipos de upload (`purpose`).
 - Tipos de movimento do ledger (`LedgerEntry.kind`). Os nomes são propostos. Laís deve validar.
 - Formato do estado de exportação (`ExportJob`) e de fotos de desejo.
-- Premissa: refresh token no corpo da requisição, não em cookie.
+- Premissa: sessão por cookie (decidido em 26/12/2026). Confirmar apenas a lista de cookies e os prazos de sessão.
 - Premissa: custo em Spark sempre vem do servidor (`cost`), porque os valores são pendência 11, 12 e 13.
 
 **Pendências já registradas**

@@ -86,6 +86,24 @@
 - **Prioridade de segurança:** a proteção contra XSS (sem HTML vindo do usuário sem tratamento, política de conteúdo), contra SQL injection (consultas sempre parametrizadas) e contra envio repetido (botão desabilitado durante o envio e idempotência no servidor) entra desde o início, não depois.
 - **Branches:** trabalho só na `main` por enquanto, porque o projeto ainda não está em produção. Criar branch só quando Laís pedir.
 
+### Identidade (decidido em 26/12/2026, sem aguardar revisão)
+
+- **Sessão:** tokens aleatórios opacos, não JWT. Só o hash SHA-256 fica no banco. Acesso em `hearthy_session` por 15 minutos. Renovação em `hearthy_refresh` por 30 dias de inatividade, caminho `/v1/auth`, com rotação a cada uso. Reuso de um refresh antigo encerra a sessão.
+- **Limite de sessões:** 5 ativas. A sexta encerra a mais antiga.
+- **Bloqueio:** 5 falhas de entrada geram 423 `ACCOUNT_LOCKED` por 15 minutos. O contador zera ao bloquear e ao entrar com sucesso.
+- **Enumeração:** e-mail desconhecido e senha errada retornam 401 `INVALID_CREDENTIALS` iguais. Um verificador Argon2 fictício iguala o tempo de resposta.
+- **E-mail não verificado:** com a senha certa, retorna 403 `EMAIL_NOT_VERIFIED`. A senha já foi provada, então a mensagem não vaza nada novo.
+- **Cadastro e reenvio:** sempre 202 e corpo vazio. O e-mail só sai quando faz sentido. Link válido por 24 horas. Reenvio invalida os links anteriores. Falha de SMTP é registrada no log e não aparece na resposta.
+- **E-mail:** espaços não são aceitos (400). O endereço é guardado em minúsculas.
+- **Senha:** de 10 a 128 caracteres. Argon2id com m=19456 KiB, t=2, p=1.
+- **Cookies:** `Secure` vale também em local. Navegadores aceitam `Secure` em `localhost`. Controlado por `hearthy.web.cookie-secure`.
+- **CSRF:** duplo envio com `hearthy_csrf` (legível pelo JS) e o cabeçalho `X-CSRF-Token`, mais verificação de `Origin` contra a lista `hearthy.web.allowed-origins`.
+- **Relógio:** todo tempo vem do bean `Clock`, para os testes controlarem o tempo.
+- **Configuração de módulo:** `IdentityConfig` fica dentro de `identity/internal` porque o record de propriedades é pacote-privado, e a regra de fronteira proíbe acesso de fora ao `internal`.
+- **Migração:** `V2__identidade.sql`. A `V1` continua vazia.
+- **Códigos de erro novos:** `INVALID_CREDENTIALS`, `EMAIL_NOT_VERIFIED`, `TOKEN_INVALID`, `SESSION_INVALID`, `UNAUTHENTICATED`, `CSRF_INVALID`, `ORIGIN_NOT_ALLOWED`, `VALIDATION_FAILED`, `MALFORMED_REQUEST`. `ACCOUNT_LOCKED` já estava no contrato.
+- **Adiados:** login com Google (depois do banco na AWS), recuperação de senha (ainda sem rota), área de administração e observabilidade (documentados, sem detalhes).
+
 ## Contradições com o repositório antigo
 
 O código e a documentação do conceito Hearted foram removidos. Eles estão no histórico do git.

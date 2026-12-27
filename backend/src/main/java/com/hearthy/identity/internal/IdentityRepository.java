@@ -1,0 +1,242 @@
+package com.hearthy.identity.internal;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+/** Consultas do módulo identity. Todas parametrizadas; nenhuma concatena valor do usuário. */
+@Repository
+class IdentityRepository {
+
+	record UserRow(UUID id, String email, String passwordHash, String displayName,
+			Instant emailVerifiedAt, int failedLogins, Instant lockedUntil, Instant createdAt) {
+	}
+
+	record SessionRow(UUID id, UUID userId, Instant refreshExpiresAt, String previousRefreshHash, Instant revokedAt) {
+	}
+
+	private final JdbcClient jdbc;
+
+	IdentityRepository(JdbcClient jdbc) {
+		this.jdbc = jdbc;
+	}
+
+	/** Insere a conta. Devolve false se o e-mail já existe, sem erro, para não revelar a existência. */
+	boolean insertUser(UUID id, String email, String passwordHash, String displayName, Instant now) {
+		int rows = jdbc.sql("""
+				INSERT INTO users (id, email, password_hash, display_name, created_at, updated_at)
+				VALUES (:id, :email, :passwordHash, :displayName, :now, :now)
+				ON CONFLICT (email) DO NOTHING
+				""")
+				.param("id", id)
+				.param("email", email)
+				.param("passwordHash", passwordHash)
+				.param("displayName", displayName)
+				.param("now", ts(now))
+				.update();
+		return rows == 1;
+	}
+
+	Optional<UserRow> findUserByEmail(String email) {
+		return jdbc.sql("""
+				SELECT id, email, password_hash, display_name, email_verified_at, failed_logins, locked_until, created_at
+				FROM users WHERE email = :email
+				""")
+				.param("email", email)
+				.query(IdentityRepository::userRow)
+				.optional();
+	}
+
+	void insertEmailToken(UUID id, UUID userId, String purpose, String tokenHash, Instant expiresAt, Instant now) {
+		jdbc.sql("""
+				INSERT INTO email_tokens (id, user_id, purpose, token_hash, expires_at, created_at)
+				VALUES (:id, :userId, :purpose, :tokenHash, :expiresAt, :now)
+				""")
+				.param("id", id)
+				.param("userId", userId)
+				.param("purpose", purpose)
+				.param("tokenHash", tokenHash)
+				.param("expiresAt", ts(expiresAt))
+				.param("now", ts(now))
+				.update();
+	}
+
+	/** Inutiliza os tokens pendentes do mesmo propósito, usado ao reenviar o e-mail. */
+	void invalidateEmailTokens(UUID userId, String purpose, Instant now) {
+		jdbc.sql("""
+				UPDATE email_tokens SET used_at = :now
+				WHERE user_id = :userId AND purpose = :purpose AND used_at IS NULL
+				""")
+				.param("now", ts(now))
+				.param("userId", userId)
+				.param("purpose", purpose)
+				.update();
+	}
+
+	/** Marca o token como usado se ele ainda vale. Devolve o dono, ou vazio se não serve. */
+	Optional<UUID> consumeEmailToken(String tokenHash, String purpose, Instant now) {
+		return jdbc.sql("""
+				UPDATE email_tokens SET used_at = :now
+				WHERE token_hash = :tokenHash AND purpose = :purpose
+				  AND used_at IS NULL AND expires_at > :now
+				RETURNING user_id
+				""")
+				.param("now", ts(now))
+				.param("tokenHash", tokenHash)
+				.param("purpose", purpose)
+				.query((rs, n) -> rs.getObject("user_id", UUID.class))
+				.optional();
+	}
+
+	void markEmailVerified(UUID userId, Instant now) {
+		jdbc.sql("""
+				UPDATE users SET email_verified_at = COALESCE(email_verified_at, :now), updated_at = :now
+				WHERE id = :id
+				""")
+				.param("now", ts(now))
+				.param("id", userId)
+				.update();
+	}
+
+	void updateFailedLogins(UUID userId, int failedLogins, Instant lockedUntil, Instant now) {
+		jdbc.sql("""
+				UPDATE users SET failed_logins = :failed, locked_until = :lockedUntil, updated_at = :now
+				WHERE id = :id
+				""")
+				.param("failed", failedLogins)
+				.param("lockedUntil", lockedUntil == null ? null : ts(lockedUntil))
+				.param("now", ts(now))
+				.param("id", userId)
+				.update();
+	}
+
+	void insertSession(UUID id, UUID userId, String accessHash, Instant accessExpiresAt,
+			String refreshHash, Instant refreshExpiresAt, Instant now) {
+		jdbc.sql("""
+				INSERT INTO sessions (id, user_id, access_token_hash, access_expires_at,
+				                      refresh_token_hash, refresh_expires_at, created_at)
+				VALUES (:id, :userId, :accessHash, :accessExpiresAt, :refreshHash, :refreshExpiresAt, :now)
+				""")
+				.param("id", id)
+				.param("userId", userId)
+				.param("accessHash", accessHash)
+				.param("accessExpiresAt", ts(accessExpiresAt))
+				.param("refreshHash", refreshHash)
+				.param("refreshExpiresAt", ts(refreshExpiresAt))
+				.param("now", ts(now))
+				.update();
+	}
+
+	/** Encerra as sessões ativas mais antigas, mantendo só as {@code keep} mais recentes. */
+	void revokeAllButNewestActive(UUID userId, int keep, Instant now) {
+		jdbc.sql("""
+				UPDATE sessions SET revoked_at = :now
+				WHERE id IN (
+				    SELECT id FROM sessions
+				    WHERE user_id = :userId AND revoked_at IS NULL AND refresh_expires_at > :now
+				    ORDER BY created_at DESC
+				    OFFSET :keep
+				)
+				""")
+				.param("now", ts(now))
+				.param("userId", userId)
+				.param("keep", keep)
+				.update();
+	}
+
+	Optional<UserRow> findCurrentUser(String accessHash, Instant now) {
+		return jdbc.sql("""
+				SELECT u.id, u.email, u.password_hash, u.display_name, u.email_verified_at,
+				       u.failed_logins, u.locked_until, u.created_at
+				FROM sessions s JOIN users u ON u.id = s.user_id
+				WHERE s.access_token_hash = :accessHash AND s.access_expires_at > :now AND s.revoked_at IS NULL
+				""")
+				.param("accessHash", accessHash)
+				.param("now", ts(now))
+				.query(IdentityRepository::userRow)
+				.optional();
+	}
+
+	/** Sessão cujo refresh atual ou anterior é o informado. */
+	Optional<SessionRow> findSessionByRefreshHash(String refreshHash) {
+		return jdbc.sql("""
+				SELECT id, user_id, refresh_expires_at, previous_refresh_token_hash, revoked_at
+				FROM sessions
+				WHERE refresh_token_hash = :hash OR previous_refresh_token_hash = :hash
+				""")
+				.param("hash", refreshHash)
+				.query((rs, n) -> new SessionRow(
+						rs.getObject("id", UUID.class),
+						rs.getObject("user_id", UUID.class),
+						instant(rs, "refresh_expires_at"),
+						rs.getString("previous_refresh_token_hash"),
+						instant(rs, "revoked_at")))
+				.optional();
+	}
+
+	/** Troca os tokens só se o refresh atual ainda for o informado. Falso se outra requisição ganhou. */
+	boolean rotate(UUID sessionId, String expectedRefreshHash, String accessHash, Instant accessExpiresAt,
+			String refreshHash, Instant refreshExpiresAt) {
+		int rows = jdbc.sql("""
+				UPDATE sessions
+				SET access_token_hash = :accessHash, access_expires_at = :accessExpiresAt,
+				    previous_refresh_token_hash = refresh_token_hash,
+				    refresh_token_hash = :refreshHash, refresh_expires_at = :refreshExpiresAt
+				WHERE id = :id AND refresh_token_hash = :expected AND revoked_at IS NULL
+				""")
+				.param("accessHash", accessHash)
+				.param("accessExpiresAt", ts(accessExpiresAt))
+				.param("refreshHash", refreshHash)
+				.param("refreshExpiresAt", ts(refreshExpiresAt))
+				.param("id", sessionId)
+				.param("expected", expectedRefreshHash)
+				.update();
+		return rows == 1;
+	}
+
+	void revokeSession(UUID sessionId, Instant now) {
+		jdbc.sql("UPDATE sessions SET revoked_at = :now WHERE id = :id AND revoked_at IS NULL")
+				.param("now", ts(now))
+				.param("id", sessionId)
+				.update();
+	}
+
+	/** Encerra a sessão que tem o token informado como acesso ou refresh (atual ou anterior). */
+	void revokeSessionByToken(String tokenHash, Instant now) {
+		jdbc.sql("""
+				UPDATE sessions SET revoked_at = :now
+				WHERE revoked_at IS NULL
+				  AND (access_token_hash = :hash OR refresh_token_hash = :hash OR previous_refresh_token_hash = :hash)
+				""")
+				.param("now", ts(now))
+				.param("hash", tokenHash)
+				.update();
+	}
+
+	private static UserRow userRow(ResultSet rs, int n) throws SQLException {
+		return new UserRow(
+				rs.getObject("id", UUID.class),
+				rs.getString("email"),
+				rs.getString("password_hash"),
+				rs.getString("display_name"),
+				instant(rs, "email_verified_at"),
+				rs.getInt("failed_logins"),
+				instant(rs, "locked_until"),
+				instant(rs, "created_at"));
+	}
+
+	private static Instant instant(ResultSet rs, String column) throws SQLException {
+		OffsetDateTime value = rs.getObject(column, OffsetDateTime.class);
+		return value == null ? null : value.toInstant();
+	}
+
+	private static OffsetDateTime ts(Instant instant) {
+		return instant.atOffset(ZoneOffset.UTC);
+	}
+}

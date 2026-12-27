@@ -37,6 +37,16 @@
 
 ---
 
+## Pendências do backend (identidade)
+
+Decididas por mim e registradas em `decisoes.md`. Laís pode mudar depois.
+
+- Limites de requisição (429) por IP e por usuário em cadastro, entrada e reenvio ainda não estão implementados. Números sugeridos: 5 por minuto por IP em cadastro e entrada, 3 por hora por e-mail em reenvio.
+- Recuperação de senha: não está no contrato. Decidi adiar até a fase de perfil, para não criar fluxo sem tela.
+- `Account.locale` e `Account.isAdmin`: não preenchidos ainda. `isAdmin` depende da área de administração, adiada.
+- Login com Google: adiado até o banco estar na AWS, como decidido.
+- Cabeçalho `Idempotency-Key` e paginação por cursor: ainda não existem no código. Entram antes da fase 3 (grupos).
+
 ## Ambiguidades no contexto
 
 Registradas sem resolver.

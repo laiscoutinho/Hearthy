@@ -48,7 +48,10 @@
 - Endpoint de calendário (`PUT /calendar`) e `PATCH /settings` com `membersCanInvite` já existem; o módulo de calendário ainda não.
 - Notificações só em pt-BR. Precisam de i18n no backend ou chave de texto.
 - Dados de exemplo (seed) no banco, perfil `local`, ainda não criados.
-- Frontend: a tela de configurações (`/configuracoes`) já liga `GET`/`PUT /v1/me/notification-preferences`. Falta a tela de convite (`/convite/:token`) e a tela inicial (`pages/home.ts`) ainda mostra grupos de exemplo; precisa passar a usar `GET /v1/groups`.
+- Frontend: a tela de configurações (`/configuracoes`) liga `GET`/`PUT /v1/me/notification-preferences`. A tela inicial (`/inicio`) carrega `GET /v1/groups` em todas as páginas, e a tela de convite (`/convite/:token`) usa a prévia e o pedido. Não há mais grupos de exemplo no código.
+- Frontend, sem endpoint ainda: fixar e ordenar grupos ficam só nesta visita (somem ao recarregar). O Spark mostra 0. A ficha não mostra pessoas nem o admin, porque a API ainda não devolve esses dados.
+- Convite sem sessão: a tela pede para entrar, mas não volta ao convite depois do login. Falta um parâmetro de retorno na entrada.
+- Telas de convite e tela inicial não foram conferidas no navegador (só testes e build). Com a API fora, a tela inicial mostra o estado de erro.
 - Tela de configurações ainda não foi conferida no navegador (só testes e build).
 - Aviso de depreciação do javac em `NotificationsService` não foi analisado.
 
@@ -58,7 +61,7 @@ Decididas por mim e registradas em `decisoes.md`. Laís pode mudar depois.
 
 - Limites de requisição (429) feitos, em memória e por janela fixa: cadastro 20 por hora por IP; entrada 30 por 15 minutos por IP e 10 por 15 minutos por e-mail; reenvio 20 por hora por IP e 3 por hora por e-mail. Pendente: o contador é local, então com várias instâncias precisa de Redis ou do banco. O cabeçalho `Retry-After` também ainda não é enviado.
 - Atrás de proxy, o IP vem de `getRemoteAddr()`. Falta configurar o encaminhamento de cabeçalhos (`server.forward-headers-strategy`) antes da homologação.
-- Frontend: a tela inicial (`pages/home.ts`) ainda usa grupos de exemplo. Só sai quando a fase 3 (grupos) tiver `GET /v1/groups`. Até lá, a tela de entrada, o cadastro e `/verificar-email` já usam a API.
+- Frontend: a tela de entrada, o cadastro e `/verificar-email` já usam a API. A tela inicial também, desde a fase 3 (ver acima).
 - Endereço do backend está fixo em `frontend/src/app/core/api.ts` (`http://localhost:8080/v1`). Em homologação precisa virar configuração de build.
 - Recuperação de senha: não está no contrato. Decidi adiar até a fase de perfil, para não criar fluxo sem tela.
 - `Account.locale` e `Account.isAdmin`: não preenchidos ainda. `isAdmin` depende da área de administração, adiada.

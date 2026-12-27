@@ -210,3 +210,15 @@ h1 {
   margin: 0 0 1rem;
   color: var(--color-cool);
 }
+
+/* Convite: nome do grupo e dados em destaque sobre o fundo claro da tela de autenticação. */
+.group-name {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.meta {
+  margin: 0;
+  color: rgb(11 11 11 / 65%);
+  font-size: 0.9rem;
+}

@@ -121,6 +121,14 @@
 - Texto das notificações só em pt-BR por enquanto.
 - Tempo real (WebSocket) e push ficam para depois.
 
+### Frontend de grupos (27/12/2026, decidido sem aguardar revisão)
+
+- A tela inicial carrega todos os grupos de `GET /v1/groups`, seguindo o cursor de 50 em 50. Não há exemplo no código; sem grupos, a tela mostra um texto de estado vazio.
+- Fixar e ordenar grupos ficam só na visita, até o backend ter os endpoints. Não é salvo no navegador.
+- Spark mostra 0 até existir saldo no backend.
+- O convite exige sessão, porque o backend exige e-mail verificado. Sem sessão, a tela pede para entrar. Não há retorno ao convite depois do login (ver pendências).
+- Erros do convite com texto próprio: `INVITE_NOT_FOUND`, `INVITE_EXPIRED`, `JOIN_REQUEST_PENDING` e `ALREADY_MEMBER`. Os demais códigos usam as mensagens gerais de `feedback`.
+
 ## Contradições com o repositório antigo
 
 O código e a documentação do conceito Hearted foram removidos. Eles estão no histórico do git.

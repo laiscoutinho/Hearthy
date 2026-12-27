@@ -1,6 +1,8 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { ApiError } from '../core/api';
+import { GroupKind, GroupSummary, listGroups } from '../core/groups';
 import { I18n } from '../i18n/i18n.service';
 import { LanguageSelect } from '../layout/language-select';
 
@@ -10,15 +12,17 @@ interface Person {
   seenDaysAgo: number;
 }
 
+/** Grupo como a tela mostra. Os campos sem endpoint ainda (avisos, pessoas) ficam vazios ou zerados. */
 interface Group {
   id: string;
   name: string;
-  kind: string;
+  kind: GroupKind;
   members: number;
+  /** Instante ISO 8601 de criação. */
   createdAt: string;
   unread: number;
-  /** Nome de quem administra o grupo: recebe destaque na lista de pessoas. */
-  admin: string;
+  /** Nome de quem administra o grupo: recebe destaque na lista de pessoas. Ainda sem dado da API. */
+  admin: string | null;
   people: Person[];
 }
 
@@ -30,17 +34,24 @@ interface RingItem {
   opacity: number;
 }
 
-/** Ids dos grupos de exemplo, na mesma ordem de `home.samples` nos arquivos de idioma. Somem quando houver dados reais. */
-const SAMPLE_IDS = ['g0', 'g1', 'g2', 'g3', 'g4', 'g5'];
+function toGroup(summary: GroupSummary): Group {
+  return {
+    id: summary.id,
+    name: summary.name,
+    kind: summary.kind,
+    members: summary.memberCount,
+    createdAt: summary.createdAt,
+    unread: summary.unreadCount,
+    admin: null,
+    people: [],
+  };
+}
 
 /** Quantos grupos aparecem ao mesmo tempo no anel: o de frente, dois de cada lado. */
 const VISIBLE_SIDE = 2;
 
 /** Distância em pixels que o dedo precisa percorrer para girar o anel uma posição. */
 const DRAG_STEP = 60;
-
-/** Saldo de Spark de exemplo, até o back-end existir. */
-const SAMPLE_SPARK = 120;
 
 /** Posição de `index` em relação ao escolhido, entre -n/2 e n/2: o caminho mais curto. */
 function offsetOf(index: number, selected: number, n: number): number {
@@ -59,8 +70,10 @@ function offsetOf(index: number, selected: number, n: number): number {
 export class Home {
   protected readonly i18n = inject(I18n);
 
-  /** Ordem que a pessoa escolheu. Fixados aparecem primeiro, sem mudar esta ordem. */
-  private readonly order = signal<readonly string[]>(SAMPLE_IDS);
+  /** Grupos carregados da API, na ordem em que vieram. */
+  private readonly loaded = signal<readonly Group[]>([]);
+  /** Ordem que a pessoa escolheu. Fixados aparecem primeiro, sem mudar esta ordem. Ainda só fica nesta visita. */
+  private readonly order = signal<readonly string[]>([]);
   private readonly pinnedIds = signal<ReadonlySet<string>>(new Set());
   private readonly chosenId = signal<string | null>(null);
   /** Ângulo acumulado de cada grupo no anel. Guardado para o giro seguir sempre o caminho mais curto. */
@@ -69,18 +82,28 @@ export class Home {
   protected readonly editing = signal(false);
   /** Listagem de todos os grupos, aberta pelo botão à direita. */
   protected readonly listOpen = signal(false);
-  protected readonly sparkBalance = SAMPLE_SPARK;
+  protected readonly loading = signal(true);
+  /** Código do erro da última carga; `null` quando deu certo. */
+  protected readonly errorCode = signal<string | null>(null);
+  /** Sessão ausente ou expirada: a tela oferece entrar de novo, em vez de repetir a carga. */
+  protected readonly needsSignIn = signal(false);
+  /** Saldo de Spark. Zero até existir saldo no backend. */
+  protected readonly sparkBalance = 0;
   /** A lista aparece quando estiver aberta ou em modo de editar. */
   protected readonly showList = computed(() => this.listOpen() || this.editing());
   private dragStartX: number | null = null;
   private dragCaptured = false;
 
+  constructor() {
+    void this.load();
+  }
+
   protected readonly groups = computed<Group[]>(() => {
-    const samples = this.i18n.text().home.samples;
+    const byId = new Map(this.loaded().map((group) => [group.id, group]));
     const pinned = this.pinnedIds();
     const list = this.order().flatMap((id): Group[] => {
-      const index = SAMPLE_IDS.indexOf(id);
-      return index >= 0 ? [{ ...samples[index], id }] : [];
+      const group = byId.get(id);
+      return group ? [group] : [];
     });
     return list.sort((a, b) => Number(pinned.has(b.id)) - Number(pinned.has(a.id)));
   });
@@ -115,6 +138,34 @@ export class Home {
     });
   });
 
+  /** Mensagem do erro da carga. Código sem texto próprio cai na mensagem genérica. */
+  protected readonly errorText = computed(() => {
+    const t = this.i18n.text();
+    const code = this.errorCode();
+    if (code === null || code === 'UNKNOWN') return t.home.loadError;
+    return (t.feedback as Record<string, string>)[code] ?? t.home.loadError;
+  });
+
+  /** Recarrega os grupos. Usado na entrada da tela e pelo botão de tentar de novo. */
+  protected async load(): Promise<void> {
+    this.loading.set(true);
+    this.errorCode.set(null);
+    this.needsSignIn.set(false);
+    try {
+      const summaries = await listGroups();
+      const groups = summaries.map(toGroup);
+      this.loaded.set(groups);
+      this.order.set(groups.map((group) => group.id));
+    } catch (error) {
+      this.loaded.set([]);
+      this.order.set([]);
+      this.needsSignIn.set(error instanceof ApiError && error.status === 401);
+      this.errorCode.set(error instanceof ApiError ? error.code : 'UNKNOWN');
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
   protected isPinned(id: string): boolean {
     return this.pinnedIds().has(id);
   }
@@ -133,11 +184,7 @@ export class Home {
 
   /** Data de criação por extenso, no idioma atual. */
   protected createdDate(createdAt: string): string {
-    return new Intl.DateTimeFormat(this.i18n.language(), { dateStyle: 'long' }).format(this.toDate(createdAt));
-  }
-
-  private toDate(isoDate: string): Date {
-    return new Date(`${isoDate}T00:00:00`);
+    return new Intl.DateTimeFormat(this.i18n.language(), { dateStyle: 'long' }).format(new Date(createdAt));
   }
 
   protected toggleEditing(): void {

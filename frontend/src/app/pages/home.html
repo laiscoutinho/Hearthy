@@ -83,6 +83,23 @@
     </div>
   </header>
 
+  <!-- Enquanto não há grupo na tela: carregando, erro, sessão expirada ou nenhum grupo ainda. -->
+  @if (loading()) {
+    <p class="state" role="status">{{ t.loading }}</p>
+  } @else if (needsSignIn()) {
+    <div class="state">
+      <p role="alert">{{ t.needSignIn }}</p>
+      <a class="pill is-primary" routerLink="/entrar">{{ t.signIn }}</a>
+    </div>
+  } @else if (errorCode() !== null) {
+    <div class="state">
+      <p role="alert">{{ errorText() }}</p>
+      <button type="button" class="pill is-primary" (click)="load()">{{ t.retry }}</button>
+    </div>
+  } @else if (groups().length === 0) {
+    <p class="state" role="status">{{ t.empty }}</p>
+  }
+
   <!-- Painel esquerdo flutuante: ficha técnica do grupo escolhido. -->
   @if (current) {
     <aside class="panel sheet" [attr.aria-label]="t.sheet">
@@ -94,7 +111,7 @@
           <p class="detail-label">{{ t.selectedTitle }}</p>
           <h2 class="group-name">{{ current.name }}</h2>
           <p class="created">{{ t.createdLabel }} {{ createdDate(current.createdAt) }}</p>
-          <p class="meta">{{ current.kind === 'couple' ? t.kindCouple : t.kindFriends }} · {{ i18n.format('home.members', { count: current.members }) }}</p>
+          <p class="meta">{{ current.kind === 'COUPLE' ? t.kindCouple : t.kindFriends }} · {{ i18n.format('home.members', { count: current.members }) }}</p>
         </div>
       </div>
 
@@ -112,6 +129,7 @@
         </div>
       </dl>
 
+      @if (current.people.length > 0) {
       <section class="people" aria-labelledby="people-title">
         <h3 id="people-title">{{ t.whoIsHere }}</h3>
         <ul class="people-list">
@@ -127,6 +145,7 @@
           }
         </ul>
       </section>
+      }
 
       @if (isPinned(current.id)) {
         <p class="pinned-note">{{ t.pinned }}</p>
@@ -195,6 +214,7 @@
   </aside>
 
   <!-- Setas para girar manualmente; o arrastar continua valendo. -->
+  @if (groups().length > 0) {
   <div class="controls">
     <button type="button" class="icon-button" [attr.aria-label]="t.previous" (click)="step(-1)">
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6" /></svg>
@@ -204,4 +224,5 @@
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6" /></svg>
     </button>
   </div>
+  }
 </section>

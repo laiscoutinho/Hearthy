@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 
 import { Landing } from './landing/landing';
 import { Home } from './pages/home';
+import { Invite } from './pages/invite';
 import { Login } from './pages/login';
 import { NotFound } from './pages/not-found';
 import { Privacy } from './pages/privacy';
@@ -17,6 +18,7 @@ export const routes: Routes = [
   { path: 'verificar-email', component: VerifyEmail },
   { path: 'inicio', component: Home },
   { path: 'configuracoes', component: Settings },
+  { path: 'convite/:token', component: Invite },
   { path: 'terms', component: Terms },
   { path: 'privacy', component: Privacy },
   { path: '**', component: NotFound },

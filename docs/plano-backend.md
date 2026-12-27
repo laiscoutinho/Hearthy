@@ -86,7 +86,7 @@ Cada fase termina com testes passando e um contrato da Swagger que funciona de p
 Em paralelo, no frontend:
 - **Onboarding (visual):** pergunta de casal ou amigos. Liga ao `/v1/me/onboarding` na fase 3.
 - **Perfil:** liga ao `/v1/profiles` e `/v1/me/profile` na fase 2.
-- **Entrar no grupo:** tela do convite. Liga ao `/v1/invites` na fase 3.
+- **Entrar no grupo:** tela do convite (`/convite/:token`), ligada a `GET` e `POST /v1/invites/{token}` desde a fase 3.
 - **Templates do novo grupo:** liga ao `/v1/group-templates` e `/v1/groups` na fase 3.
 - **Login e cadastro:** as telas já existem. Ligam na fase 1 (decisão já registrada: "Entrar" e "Criar conta" ficam para o backend).
 
@@ -131,7 +131,7 @@ Reunidos para uma decisão só. Laís pediu que o assistente pergunte em lote.
 - Backend: `Spring Boot 4.2.1`, Gradle, Java 21, PostgreSQL 17 com Flyway. Módulos com `package-info.java`. `V1` vazia, `V2__identidade.sql` com `users`, `sessions` e `email_tokens`.
 - Fase 0 (base): parcial. Prontos: cabeçalhos de segurança, CSRF por duplo envio e `Origin`, Problem Details com `code` fixo, relógio injetável, Testcontainers. Faltam: `Idempotency-Key` e paginação por cursor.
 - Fase 1 (identidade): parcial. Prontos: cadastro, verificação, reenvio, entrar com bloqueio, sair, renovação com rotação e detecção de reuso, máximo de 5 sessões, `/v1/me`. Limite de requisição (429) feito. Frontend ligado: entrar, cadastro e `/verificar-email`, com botão desabilitado durante o envio. Faltam: recuperação de senha e Google (adiado).
-- Fase 3 (grupos): parcial. Prontos: criar, listar com cursor, detalhe, editar, excluir (lógico), sair, administradores, configurações, membros, convites com link, pedidos de entrada (aprovar e recusar) e limite do plano Grátis. Faltam: arquivar, fixar, ordenar, calendário e paginação de membros.
+- Fase 3 (grupos): parcial. Prontos: criar, listar com cursor, detalhe, editar, excluir (lógico), sair, administradores, configurações, membros, convites com link, pedidos de entrada (aprovar e recusar) e limite do plano Grátis. Frontend ligado: tela inicial (`GET /v1/groups`, todas as páginas) e tela de convite (prévia e pedido). Faltam: arquivar, fixar, ordenar, calendário e paginação de membros.
 - Notificações: parcial. Prontos: caixa de entrada com cursor, lida e todas lidas, preferências por tipo e canal (globais) e e-mail. Ligados: pedido de entrada e aprovação. Faltam: avisos de arquivamento e exclusão, mensagens, cartas e enquetes.
 - Swagger (`docs/api/openapi.yaml`): escrita a partir do contrato. Ainda não validada pelo backend, porque o código não existe.
 - Build e testes do backend: `./gradlew test` passou com 59 testes (unitários, integração com PostgreSQL real via Testcontainers e testes de fronteira de módulo).

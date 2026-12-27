@@ -1,0 +1,59 @@
+@let t = i18n.text();
+
+<section class="auth" aria-labelledby="invite-title">
+  <div class="auth-form">
+    <div class="auth-inner">
+      <h1 id="invite-title">{{ t.invite.title }}</h1>
+
+      @switch (status()) {
+        @case ('loading') {
+          <p class="lead" role="status">{{ t.invite.loading }}</p>
+        }
+        @case ('preview') {
+          @if (preview(); as group) {
+            <p class="lead">{{ t.invite.invitedTo }}</p>
+            <p class="group-name">
+              <strong>{{ group.groupName }}</strong>
+            </p>
+            <p class="meta">
+              {{ kindText(group.kind) }} ·
+              {{ i18n.format('home.members', { count: group.memberCount }) }}
+            </p>
+            <p class="meta">{{ expiresText() }}</p>
+          }
+
+          @if (actionCode(); as code) {
+            <p class="form-error" role="alert">{{ messageFor(code) }}</p>
+          }
+
+          @if (blocked()) {
+            <a class="button submit" routerLink="/inicio">{{ t.invite.toHome }}</a>
+          } @else {
+            <button
+              type="button"
+              class="button submit"
+              [disabled]="pending()"
+              [attr.aria-busy]="pending()"
+              (click)="request()"
+            >
+              {{ pending() ? t.invite.requesting : t.invite.request }}
+            </button>
+          }
+        }
+        @case ('requested') {
+          <p class="sent" role="status">{{ t.invite.requested }}</p>
+          <a class="button submit" routerLink="/inicio">{{ t.invite.toHome }}</a>
+        }
+        @case ('failed') {
+          @if (needsSignIn()) {
+            <p class="lead" role="alert">{{ t.invite.needSignIn }}</p>
+            <a class="button submit" routerLink="/entrar">{{ t.invite.signIn }}</a>
+          } @else {
+            <p class="form-error" role="alert">{{ messageFor(errorCode() ?? 'UNKNOWN') }}</p>
+            <a class="button submit" routerLink="/inicio">{{ t.invite.toHome }}</a>
+          }
+        }
+      }
+    </div>
+  </div>
+</section>

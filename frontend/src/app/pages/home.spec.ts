@@ -1,0 +1,215 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { provideI18n } from '../i18n/i18n.providers';
+import { Home } from './home';
+
+function group(id: string, name: string, extra: Record<string, unknown> = {}) {
+  return {
+    id,
+    name,
+    description: null,
+    imageUrl: null,
+    kind: 'COUPLE',
+    createdAt: '2026-01-10T12:00:00Z',
+    myRole: 'ADMIN',
+    memberCount: 2,
+    unreadCount: 0,
+    lastInteractionAt: null,
+    ...extra,
+  };
+}
+
+/** Seis grupos com avisos 3, 0, 12, 1, 5 e 0 (total 21), na ordem da resposta. */
+const SIX_GROUPS = [
+  group('g0', 'Us two', { unreadCount: 3 }),
+  group('g1', 'Work', { kind: 'FRIENDS', unreadCount: 0 }),
+  group('g2', 'Cousins', { kind: 'FRIENDS', memberCount: 9, unreadCount: 12 }),
+  group('g3', 'Roommates', { kind: 'FRIENDS', unreadCount: 1 }),
+  group('g4', 'Trip', { kind: 'FRIENDS', unreadCount: 5 }),
+  group('g5', 'Book club', { kind: 'FRIENDS', unreadCount: 0 }),
+];
+
+describe('Home', () => {
+  let fixture: ComponentFixture<Home>;
+  let page: HTMLElement;
+  let fetchMock: ReturnType<typeof vi.fn>;
+
+  function json(body: unknown, status = 200): Response {
+    return new Response(JSON.stringify(body), {
+      status,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+
+  /** Espera as leituras de corpo das respostas e atualiza a tela. */
+  async function settle(): Promise<void> {
+    for (let i = 0; i < 20; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    fixture.detectChanges();
+  }
+
+  /** Cria a tela com as respostas dadas para `GET /v1/groups`, uma por chamada. */
+  async function render(...responses: Response[]): Promise<void> {
+    fetchMock = vi.fn();
+    responses.forEach((response) => fetchMock.mockResolvedValueOnce(response));
+    vi.stubGlobal('fetch', fetchMock);
+    fixture = TestBed.createComponent(Home);
+    fixture.detectChanges();
+    await settle();
+    page = fixture.nativeElement;
+  }
+
+  const text = () => page.textContent ?? '';
+  const button = (label: string) =>
+    [...page.querySelectorAll<HTMLButtonElement>('button')].find(
+      (el) => el.textContent?.trim() === label,
+    )!;
+
+  beforeEach(() => {
+    localStorage.clear();
+    TestBed.configureTestingModule({ providers: [provideI18n(), provideRouter([])] });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('mostra os grupos da API, sem exemplos no código', async () => {
+    await render(
+      json({
+        data: [group('g1', 'Nós dois'), group('g2', 'Viagem', { kind: 'FRIENDS', memberCount: 5 })],
+        nextCursor: null,
+      }),
+    );
+
+    expect(text()).toContain('Nós dois');
+    expect(text()).toContain('Couple');
+    expect(page.querySelector('.state')).toBeNull();
+    expect(fetchMock.mock.calls[0][0]).toContain('/v1/groups?limit=50');
+  });
+
+  it('segue o cursor até a última página', async () => {
+    await render(
+      json({ data: [group('g1', 'Primeiro')], nextCursor: 'c2' }),
+      json({ data: [group('g2', 'Segundo')], nextCursor: null }),
+    );
+
+    // O anel guarda o nome de cada grupo no aria-label.
+    const labels = [...page.querySelectorAll('.ring-item')].map((el) =>
+      el.getAttribute('aria-label'),
+    );
+    expect(labels).toEqual(['Primeiro', 'Segundo']);
+    expect(fetchMock.mock.calls[1][0]).toContain('cursor=c2');
+  });
+
+  it('sem grupos mostra o estado vazio, sem anel nem ficha', async () => {
+    await render(json({ data: [], nextCursor: null }));
+
+    expect(page.querySelector('.state')?.textContent).toContain('You are not in any group yet.');
+    expect(page.querySelector('.sheet')).toBeNull();
+    expect(page.querySelector('.controls')).toBeNull();
+  });
+
+  it('erro da API mostra a mensagem e tentar de novo recarrega', async () => {
+    await render(
+      json({ code: 'UNKNOWN' }, 500),
+      json({ data: [group('g1', 'Nós dois')], nextCursor: null }),
+    );
+
+    expect(page.querySelector('[role="alert"]')?.textContent).toContain(
+      'We could not load your groups.',
+    );
+
+    button('Try again').click();
+    await settle();
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(text()).toContain('Nós dois');
+  });
+
+  it('sessão expirada oferece entrar de novo', async () => {
+    await render(json({ code: 'UNAUTHENTICATED' }, 401));
+
+    expect(page.querySelector('[role="alert"]')?.textContent).toContain(
+      'Your session has expired.',
+    );
+    expect(page.querySelector<HTMLAnchorElement>('a[href="/entrar"]')).not.toBeNull();
+  });
+
+  it('o Spark começa em zero, até existir saldo no backend', async () => {
+    await render(json({ data: [], nextCursor: null }));
+
+    expect(page.querySelector('.topbar .spark')?.getAttribute('aria-label')).toBe('0 Spark');
+  });
+
+  it('mostra o grupo escolhido e no máximo cinco no anel', async () => {
+    await render(json({ data: SIX_GROUPS, nextCursor: null }));
+
+    expect(page.querySelector('h1')?.textContent).toContain('Your groups');
+    expect(page.querySelectorAll('.ring-item')).toHaveLength(6);
+    expect(page.querySelectorAll('.ring-item:not(.is-hidden)')).toHaveLength(5);
+    expect(page.querySelector('.ring-item.is-selected')?.getAttribute('aria-label')).toBe('Us two');
+  });
+
+  it('a ficha do grupo escolhido mostra o nome, a data de criação e os avisos', async () => {
+    await render(json({ data: SIX_GROUPS, nextCursor: null }));
+
+    expect(page.querySelector('.sheet .group-name')?.textContent).toBe('Us two');
+    expect(page.querySelector('.sheet .created')?.textContent).toContain('Created');
+    expect(page.querySelector('.sheet .facts')?.textContent).toContain('3');
+    // Sem pessoas na API ainda: a seção "Quem está aqui" não aparece.
+    expect(page.querySelector('.sheet .people')).toBeNull();
+  });
+
+  it('o sino mostra o total de avisos de todos os grupos', async () => {
+    await render(json({ data: SIX_GROUPS, nextCursor: null }));
+
+    expect(page.querySelector('.topbar .badge')?.textContent).toBe('21');
+  });
+
+  it('a listagem começa fechada; o modo Editar ordem mostra os botões de fixar', async () => {
+    await render(json({ data: SIX_GROUPS, nextCursor: null }));
+    expect(page.querySelectorAll('.dock .row')).toHaveLength(0);
+
+    page.querySelector<HTMLButtonElement>('.dock .list-toggle')!.click();
+    fixture.detectChanges();
+    expect(page.querySelectorAll('.dock .row')).toHaveLength(6);
+    expect(page.querySelectorAll('.dock .pin')).toHaveLength(0);
+
+    page.querySelector<HTMLButtonElement>('.dock .edit-toggle')!.click();
+    fixture.detectChanges();
+    expect(page.querySelectorAll('.dock .pin')).toHaveLength(6);
+  });
+
+  it('fixar um grupo em modo de edição o põe no topo da lista', async () => {
+    await render(json({ data: SIX_GROUPS, nextCursor: null }));
+    page.querySelector<HTMLButtonElement>('.dock .edit-toggle')!.click();
+    fixture.detectChanges();
+
+    page.querySelectorAll<HTMLButtonElement>('.dock .pin')[2].click();
+    fixture.detectChanges();
+
+    expect(page.querySelector('.dock .row .name-text')?.textContent).toBe('Cousins');
+    expect(page.querySelectorAll('.dock .pin')[0].getAttribute('aria-pressed')).toBe('true');
+    expect(page.querySelectorAll('.dock .pin')[1].getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('a tela inicial não mostra o cabeçalho nem o rodapé do site', async () => {
+    await render(json({ data: SIX_GROUPS, nextCursor: null }));
+
+    expect(page.querySelector('.site-header')).toBeNull();
+    expect(page.querySelector('app-footer')).toBeNull();
+    expect(page.querySelector('.topbar .icon-button')).not.toBeNull();
+  });
+
+  it('o cabeçalho traz Spark, loja, perfil e sair junto das ações principais', async () => {
+    await render(json({ data: SIX_GROUPS, nextCursor: null }));
+
+    expect(page.querySelector('.topbar [aria-label="Store"]')).not.toBeNull();
+    expect(page.querySelector('.topbar [aria-label="Profile"]')).not.toBeNull();
+    expect(page.querySelector('.sheet .enter')?.textContent?.trim()).toBe('Enter group');
+  });
+});

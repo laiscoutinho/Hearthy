@@ -331,184 +331,6 @@
     "listLabel": "Group list",
     "profile": "Profile",
     "signOut": "Sign out",
-    "samples": [
-      {
-        "name": "Us two",
-        "kind": "couple",
-        "members": 2,
-        "createdAt": "2023-06-12",
-        "unread": 3,
-        "admin": "Ana",
-        "people": [
-          {
-            "name": "Ana",
-            "seenDaysAgo": 0
-          },
-          {
-            "name": "Bruno",
-            "seenDaysAgo": 1
-          }
-        ]
-      },
-      {
-        "name": "College friends",
-        "kind": "friends",
-        "members": 6,
-        "createdAt": "2024-09-01",
-        "unread": 0,
-        "admin": "Carla",
-        "people": [
-          {
-            "name": "Carla",
-            "seenDaysAgo": 0
-          },
-          {
-            "name": "Diego",
-            "seenDaysAgo": 3
-          },
-          {
-            "name": "Eduarda",
-            "seenDaysAgo": 1
-          },
-          {
-            "name": "Felipe",
-            "seenDaysAgo": 14
-          },
-          {
-            "name": "Gabi",
-            "seenDaysAgo": 0
-          },
-          {
-            "name": "Hugo",
-            "seenDaysAgo": 40
-          }
-        ]
-      },
-      {
-        "name": "Cousins",
-        "kind": "friends",
-        "members": 9,
-        "createdAt": "2025-01-20",
-        "unread": 12,
-        "admin": "Iris",
-        "people": [
-          {
-            "name": "Iris",
-            "seenDaysAgo": 2
-          },
-          {
-            "name": "João",
-            "seenDaysAgo": 0
-          },
-          {
-            "name": "Karen",
-            "seenDaysAgo": 6
-          },
-          {
-            "name": "Lucas",
-            "seenDaysAgo": 1
-          },
-          {
-            "name": "Marina",
-            "seenDaysAgo": 0
-          },
-          {
-            "name": "Nando",
-            "seenDaysAgo": 9
-          },
-          {
-            "name": "Olga",
-            "seenDaysAgo": 3
-          },
-          {
-            "name": "Pedro",
-            "seenDaysAgo": 0
-          },
-          {
-            "name": "Rita",
-            "seenDaysAgo": 25
-          }
-        ]
-      },
-      {
-        "name": "Book club",
-        "kind": "friends",
-        "members": 5,
-        "createdAt": "2025-08-05",
-        "unread": 1,
-        "admin": "Sofia",
-        "people": [
-          {
-            "name": "Sofia",
-            "seenDaysAgo": 1
-          },
-          {
-            "name": "Tiago",
-            "seenDaysAgo": 4
-          },
-          {
-            "name": "Uma",
-            "seenDaysAgo": 0
-          },
-          {
-            "name": "Vitor",
-            "seenDaysAgo": 12
-          },
-          {
-            "name": "Wagner",
-            "seenDaysAgo": 2
-          }
-        ]
-      },
-      {
-        "name": "Neighbours",
-        "kind": "friends",
-        "members": 4,
-        "createdAt": "2026-02-14",
-        "unread": 5,
-        "admin": "Ana",
-        "people": [
-          {
-            "name": "Ana",
-            "seenDaysAgo": 0
-          },
-          {
-            "name": "Caio",
-            "seenDaysAgo": 1
-          },
-          {
-            "name": "Duda",
-            "seenDaysAgo": 5
-          },
-          {
-            "name": "Ênio",
-            "seenDaysAgo": 2
-          }
-        ]
-      },
-      {
-        "name": "Study group",
-        "kind": "friends",
-        "members": 3,
-        "createdAt": "2026-11-02",
-        "unread": 0,
-        "admin": "Helena",
-        "people": [
-          {
-            "name": "Helena",
-            "seenDaysAgo": 0
-          },
-          {
-            "name": "Igor",
-            "seenDaysAgo": 1
-          },
-          {
-            "name": "Jamile",
-            "seenDaysAgo": 7
-          }
-        ]
-      }
-    ],
     "notificationsCount": "Notifications, {{count}} to see",
     "unreadOne": "1 notification to see",
     "unreadOther": "{{count}} notifications to see",
@@ -519,7 +341,13 @@
     "admin": "Admin",
     "seenToday": "Active today",
     "seenYesterday": "Active yesterday",
-    "seenDays": "Active {{count}} days ago"
+    "seenDays": "Active {{count}} days ago",
+    "loading": "Loading your groups…",
+    "empty": "You are not in any group yet. Create a new one or join with someone's invite.",
+    "loadError": "We could not load your groups. Try again.",
+    "retry": "Try again",
+    "needSignIn": "Your session has expired. Sign in again to see your groups.",
+    "signIn": "Sign in"
   },
   "terms": {
     "title": "Terms of use",
@@ -564,5 +392,21 @@
       "DELETION_WARNING": "Group scheduled for deletion",
       "ACCOUNT_LOCKED": "Account locked after too many attempts"
     }
+  },
+  "invite": {
+    "title": "Group invite",
+    "loading": "Checking the invite…",
+    "invitedTo": "You were invited to join",
+    "expires": "Invite valid until {{date}}.",
+    "request": "Ask to join",
+    "requesting": "Sending request…",
+    "requested": "Request sent. Someone who manages the group will decide whether you can join.",
+    "pending": "You already have a request under review for this group.",
+    "alreadyMember": "You are already in this group.",
+    "notFound": "This invite does not exist. Check the link with the person who invited you.",
+    "expired": "This invite has expired. Ask the group's admin for a new one.",
+    "needSignIn": "Sign in to your account to see this invite.",
+    "signIn": "Sign in",
+    "toHome": "Go to home"
   }
 }

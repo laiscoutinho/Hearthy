@@ -338,188 +338,16 @@
     "sparkLabel": "{{count}} Spark",
     "profile": "Perfil",
     "signOut": "Cerrar sesión",
-    "samples": [
-      {
-        "name": "Nosotros dos",
-        "kind": "couple",
-        "members": 2,
-        "createdAt": "2023-06-12",
-        "unread": 3,
-        "admin": "Ana",
-        "people": [
-          {
-            "name": "Ana",
-            "seenDaysAgo": 0
-          },
-          {
-            "name": "Bruno",
-            "seenDaysAgo": 1
-          }
-        ]
-      },
-      {
-        "name": "Compañeros de la facultad",
-        "kind": "friends",
-        "members": 6,
-        "createdAt": "2024-09-01",
-        "unread": 0,
-        "admin": "Carla",
-        "people": [
-          {
-            "name": "Carla",
-            "seenDaysAgo": 0
-          },
-          {
-            "name": "Diego",
-            "seenDaysAgo": 3
-          },
-          {
-            "name": "Eduarda",
-            "seenDaysAgo": 1
-          },
-          {
-            "name": "Felipe",
-            "seenDaysAgo": 14
-          },
-          {
-            "name": "Gabi",
-            "seenDaysAgo": 0
-          },
-          {
-            "name": "Hugo",
-            "seenDaysAgo": 40
-          }
-        ]
-      },
-      {
-        "name": "Primos",
-        "kind": "friends",
-        "members": 9,
-        "createdAt": "2025-01-20",
-        "unread": 12,
-        "admin": "Iris",
-        "people": [
-          {
-            "name": "Iris",
-            "seenDaysAgo": 2
-          },
-          {
-            "name": "João",
-            "seenDaysAgo": 0
-          },
-          {
-            "name": "Karen",
-            "seenDaysAgo": 6
-          },
-          {
-            "name": "Lucas",
-            "seenDaysAgo": 1
-          },
-          {
-            "name": "Marina",
-            "seenDaysAgo": 0
-          },
-          {
-            "name": "Nando",
-            "seenDaysAgo": 9
-          },
-          {
-            "name": "Olga",
-            "seenDaysAgo": 3
-          },
-          {
-            "name": "Pedro",
-            "seenDaysAgo": 0
-          },
-          {
-            "name": "Rita",
-            "seenDaysAgo": 25
-          }
-        ]
-      },
-      {
-        "name": "Club de lectura",
-        "kind": "friends",
-        "members": 5,
-        "createdAt": "2025-08-05",
-        "unread": 1,
-        "admin": "Sofia",
-        "people": [
-          {
-            "name": "Sofia",
-            "seenDaysAgo": 1
-          },
-          {
-            "name": "Tiago",
-            "seenDaysAgo": 4
-          },
-          {
-            "name": "Uma",
-            "seenDaysAgo": 0
-          },
-          {
-            "name": "Vitor",
-            "seenDaysAgo": 12
-          },
-          {
-            "name": "Wagner",
-            "seenDaysAgo": 2
-          }
-        ]
-      },
-      {
-        "name": "Vecindario",
-        "kind": "friends",
-        "members": 4,
-        "createdAt": "2026-02-14",
-        "unread": 5,
-        "admin": "Ana",
-        "people": [
-          {
-            "name": "Ana",
-            "seenDaysAgo": 0
-          },
-          {
-            "name": "Caio",
-            "seenDaysAgo": 1
-          },
-          {
-            "name": "Duda",
-            "seenDaysAgo": 5
-          },
-          {
-            "name": "Ênio",
-            "seenDaysAgo": 2
-          }
-        ]
-      },
-      {
-        "name": "Grupo de estudio",
-        "kind": "friends",
-        "members": 3,
-        "createdAt": "2026-11-02",
-        "unread": 0,
-        "admin": "Helena",
-        "people": [
-          {
-            "name": "Helena",
-            "seenDaysAgo": 0
-          },
-          {
-            "name": "Igor",
-            "seenDaysAgo": 1
-          },
-          {
-            "name": "Jamile",
-            "seenDaysAgo": 7
-          }
-        ]
-      }
-    ],
     "admin": "Admin",
     "seenToday": "Activo hoy",
     "seenYesterday": "Activo ayer",
-    "seenDays": "Activo hace {{count}} días"
+    "seenDays": "Activo hace {{count}} días",
+    "loading": "Cargando tus grupos…",
+    "empty": "Todavía no participas de ningún grupo. Crea uno nuevo o entra con la invitación de alguien.",
+    "loadError": "No pudimos cargar tus grupos. Inténtalo de nuevo.",
+    "retry": "Intentar de nuevo",
+    "needSignIn": "Tu sesión expiró. Entra de nuevo para ver tus grupos.",
+    "signIn": "Entrar"
   },
   "terms": {
     "title": "Términos de uso",
@@ -564,5 +392,21 @@
       "DELETION_WARNING": "Grupo programado para eliminarse",
       "ACCOUNT_LOCKED": "Cuenta bloqueada tras demasiados intentos"
     }
+  },
+  "invite": {
+    "title": "Invitación a un grupo",
+    "loading": "Revisando la invitación…",
+    "invitedTo": "Te invitaron a entrar en",
+    "expires": "Invitación válida hasta {{date}}.",
+    "request": "Pedir entrar",
+    "requesting": "Enviando solicitud…",
+    "requested": "Solicitud enviada. Quien administra el grupo decidirá si puedes entrar.",
+    "pending": "Ya tienes una solicitud en revisión para este grupo.",
+    "alreadyMember": "Ya participas de este grupo.",
+    "notFound": "Esta invitación no existe. Revisa el enlace con quien te invitó.",
+    "expired": "Esta invitación expiró. Pide una nueva a quien administra el grupo.",
+    "needSignIn": "Entra en tu cuenta para ver esta invitación.",
+    "signIn": "Entrar",
+    "toHome": "Ir al inicio"
   }
 }

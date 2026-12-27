@@ -60,7 +60,10 @@ Este arquivo reúne tudo o que foi decidido sobre o Hearthy até agora. Serve co
 **Landing page (decidido em 26/12/2026)**
 - Tom comercial e acolhedor: dar vontade de entrar e mostrar o que há dentro.
 - Tem dúvidas frequentes, botão de acesso (ainda sem login), página não encontrada, rodapé com termos, privacidade, site da Coutinho Lab’s e feedback, e os planos no final.
-- Botões "Entrar" levam à rota `/entrar` (opções Google e e-mail, sem ação ainda). Sem lista de espera e sem aviso de "em espera".
+- Botões "Entrar" levam à rota `/entrar`. Sem lista de espera e sem aviso de "em espera".
+- Telas `/entrar` e `/cadastro`: divididas ao meio (foto de pessoas felizes à esquerda, formulário à direita), ocupam a altura da tela. Ordem: e-mail e senha primeiro, depois o botão Google com o logo oficial. Sem ação ainda. A foto ainda não foi enviada (gradiente como espaço reservado).
+- Página 404: fogueira apagando em animação, com texto leve e ações para voltar ao início ou entrar.
+- Seletor de idioma: só a bandeira no botão; o nome aparece no menu.
 - Idioma inglês usa bandeira dos Estados Unidos (decidido em 26/12/2026).
 - Preços: Chama R$ 18,99 e Fogueira R$ 24,99. Período (mensal ou único) não definido; formato em inglês `BRL 18.99` a confirmar.
 - Site da Coutinho Lab’s: https://www.coutinholabs.com/.

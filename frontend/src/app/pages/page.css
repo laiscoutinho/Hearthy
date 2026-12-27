@@ -14,8 +14,138 @@ h1 {
   margin-inline: auto;
 }
 
-.code {
+/* Página 404: a fogueira está apagando. Só transform e opacidade animam. */
+.not-found {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+}
+
+.scene {
+  width: min(16rem, 70vw);
+  height: auto;
+  margin-bottom: var(--space-1);
+  overflow: visible;
+}
+
+.eyebrow {
   margin: 0;
-  font: 600 clamp(5rem, 25vw, 9rem) / 1 var(--font-title);
-  color: var(--color-orange);
+  font: 600 0.9rem / 1 var(--font-body);
+  letter-spacing: 0.12em;
+  color: var(--color-rust);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
+.ash {
+  fill: rgb(11 11 11 / 14%);
+}
+
+.log {
+  fill: none;
+  stroke: var(--color-rust);
+  stroke-width: 10;
+  stroke-linecap: round;
+  opacity: 0.8;
+}
+
+.flame {
+  fill: var(--color-amber);
+  transform-box: view-box;
+  transform-origin: 120px 138px;
+  animation: dying 2.6s ease-in-out infinite;
+}
+
+.puff {
+  fill: rgb(11 11 11 / 22%);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: smoke 3.6s ease-out infinite;
+}
+
+.p2 {
+  animation-delay: 1.2s;
+}
+
+.p3 {
+  animation-delay: 2.4s;
+}
+
+.ember {
+  fill: var(--color-orange);
+  transform-box: fill-box;
+  animation: ember 2.6s ease-out infinite;
+}
+
+.e2 {
+  animation-delay: 0.9s;
+}
+
+.e3 {
+  animation-delay: 1.7s;
+}
+
+@keyframes dying {
+  0%,
+  100% {
+    transform: scale(1, 0.85);
+    opacity: 0.75;
+  }
+
+  35% {
+    transform: scale(0.85, 0.6);
+    opacity: 0.5;
+  }
+
+  60% {
+    transform: scale(0.95, 0.75);
+    opacity: 0.65;
+  }
+}
+
+@keyframes smoke {
+  0% {
+    transform: translateY(8px) scale(0.6);
+    opacity: 0;
+  }
+
+  30% {
+    opacity: 0.9;
+  }
+
+  100% {
+    transform: translateY(-26px) scale(1.4);
+    opacity: 0;
+  }
+}
+
+@keyframes ember {
+  0% {
+    transform: translateY(0);
+    opacity: 0.9;
+  }
+
+  100% {
+    transform: translateY(-22px) translateX(4px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flame,
+  .puff,
+  .ember {
+    animation: none;
+  }
+
+  .puff,
+  .ember {
+    opacity: 0;
+  }
 }

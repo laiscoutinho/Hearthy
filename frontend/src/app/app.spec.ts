@@ -64,10 +64,57 @@ describe('App', () => {
     expect(link.getAttribute('href')).toContain('/entrar');
   });
 
-  it('a página de entrada mostra as duas opções sem pedir dados', async () => {
+  it('a página de entrada mostra e-mail, senha e o botão Google abaixo', async () => {
     const { page } = await render('/entrar');
+    const inputs = page.querySelectorAll('input');
 
-    expect(page.textContent).toContain('Sign in to Hearthy');
-    expect(page.querySelector('input')).toBeNull();
+    expect(page.querySelector('h1')?.textContent).toContain('Sign in to Hearthy');
+    expect(inputs).toHaveLength(2);
+    expect(inputs[0].getAttribute('type')).toBe('email');
+    expect(inputs[1].getAttribute('type')).toBe('password');
+    expect(page.querySelector('button.google')).not.toBeNull();
+  });
+
+  it('a página de cadastro tem nome, e-mail e senha, e link para entrar', async () => {
+    const { page } = await render('/cadastro');
+
+    expect(page.querySelector('h1')?.textContent).toContain('Create your account');
+    expect(page.querySelectorAll('input')).toHaveLength(3);
+    expect(page.querySelector('a[href="/entrar"]')).not.toBeNull();
+  });
+
+  it('o botão do olho mostra e oculta a senha', async () => {
+    const { fixture, page } = await render('/entrar');
+    const password = page.querySelector<HTMLInputElement>('#login-password')!;
+    const toggle = page.querySelector<HTMLButtonElement>('.toggle')!;
+
+    expect(password.type).toBe('password');
+    toggle.click();
+    await fixture.whenStable();
+    expect(password.type).toBe('text');
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+    toggle.click();
+    await fixture.whenStable();
+    expect(password.type).toBe('password');
+  });
+
+  it('a página de entrada leva para o cadastro', async () => {
+    const login = await render('/entrar');
+    expect(login.page.querySelector('a[href="/cadastro"]')).not.toBeNull();
+  });
+
+  it('a página 404 oferece voltar ao início e entrar', async () => {
+    const { page } = await render('/nao-existe');
+
+    expect(page.querySelector('a[href="/"]')).not.toBeNull();
+    expect(page.querySelector('a[href="/entrar"]')).not.toBeNull();
+  });
+
+  it('o seletor de idioma mostra só a bandeira, com o nome no rótulo acessível', async () => {
+    const { page } = await render('/');
+
+    expect(trigger(page).querySelector('.name')).toBeNull();
+    expect(trigger(page).textContent?.trim()).toBe('');
+    expect(trigger(page).getAttribute('aria-label')).toContain('English (United States)');
   });
 });

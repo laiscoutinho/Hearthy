@@ -124,3 +124,18 @@ main:focus,
 section:focus {
   outline: none;
 }
+
+/* Transição entre páginas (entrar ↔ cadastro), ligada em app.config.ts. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.45s;
+  animation-timing-function: var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
+  }
+}

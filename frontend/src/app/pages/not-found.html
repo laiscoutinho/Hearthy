@@ -1,8 +1,26 @@
 @let t = i18n.text();
 
-<div class="container">
-  <p class="code" aria-hidden="true">404</p>
+<div class="container not-found">
+  <svg class="scene" viewBox="0 0 240 180" aria-hidden="true" focusable="false">
+    <ellipse class="ash" cx="120" cy="146" rx="76" ry="9" />
+    <path class="log" d="M74 146 L166 130" />
+    <path class="log log-b" d="M166 146 L74 130" />
+    <g class="smoke">
+      <circle class="puff p1" cx="112" cy="104" r="9" />
+      <circle class="puff p2" cx="124" cy="88" r="12" />
+      <circle class="puff p3" cx="110" cy="70" r="8" />
+    </g>
+    <path class="flame" d="M120 104c7 9 15 15 13 27-1 7-6 11-13 11s-12-4-13-11c-2-12 6-18 13-27Z" />
+    <circle class="ember e1" cx="98" cy="116" r="2.4" />
+    <circle class="ember e2" cx="140" cy="112" r="2" />
+    <circle class="ember e3" cx="120" cy="120" r="1.8" />
+  </svg>
+
+  <p class="eyebrow" aria-hidden="true">404</p>
   <h1>{{ t.notFound.title }}</h1>
   <p class="text">{{ t.notFound.body }}</p>
-  <a class="button" routerLink="/">{{ t.notFound.back }}</a>
+  <div class="actions">
+    <a class="button" routerLink="/">{{ t.notFound.back }}</a>
+    <a class="button secondary" routerLink="/entrar">{{ t.notFound.signIn }}</a>
+  </div>
 </div>

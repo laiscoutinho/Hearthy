@@ -74,7 +74,11 @@ Registradas sem resolver.
 15. Plano em destaque: o Chama está marcado como recomendado (visual). Confirmar se é essa a escolha.
 16. Cor fria da marca: `#1d4f5c` (azul-petróleo), usada no gradiente da faixa de planos. É provisória, aguarda aprovação.
 17. Imagens das funcionalidades: os cartões têm um espaço reservado (gradiente com ícone). Os prints do site entram depois, substituindo o bloco pelo `<img>`.
-18. Fluxo de login: falta a ação do botão Google e do botão de e-mail, e a escolha do provedor de autenticação.
+18. Fluxo de login: as telas `/entrar` e `/cadastro` estão montadas, mas não fazem nada ao enviar. Falta a ação dos botões Google e Entrar/Criar conta e a escolha do provedor de autenticação.
+19. Fotos do painel das telas de entrada e cadastro. Cadastro (grupo, fogueira à noite): salva em `frontend/public/img/auth-grupo.jpg`, aprovada por Laís. Entrar (casal de mulheres na cama, celular virado para elas): pendente. A primeira versão não deu certo porque elas não olhavam para a tela; falta nova geração com outro enquadramento, e o arquivo deve ser `frontend/public/img/auth-casal.jpg`.
+20. Textos novos da página 404 e das telas de entrada e cadastro (ex.: "Tudo bem: a gente acende outra fogueira juntos", "Que bom ver você de novo"). Confirmar ou trocar.
+21. Pontos a decidir nas telas de entrada e cadastro: "Esqueci a senha" e checkbox de aceite dos termos no cadastro. Hoje nenhum deles existe. O mostrar/ocultar senha já está pronto.
+22. Seletor de idioma: o botão mostra só a bandeira; o nome do idioma fica no rótulo acessível e no menu. Confirmar.
 
 ---
 

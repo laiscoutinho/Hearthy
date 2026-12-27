@@ -6,7 +6,12 @@ let nextId = 0;
 @Component({
   selector: 'app-flag',
   template: `
-    @if (code() === 'br') {
+    @if (code() === 'es') {
+      <svg viewBox="0 0 60 42" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+        <rect width="60" height="42" fill="#AA151B" />
+        <rect y="10.5" width="60" height="21" fill="#F1BF00" />
+      </svg>
+    } @else if (code() === 'br') {
       <svg viewBox="0 0 60 42" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
         <rect width="60" height="42" fill="#009C3B" />
         <path d="M30 5 55 21 30 37 5 21Z" fill="#FFDF00" />
@@ -42,6 +47,6 @@ let nextId = 0;
   ],
 })
 export class Flag {
-  readonly code = input.required<'br' | 'us'>();
+  readonly code = input.required<'br' | 'us' | 'es'>();
   protected readonly uid = `flag-${nextId++}`;
 }

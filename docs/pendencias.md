@@ -79,6 +79,22 @@ Registradas sem resolver.
 20. Textos novos da página 404 e das telas de entrada e cadastro (ex.: "Tudo bem: a gente acende outra fogueira juntos", "Que bom ver você de novo"). Confirmar ou trocar.
 21. Pontos a decidir nas telas de entrada e cadastro: "Esqueci a senha" e checkbox de aceite dos termos no cadastro. Hoje nenhum deles existe. O mostrar/ocultar senha já está pronto.
 22. Seletor de idioma: o botão mostra só a bandeira; o nome do idioma fica no rótulo acessível e no menu. Confirmar.
+23. Tela inicial (`/inicio`, visual, sem autenticação): os grupos são exemplos fixos em `frontend/src/app/i18n/locales/*.json` ("Nós dois", "Turma da faculdade", "Primos", "Clube do livro"). Confirmar se os nomes ficam ou se a tela começa vazia.
+24. Tela inicial: o contexto diz "lareira vista de cima" e, logo abaixo, "não há visão de cima". Implementei a câmera no centro, com o anel levemente inclinado. Confirmar.
+25. Tela inicial: o grupo que fica atrás da fogueira pode ficar escondido pelo fogo. Confirmar se a lareira deve ficar menor ou mais baixa.
+26. Tela inicial: abrir o grupo ainda não tem ação (o painel só seleciona e mostra os dados). Fixar e reordenar também não são salvos.
+27. Cabeçalho depois do login: a tela inicial (`/inicio`) não mostra mais o cabeçalho nem o rodapé do site, porque é rota privada. Falta definir o cabeçalho do app logado (perfil, sair) quando a autenticação existir.
+28. Ações do painel da direita na tela inicial: "Novo grupo", "Cartas" e "Loja" são sugestão, sem ação. Confirmar quais ficam e o destino de cada um.
+29. Notificações: o sino mostra o total de notificações (soma dos grupos, hoje de exemplo), mas ainda não tem lista. O conteúdo depende do back-end.
+30. Ficha do grupo (painel da esquerda) e ações (painel da direita): notificações, data de criação, pessoas e fixados vêm dos grupos de exemplo. Confirmar se entra outra informação, como saldo de Spark ou próximas datas especiais.
+31. Anel da tela inicial: com seis grupos, dois de cada lado ficam sobrepostos na projeção (sobretudo no celular). Confirmar se aceita ou se o anel deve ser mais aberto.
+32. Ícone do grupo na ficha da tela inicial: hoje mostra a inicial do nome em círculo colorido, porque ainda não existe upload de imagem do grupo. Confirmar se o grupo terá foto própria, e de onde ela vem (upload, avatar padrão ou inicial).
+33. Cabeçalho da tela inicial: Spark (120) é valor de exemplo. "Sair", "Entrar no grupo", perfil, loja, "Novo grupo" e "Cartas" ainda não têm ação. Confirmar o texto de "Entrar no grupo" (entrar, participar ou outro) e o que cada um faz.
+34. Idiomas: a interface tem inglês (padrão), português do Brasil e espanhol. O espanhol foi escrito sem revisão nativa; pedir revisão antes de publicar. Os textos ficam em `frontend/src/app/i18n/locales/` (en, pt-BR, es).
+35. Dados de exemplo da ficha: quem é admin de cada grupo e quando cada pessoa esteve ativa ("hoje", "ontem", "há N dias") são valores fixos de exemplo. Depende do back-end (papel de admin e último acesso).
+36. Imagem padrão do grupo: a inicial do nome ainda aparece; a troca por outro visual não foi aplicada. Proposta: círculo em gradiente quente-frio com um ícone (coração para casal, ícone de grupo para amigos). Confirmar antes de aplicar.
+37. Revelar o fogo: ao arrastar a lareira, o fogo aparece por cima do anel (em repouso fica em 16% de opacidade). Confirmar a intensidade e se deve aparecer também ao usar o teclado ou só com o ponteiro.
+38. Limite do CSS da tela inicial: o orçamento de estilo por componente do Angular passou de 8 kB para 10 kB em `frontend/angular.json`, porque `home.css` tem cerca de 9 kB. Alternativa: enxugar o CSS.
 
 ---
 

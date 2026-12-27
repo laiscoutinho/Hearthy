@@ -73,3 +73,8 @@
   border-color: transparent;
   background: rgb(11 11 11 / 6%);
 }
+
+/* Tela inicial: ocupa a janela inteira, sem a margem do site. */
+main.fullscreen {
+  min-height: 100svh;
+}

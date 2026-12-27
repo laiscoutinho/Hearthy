@@ -1,0 +1,757 @@
+:host {
+  display: block;
+}
+
+/* Tela inteira, fundo escuro. Tudo flutua sobre o palco; só o fogo fica no fundo. */
+.home {
+  position: relative;
+  height: 100svh;
+  min-height: 22rem;
+  overflow: hidden;
+  color: var(--color-white);
+  background:
+    radial-gradient(ellipse at 50% 100%, rgb(255 122 26 / 0.22), transparent 60%),
+    var(--color-black);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Fogueira fixa atrás do grupo do centro: o grupo cobre quase tudo, e o fogo aparece ao girar o anel. */
+.fire {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 0;
+  width: 8rem;
+  height: auto;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  overflow: visible;
+}
+
+/* Palco: ocupa a tela toda, então o grupo escolhido fica exatamente no centro. */
+.stage {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  perspective: 1200px;
+  touch-action: pan-y;
+  user-select: none;
+  --r: 19rem;
+}
+
+.ring {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+
+.ring-item {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  --s: 0.78;
+  width: 6.5rem;
+  height: 6.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--color-white);
+  font: 700 2rem/1 var(--font-title);
+  box-shadow: 0 0.6rem 1.4rem rgb(0 0 0 / 0.55);
+  cursor: pointer;
+  /* O último rotateY desfaz a rotação do anel: cada grupo continua de frente para a pessoa. */
+  transform:
+    translate(-50%, -50%) rotateY(var(--a)) translateZ(var(--r)) rotateY(calc(var(--a) * -1))
+    scale(var(--s, 1));
+  transition:
+    transform 0.7s var(--ease-out),
+    opacity 0.5s ease;
+}
+
+/* Fora dos cinco primeiros, o grupo fica atrás e não recebe foco nem clique. */
+.ring-item.is-hidden {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* O escolhido: maior e com anel âmbar, no centro da tela. */
+.ring-item.is-selected {
+  --s: 1.3;
+  box-shadow: 0 0 0 4px var(--color-amber), 0 0.8rem 2rem rgb(0 0 0 / 0.5);
+}
+
+.flame {
+  transform-box: view-box;
+  transform-origin: 200px 200px;
+  animation: home-flame 4s ease-in-out infinite;
+}
+
+.ember {
+  transform-box: fill-box;
+  animation: home-ember 3.8s ease-out infinite;
+}
+
+@keyframes home-flame {
+  50% {
+    transform: scale(1.05) rotate(3deg);
+  }
+}
+
+@keyframes home-ember {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  20% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), -70px);
+  }
+}
+
+/* Topo: mesmo container e espaçamento do cabeçalho público. */
+.topbar {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.topbar .bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  padding-block: var(--space-1);
+  pointer-events: auto;
+}
+
+.logo {
+  display: block;
+  height: 3rem;
+  width: auto;
+}
+
+.top-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.spark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 2.75rem;
+  padding: 0 0.9rem;
+  border: 1px solid rgb(255 182 46 / 0.5);
+  border-radius: 999px;
+  background: rgb(255 182 46 / 0.12);
+  color: var(--color-amber);
+  font: 700 1rem/1 var(--font-body);
+  cursor: pointer;
+}
+
+.spark img {
+  width: 1.1rem;
+  height: 1.1rem;
+  object-fit: contain;
+}
+
+/* Painéis flutuantes: fundo translúcido, desfocado por trás, centrados na altura. */
+.panel {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  max-height: calc(100svh - 9rem);
+  overflow-y: auto;
+  padding: var(--space-2);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 1.25rem;
+  background: rgb(14 14 14 / 0.62);
+  box-shadow: 0 1rem 2.5rem rgb(0 0 0 / 0.4);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  transform: translateY(-50%);
+}
+
+.sheet {
+  right: 1.5rem;
+  width: min(18rem, calc(100vw - 3rem));
+  animation: panel-in 0.22s var(--ease-out) both;
+}
+
+.dock {
+  left: 1.5rem;
+  width: min(19rem, calc(100vw - 3rem));
+  animation: panel-in 0.22s var(--ease-out) both;
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    translate: 1rem 0;
+  }
+}
+
+/* Conteúdo da ficha troca suave ao escolher outro grupo. */
+.sheet-body {
+  display: grid;
+  gap: var(--space-2);
+  animation: fade-up 0.2s var(--ease-out) both;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    translate: 0 0.35rem;
+  }
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+  color: var(--color-white);
+  font: 700 1.5rem/1 var(--font-title);
+  box-shadow: 0 0.4rem 1rem rgb(0 0 0 / 0.4);
+}
+
+.sheet-title {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.detail-label {
+  margin: 0;
+  color: rgb(255 255 255 / 0.7);
+  font-size: 0.85rem;
+}
+
+.group-name {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+/* Data de criação: pequena, logo abaixo do nome. */
+.created {
+  margin: 0;
+  color: rgb(255 255 255 / 0.6);
+  font-size: 0.78rem;
+}
+
+.meta {
+  margin: 0;
+  color: var(--color-amber);
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.facts {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.facts div {
+  display: grid;
+  gap: 0.2rem;
+  padding-top: var(--space-1);
+  border-top: 1px solid rgb(255 255 255 / 0.12);
+}
+
+.facts dt {
+  color: rgb(255 255 255 / 0.7);
+  font-size: 0.85rem;
+}
+
+.facts dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.bell dd {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.bell svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--color-amber);
+}
+
+.bell svg path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.people h3 {
+  margin: 0 0 0.5rem;
+  color: rgb(255 255 255 / 0.7);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.people-list {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.25rem 0.5rem 0.25rem 0.25rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.08);
+  font-size: 0.9rem;
+}
+
+.person-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  background: var(--color-orange);
+  color: var(--color-black);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.person-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Admin: anel âmbar no avatar e etiqueta própria. */
+.person.is-admin {
+  background: rgb(255 182 46 / 0.14);
+}
+
+.person.is-admin .person-avatar {
+  box-shadow: 0 0 0 2px var(--color-amber);
+}
+
+.admin-tag {
+  flex: none;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: var(--color-amber);
+  color: var(--color-black);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.person-seen {
+  flex: none;
+  margin-left: auto;
+  color: rgb(255 255 255 / 0.6);
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.pinned-note {
+  justify-self: start;
+  margin: 0;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: rgb(255 182 46 / 0.16);
+  color: var(--color-amber);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* Botões em pílula: cabeçalho, painel de ações e botão de entrar. */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 1px solid rgb(255 255 255 / 0.22);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-white);
+  font: 600 0.95rem/1 var(--font-body);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pill:hover {
+  background: rgb(255 255 255 / 0.08);
+}
+
+.pill.is-primary {
+  border-color: transparent;
+  background: var(--color-orange);
+  color: var(--color-black);
+}
+
+.pill.is-primary:hover {
+  background: var(--color-amber);
+}
+
+.pill[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--color-amber);
+  color: var(--color-black);
+}
+
+.actions {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.actions .pill {
+  justify-content: flex-start;
+}
+
+.enter {
+  justify-content: center;
+  width: 100%;
+}
+
+/* Modo editar: a lista só aparece aqui. */
+.manage {
+  display: grid;
+  gap: 0.5rem;
+  padding-top: var(--space-1);
+  border-top: 1px solid rgb(255 255 255 / 0.12);
+}
+
+.manage h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.list {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  animation: fade-up 0.2s var(--ease-out) both;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 0.75rem;
+  animation: fade-up 0.2s var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 25ms);
+}
+
+.row.is-selected {
+  background: rgb(255 122 26 / 0.18);
+}
+
+.name {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.5rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.name-text {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.row-meta {
+  color: rgb(255 255 255 / 0.7);
+  font-size: 0.85rem;
+}
+
+.badge {
+  position: absolute;
+  top: -0.2rem;
+  right: -0.2rem;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: var(--color-amber);
+  color: var(--color-black);
+  font: 700 0.75rem/1.25rem var(--font-body);
+  text-align: center;
+}
+
+/* Setas e dica: embaixo, no centro, numa pílula translúcida. */
+.controls {
+  position: absolute;
+  bottom: 1.25rem;
+  left: 50%;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0.4rem;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 999px;
+  background: rgb(14 14 14 / 0.62);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  transform: translateX(-50%);
+}
+
+.hint {
+  max-width: 22rem;
+  margin: 0;
+  padding: 0 0.5rem;
+  text-align: center;
+  color: rgb(255 255 255 / 0.8);
+  font-size: 0.9rem;
+}
+
+.icon-button,
+.mini {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 0.22);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-white);
+  cursor: pointer;
+}
+
+.icon-button:hover,
+.mini:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.08);
+}
+
+.mini {
+  border-color: transparent;
+  border-radius: 0.6rem;
+}
+
+.mini:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.pin.is-on {
+  color: var(--color-amber);
+}
+
+.pin.is-on svg {
+  fill: currentColor;
+}
+
+.icon-button svg path,
+.icon-button svg circle,
+.mini svg path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icon-button svg,
+.mini svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+/* Sobre o fundo escuro, o foco precisa de cor clara para aparecer. */
+.home button:focus-visible {
+  outline: 3px solid var(--color-amber);
+  outline-offset: 3px;
+}
+
+/* Celular: ações em linha no topo; ficha embaixo, acima das setas. */
+@media (max-width: 36rem) {
+  .stage {
+    --r: 9rem;
+  }
+
+  .ring-item {
+    width: 5.5rem;
+    height: 5.5rem;
+    font-size: 1.7rem;
+  }
+
+  .panel {
+    top: auto;
+    max-height: none;
+    transform: none;
+    padding: var(--space-1);
+  }
+
+  .dock {
+    top: 12rem;
+    right: 0.75rem;
+    left: 0.75rem;
+    width: auto;
+    max-height: 50svh;
+    gap: var(--space-1);
+  }
+
+  .actions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .pill {
+    min-height: 2.5rem;
+    padding: 0 0.5rem;
+    font-size: 0.85rem;
+  }
+
+  /* Ficha compacta, embaixo, para não cobrir o grupo escolhido no centro. */
+  .sheet {
+    right: 0.75rem;
+    bottom: 4.75rem;
+    left: 0.75rem;
+    width: auto;
+    max-height: none;
+    gap: var(--space-1);
+  }
+
+  .sheet-head {
+    gap: 0.6rem;
+  }
+
+  .avatar {
+    width: 2.5rem;
+    height: 2.5rem;
+    font-size: 1.1rem;
+  }
+
+  .group-name {
+    font-size: 1.1rem;
+  }
+
+  .meta {
+    font-size: 0.85rem;
+  }
+
+  .facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .people-list {
+    max-height: 7rem;
+    overflow-y: auto;
+  }
+
+  .controls {
+    bottom: 0.75rem;
+  }
+
+  .hint {
+    display: none;
+  }
+}
+
+/* Desktop: painéis flutuantes com espaço para o anel no meio. */
+@media (min-width: 60rem) {
+  .stage {
+    --r: 19rem;
+  }
+}
+
+/* Telas largas: ficha e ações ficam perto do anel, não nos cantos. */
+@media (min-width: 80rem) {
+  .sheet {
+    right: auto;
+    left: calc(50% + 23rem);
+    width: 16rem;
+  }
+
+  .dock {
+    left: auto;
+    right: calc(50% + 23rem);
+    width: 16rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring-item,
+  .fire {
+    transition: none;
+  }
+
+  .panel,
+  .sheet-body,
+  .list,
+  .row {
+    animation: none;
+  }
+
+  .flame,
+  .ember {
+    animation: none;
+  }
+
+  .ember {
+    opacity: 0;
+  }
+}

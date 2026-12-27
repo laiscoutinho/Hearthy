@@ -1,0 +1,206 @@
+@let t = i18n.text().home;
+@let current = selected();
+<section class="home" aria-labelledby="home-title">
+  <!-- Fogueira atrás do grupo do centro: fixa, quase toda coberta por ele. Só aparece ao girar. -->
+  <svg class="fire" viewBox="110 115 180 160" aria-hidden="true" focusable="false">
+    <g stroke="var(--color-rust)" stroke-width="20" stroke-linecap="round">
+      <path d="M148 170 252 240" />
+      <path d="M252 170 148 240" />
+    </g>
+    <g class="flame">
+      <path fill="var(--color-orange)" d="M200 138c30 6 24 30 46 40s10 44-8 54-14 34-42 30-46-10-46-36-10-36 8-52 20-40 42-36Z" />
+      <path fill="var(--color-amber)" d="M204 165c18 6 10 20 24 32s2 36-20 40-40-6-38-26 4-20 14-28 6-22 20-18Z" />
+      <circle cx="198" cy="205" r="14" fill="var(--color-white)" />
+    </g>
+    <g class="embers" fill="var(--color-amber)">
+      <circle class="ember" cx="176" cy="230" r="2.6" style="--dx: -10px; animation-delay: 0s" />
+      <circle class="ember" cx="208" cy="226" r="2" style="--dx: 6px; animation-delay: 0.9s" />
+      <circle class="ember" cx="226" cy="236" r="2.4" style="--dx: 12px; animation-delay: 1.8s" />
+      <circle class="ember" cx="190" cy="244" r="1.8" style="--dx: -4px; animation-delay: 2.6s" />
+    </g>
+  </svg>
+
+  <!-- Anel em tela inteira: o grupo escolhido fica exatamente no centro. -->
+  <div
+    class="stage"
+    (pointerdown)="onPointerDown($event)"
+    (pointermove)="onPointerMove($event)"
+    (pointerup)="onPointerEnd()"
+    (pointercancel)="onPointerEnd()"
+  >
+    <div class="ring">
+      @for (item of ring(); track item.group.id) {
+        <button
+          type="button"
+          class="ring-item hot-cold"
+          [class.is-selected]="item.front"
+          [class.is-hidden]="!item.visible"
+          [style.--a]="item.angle + 'deg'"
+          [style.opacity]="item.visible ? item.opacity : 0"
+          [attr.aria-label]="item.group.name"
+          [attr.aria-current]="item.front ? 'true' : null"
+          (click)="select(item.group.id)"
+        >
+          <span aria-hidden="true">{{ initial(item.group.name) }}</span>
+        </button>
+      }
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="container bar">
+      <img class="logo" src="brand/hearthy-logo-escuro.png" width="682" height="253" alt="Hearthy" />
+      <h1 id="home-title" class="sr-only">{{ t.title }}</h1>
+
+      <div class="top-actions">
+        <button type="button" class="spark" [attr.aria-label]="i18n.format('home.sparkLabel', { count: sparkBalance })">
+          <img src="brand/hearthy-icone-chama.png" width="512" height="512" alt="" />
+          <span aria-hidden="true">{{ sparkBalance }}</span>
+        </button>
+        <button type="button" class="icon-button" [attr.aria-label]="t.store">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9h16l-1.2 10H5.2L4 9Z M8 9V7a4 4 0 0 1 8 0v2" /></svg>
+        </button>
+        <button type="button" class="pill is-primary">{{ t.newGroup }}</button>
+        <button type="button" class="icon-button" [attr.aria-label]="totalUnread() === 0 ? t.notifications : i18n.format('home.notificationsCount', { count: totalUnread() })">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16Z" />
+            <path d="M10 21h4" />
+          </svg>
+          @if (totalUnread() > 0) {
+            <span class="badge" aria-hidden="true">{{ totalUnread() }}</span>
+          }
+        </button>
+        <app-language-select />
+        <button type="button" class="icon-button" [attr.aria-label]="t.profile">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="9" r="3.5" />
+            <path d="M5 20c1.2-3.2 3.8-5 7-5s5.8 1.8 7 5" />
+          </svg>
+        </button>
+        <a class="pill" routerLink="/entrar">{{ t.signOut }}</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Painel esquerdo flutuante: ficha técnica do grupo escolhido. -->
+  @if (current) {
+    <aside class="panel sheet" [attr.aria-label]="t.sheet">
+      @for (group of [current]; track group.id) {
+      <div class="sheet-body">
+      <div class="sheet-head">
+        <span class="avatar hot-cold" aria-hidden="true">{{ initial(current.name) }}</span>
+        <div class="sheet-title">
+          <p class="detail-label">{{ t.selectedTitle }}</p>
+          <h2 class="group-name">{{ current.name }}</h2>
+          <p class="created">{{ t.createdLabel }} {{ createdDate(current.createdAt) }}</p>
+          <p class="meta">{{ current.kind === 'couple' ? t.kindCouple : t.kindFriends }} · {{ i18n.format('home.members', { count: current.members }) }}</p>
+        </div>
+      </div>
+
+      <dl class="facts">
+        <div class="bell">
+          <dt class="sr-only">{{ t.notificationsLabel }}</dt>
+          <dd>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16Z" />
+              <path d="M10 21h4" />
+            </svg>
+            <span>{{ current.unread }}</span>
+            <span class="sr-only">{{ current.unread === 1 ? t.unreadOne : i18n.format('home.unreadOther', { count: current.unread }) }}</span>
+          </dd>
+        </div>
+      </dl>
+
+      <section class="people" aria-labelledby="people-title">
+        <h3 id="people-title">{{ t.whoIsHere }}</h3>
+        <ul class="people-list">
+          @for (person of current.people; track $index) {
+            <li class="person" [class.is-admin]="person.name === current.admin">
+              <span class="person-avatar" aria-hidden="true">{{ initial(person.name) }}</span>
+              <span class="person-name">{{ person.name }}</span>
+              @if (person.name === current.admin) {
+                <span class="admin-tag">{{ t.admin }}</span>
+              }
+              <span class="person-seen">{{ seenText(person.seenDaysAgo) }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+
+      @if (isPinned(current.id)) {
+        <p class="pinned-note">{{ t.pinned }}</p>
+      }
+
+      <button type="button" class="pill is-primary enter">{{ t.enterGroup }}</button>
+      </div>
+      }
+    </aside>
+  }
+
+  <!-- Painel direito flutuante: outras ações. A listagem e a edição ficam aqui. -->
+  <aside class="panel dock" [attr.aria-label]="t.actions">
+    <nav class="actions" [attr.aria-label]="t.actions">
+      <button type="button" class="pill list-toggle" [attr.aria-pressed]="listOpen()" (click)="toggleList()">
+        {{ t.listTitle }}
+      </button>
+      <button type="button" class="pill edit-toggle" [attr.aria-pressed]="editing()" (click)="toggleEditing()">
+        {{ editing() ? t.done : t.editOrder }}
+      </button>
+      <button type="button" class="pill">{{ t.letters }}</button>
+    </nav>
+
+    @if (showList()) {
+      <ul class="list" [attr.aria-label]="t.listLabel">
+        @for (group of groups(); track group.id; let first = $first; let last = $last) {
+          <li class="row" [style.--i]="$index" [class.is-selected]="group.id === current?.id">
+            @if (editing()) {
+              <button
+                type="button"
+                class="mini pin"
+                [class.is-on]="isPinned(group.id)"
+                [attr.aria-pressed]="isPinned(group.id)"
+                [attr.aria-label]="isPinned(group.id) ? t.unpin : t.pin"
+                (click)="togglePin(group.id)"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 3h6l-1 6 3 3H7l3-3-1-6Z M12 12v9" /></svg>
+              </button>
+            }
+            <button
+              type="button"
+              class="name"
+              [attr.aria-current]="group.id === current?.id ? 'true' : null"
+              (click)="select(group.id)"
+            >
+              <span class="name-text">{{ group.name }}</span>
+              <span class="row-meta">
+                {{ i18n.format('home.members', { count: group.members }) }}
+                @if (isPinned(group.id)) {
+                  · {{ t.pinned }}
+                }
+              </span>
+            </button>
+            @if (editing()) {
+              <button type="button" class="mini" [disabled]="first" [attr.aria-label]="t.moveUp" (click)="move(group.id, -1)">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 15l6-6 6 6" /></svg>
+              </button>
+              <button type="button" class="mini" [disabled]="last" [attr.aria-label]="t.moveDown" (click)="move(group.id, 1)">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" /></svg>
+              </button>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </aside>
+
+  <!-- Setas para girar manualmente; o arrastar continua valendo. -->
+  <div class="controls">
+    <button type="button" class="icon-button" [attr.aria-label]="t.previous" (click)="step(-1)">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6" /></svg>
+    </button>
+    <p class="hint">{{ t.hint }}</p>
+    <button type="button" class="icon-button" [attr.aria-label]="t.next" (click)="step(1)">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6" /></svg>
+    </button>
+  </div>
+</section>

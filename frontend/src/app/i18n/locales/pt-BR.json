@@ -1,0 +1,533 @@
+{
+  "pageTitle": "Hearthy: mais perto de quem você já conhece",
+  "skipLink": "Pular para o conteúdo",
+  "languageLabel": "Idioma",
+  "hero": {
+    "eyebrow": "Para casais, amigos e quem está longe",
+    "title": "Reúna quem você ama em volta de uma mesma fogueira",
+    "lead": "O Hearthy é um espaço online e privado para o seu casal, seus amigos ou sua família. Dividam momentos, brinquem juntos, escrevam cartas e guardem cada lembrança num lugar aconchegante.",
+    "cta": "Entrar no Hearthy",
+    "secondary": "Ver o que vai ter dentro",
+    "note": "Vai ter um plano grátis. Os grupos são fechados: só entra quem o admin convida e aprova.",
+    "imageAlt": "Uma fogueira vista de cima, com o formato das três bolhas da logo do Hearthy, e pessoas reunidas ao redor"
+  },
+  "feelings": {
+    "title": "Um lugar para onde dá vontade de voltar",
+    "lead": "É isto que o Hearthy quer fazer você sentir.",
+    "items": [
+      {
+        "title": "Conexão",
+        "body": "Pequenas coisas divididas todo dia mantêm uma pessoa na vida da outra."
+      },
+      {
+        "title": "Aconchego",
+        "body": "Cores quentes, uma fogueira no meio e nenhuma multidão de desconhecidos."
+      },
+      {
+        "title": "Aproximação",
+        "body": "A distância fica no mapa. Uma carta ou uma mensagem põe vocês lado a lado."
+      },
+      {
+        "title": "Pertencimento",
+        "body": "Seu grupo tem um lugar só dele, com as datas e as histórias de vocês."
+      }
+    ]
+  },
+  "about": {
+    "title": "O que é o Hearthy",
+    "body": "O Hearthy é sobre se conectar com quem você já conhece, não sobre descobrir desconhecidos. Casais e grupos pequenos dividem momentos leves: chat, enquetes, datas especiais, cartas e jogos.",
+    "note": "Serve para conversar, decidir as coisas juntos, lembrar do que importa e surpreender alguém."
+  },
+  "inside": {
+    "title": "O que vai ter lá dentro",
+    "lead": "Quatro tipos de coisa, cada uma feita para um momento diferente de estar perto de alguém.",
+    "groups": [
+      {
+        "id": "talk",
+        "title": "Conversar",
+        "lead": "Conversas que não se perdem entre mil notificações.",
+        "items": [
+          {
+            "icon": "chat",
+            "title": "Chat do grupo",
+            "body": "Mensagens e imagens em tempo real. Dá para editar ou apagar o que você mandou.",
+            "benefit": "Todo mundo fica por dentro, num lugar só, sem perder o fio da conversa."
+          },
+          {
+            "icon": "poll",
+            "title": "Enquetes",
+            "body": "Onde ir, o que assistir, quem cozinha. Qualquer pessoa do grupo pode perguntar.",
+            "benefit": "As decisões saem juntos em minutos, sem ficar indo e vindo de mensagem."
+          }
+        ]
+      },
+      {
+        "id": "remember",
+        "title": "Lembrar",
+        "lead": "O que importa não pode sumir no meio do dia a dia.",
+        "items": [
+          {
+            "icon": "calendar",
+            "title": "Datas especiais",
+            "body": "Guarde aniversários, viagens e os dias que importam no calendário do grupo.",
+            "benefit": "Ninguém esquece a data importante, e todo mundo vê ela chegando."
+          },
+          {
+            "icon": "letter",
+            "title": "Cartas",
+            "body": "Escreva, escolha o dia em que ela abre, assine ou fique no anonimato.",
+            "benefit": "Uma mensagem que espera o momento certo e é lida quando importa."
+          },
+          {
+            "icon": "clock",
+            "title": "Retrospectiva",
+            "body": "Reveja o mês ou o ano de vocês.",
+            "benefit": "Você vê quanto já compartilharam e sente de novo aquela proximidade."
+          }
+        ]
+      },
+      {
+        "id": "play",
+        "title": "Brincar",
+        "lead": "Ficar perto também é se divertir juntos.",
+        "items": [
+          {
+            "icon": "game",
+            "title": "Jogos de perguntas",
+            "body": "Perguntas guiadas como “quanto você conhece essa pessoa?”.",
+            "benefit": "As conversas começam sozinhas, e vocês descobrem coisas novas um do outro."
+          },
+          {
+            "icon": "gift",
+            "title": "Presentes",
+            "body": "Mande uma surpresa, assinada ou anônima.",
+            "benefit": "Um gesto pequeno que faz alguém se sentir lembrado, mesmo de longe."
+          },
+          {
+            "icon": "star",
+            "title": "Lista de desejos",
+            "body": "Mostre o que você adoraria ganhar e escolha quem pode ver.",
+            "benefit": "Chega de chutar: quem te ama sabe o que escolher."
+          }
+        ]
+      },
+      {
+        "id": "you",
+        "title": "Você e seu Spark",
+        "lead": "Sua presença aparece no grupo, e a moeda é sua para usar.",
+        "items": [
+          {
+            "icon": "avatar",
+            "title": "Avatar e perfil",
+            "body": "Vista seu avatar e decore seu perfil do seu jeito.",
+            "benefit": "Seu grupo te vê do seu jeito, com o seu estilo."
+          },
+          {
+            "icon": "market",
+            "title": "Marketplace",
+            "body": "Venda e compre itens só com Spark. Nada de dinheiro entre pessoas.",
+            "benefit": "Uma forma de trocar entre amigos sem dinheiro passando de mão em mão."
+          },
+          {
+            "icon": "spark",
+            "title": "Spark",
+            "body": "A moeda do Hearthy. Você ganha estando ativo ou compra. Ela não expira.",
+            "benefit": "Participar do grupo devolve algo para você."
+          }
+        ]
+      }
+    ]
+  },
+  "how": {
+    "title": "Como funciona",
+    "steps": [
+      {
+        "title": "Acenda sua fogueira",
+        "body": "Crie um grupo para vocês dois ou para os amigos."
+      },
+      {
+        "title": "Chame sua gente",
+        "body": "Mande um link de convite. O admin do grupo aprova quem entra."
+      },
+      {
+        "title": "Fiquem por perto",
+        "body": "Conversem, votem, escrevam cartas e juntem lembranças."
+      }
+    ]
+  },
+  "audience": {
+    "title": "Para quem é",
+    "items": [
+      {
+        "title": "Casais",
+        "body": "Um cantinho para vocês dois, longe do barulho."
+      },
+      {
+        "title": "Amigos",
+        "body": "A turma de sempre que quer continuar junta e fazer planos."
+      },
+      {
+        "title": "Longa distância",
+        "body": "Para quem mora longe e quer se sentir perto."
+      }
+    ],
+    "note": "O Hearthy é feito para casais e grupos, então não funciona para uma pessoa sozinha. Funciona no navegador."
+  },
+  "safety": {
+    "title": "Um lugar mais seguro para ser você",
+    "items": [
+      "Você só entra num grupo depois que o admin aprova.",
+      "Seu saldo de Spark e seus itens são privados, a não ser que você queira mostrar.",
+      "Dá para bloquear pessoas e denunciar usuários, grupos ou conteúdos.",
+      "Você pode exportar seus dados em um arquivo ZIP."
+    ]
+  },
+  "privacy": {
+    "title": "Privacidade, sem rodeios",
+    "stored": "Fotos e cartas são cifradas no servidor enquanto ficam armazenadas.",
+    "notE2e": "Não é criptografia ponta a ponta: o servidor consegue abrir esse conteúdo. É isso que permite recuperar a conta por e-mail sem perder nada.",
+    "scope": "Isso protege o conteúdo se o banco de dados vazar. Não protege do próprio servidor."
+  },
+  "faq": {
+    "title": "Dúvidas que você pode ter",
+    "items": [
+      {
+        "q": "O Hearthy é um app de namoro?",
+        "a": "Não. Ali não se conhece desconhecido. É um espaço para quem você já conhece, e não é só para romance."
+      },
+      {
+        "q": "Dá para usar sem mais ninguém?",
+        "a": "Não. O Hearthy é feito para casais e grupos."
+      },
+      {
+        "q": "É de graça?",
+        "a": "Vai ter um plano grátis e planos pagos. O Spark, a moeda da plataforma, pode ser ganho ou comprado."
+      },
+      {
+        "q": "Tem aplicativo de celular?",
+        "a": "Por enquanto não. O Hearthy funciona no navegador."
+      },
+      {
+        "q": "Quando abre?",
+        "a": "Ainda não há data. Está sendo construído."
+      },
+      {
+        "q": "Quem consegue entrar no meu grupo?",
+        "a": "Quem tiver o link de convite pode pedir para entrar. Só o admin do grupo libera."
+      },
+      {
+        "q": "Minhas fotos e cartas ficam protegidas?",
+        "a": "Elas são cifradas no servidor enquanto ficam guardadas. Não é criptografia ponta a ponta, então o servidor consegue abrir."
+      }
+    ]
+  },
+  "plans": {
+    "title": "Planos",
+    "lead": "Comece de graça e cresça junto com a sua fogueira.",
+    "created": "grupos que você pode criar",
+    "total": "grupos em que você pode estar",
+    "items": [
+      {
+        "name": "Grátis",
+        "tagline": "Para acender a primeira faísca",
+        "created": 2,
+        "total": 5,
+        "price": "Sem custo"
+      },
+      {
+        "name": "Chama",
+        "tagline": "Para um grupo que já se reúne com frequência",
+        "created": 8,
+        "total": 15,
+        "price": "R$ 18,99"
+      },
+      {
+        "name": "Fogueira",
+        "tagline": "Para famílias grandes e grupos numerosos",
+        "created": 20,
+        "total": 30,
+        "price": "R$ 24,99"
+      }
+    ]
+  },
+  "closing": {
+    "title": "Sua gente já está esperando ao redor do fogo",
+    "body": "Entre no Hearthy e encontre o grupo que vocês já têm."
+  },
+  "header": {
+    "access": "Entrar",
+    "home": "Hearthy, página inicial"
+  },
+  "auth": {
+    "imageAlt": "Um casal feliz olhando para o celular com a logo do Hearthy, com luz quente ao redor",
+    "imageAltGroup": "Amigos felizes olhando para o celular com a logo do Hearthy, com luz quente ao redor",
+    "name": "Nome",
+    "email": "E-mail",
+    "password": "Senha",
+    "or": "ou",
+    "google": "Continuar com Google",
+    "showPassword": "Mostrar senha",
+    "hidePassword": "Ocultar senha"
+  },
+  "login": {
+    "title": "Entrar no Hearthy",
+    "lead": "Que bom ver você de novo. Entre com seu e-mail ou continue com o Google.",
+    "submit": "Entrar",
+    "noAccount": "Ainda não tem conta?",
+    "createLink": "Criar conta",
+    "back": "Voltar ao início"
+  },
+  "signup": {
+    "title": "Crie sua conta",
+    "lead": "Leva um minuto. Depois você convida as pessoas que ama.",
+    "submit": "Criar conta",
+    "google": "Cadastrar com Google",
+    "haveAccount": "Já tem conta?",
+    "loginLink": "Entrar",
+    "back": "Voltar ao início"
+  },
+  "footer": {
+    "tagline": "Um lugar acolhedor e privado para quem você ama.",
+    "explore": "Explore",
+    "legal": "Legal",
+    "more": "Mais",
+    "terms": "Termos de uso",
+    "privacy": "Privacidade",
+    "coutinhoLabs": "Site da Coutinho Lab’s",
+    "feedback": "Enviar feedback",
+    "soon": "em breve",
+    "ecosystem": "Hearthy faz parte do ecossistema da Coutinho Lab’s."
+  },
+  "notFound": {
+    "title": "Essa fogueira apagou",
+    "body": "A página que você procurava não existe ou mudou de lugar. Tudo bem: a gente acende outra fogueira juntos.",
+    "back": "Voltar ao início",
+    "signIn": "Entrar no Hearthy"
+  },
+  "home": {
+    "title": "Seus grupos",
+    "actions": "Ações",
+    "newGroup": "Novo grupo",
+    "letters": "Cartas",
+    "store": "Loja",
+    "notifications": "Notificações",
+    "sheet": "Detalhes do grupo",
+    "createdLabel": "Criado",
+    "notificationsLabel": "Notificações",
+    "whoIsHere": "Quem está aqui",
+    "selectedTitle": "Grupo selecionado",
+    "hint": "Arraste o fogo ou use as setas para ver os outros grupos.",
+    "previous": "Grupo anterior",
+    "next": "Próximo grupo",
+    "listTitle": "Todos os grupos",
+    "editOrder": "Editar ordem",
+    "done": "Concluir",
+    "pin": "Fixar grupo",
+    "unpin": "Desafixar grupo",
+    "pinned": "Fixado",
+    "moveUp": "Mover para cima",
+    "moveDown": "Mover para baixo",
+    "enterGroup": "Entrar no grupo",
+    "listLabel": "Lista de grupos",
+    "profile": "Perfil",
+    "signOut": "Sair",
+    "samples": [
+      {
+        "name": "Nós dois",
+        "kind": "couple",
+        "members": 2,
+        "createdAt": "2023-06-12",
+        "unread": 3,
+        "admin": "Ana",
+        "people": [
+          {
+            "name": "Ana",
+            "seenDaysAgo": 0
+          },
+          {
+            "name": "Bruno",
+            "seenDaysAgo": 1
+          }
+        ]
+      },
+      {
+        "name": "Turma da faculdade",
+        "kind": "friends",
+        "members": 6,
+        "createdAt": "2024-09-01",
+        "unread": 0,
+        "admin": "Carla",
+        "people": [
+          {
+            "name": "Carla",
+            "seenDaysAgo": 0
+          },
+          {
+            "name": "Diego",
+            "seenDaysAgo": 3
+          },
+          {
+            "name": "Eduarda",
+            "seenDaysAgo": 1
+          },
+          {
+            "name": "Felipe",
+            "seenDaysAgo": 14
+          },
+          {
+            "name": "Gabi",
+            "seenDaysAgo": 0
+          },
+          {
+            "name": "Hugo",
+            "seenDaysAgo": 40
+          }
+        ]
+      },
+      {
+        "name": "Primos",
+        "kind": "friends",
+        "members": 9,
+        "createdAt": "2025-01-20",
+        "unread": 12,
+        "admin": "Iris",
+        "people": [
+          {
+            "name": "Iris",
+            "seenDaysAgo": 2
+          },
+          {
+            "name": "João",
+            "seenDaysAgo": 0
+          },
+          {
+            "name": "Karen",
+            "seenDaysAgo": 6
+          },
+          {
+            "name": "Lucas",
+            "seenDaysAgo": 1
+          },
+          {
+            "name": "Marina",
+            "seenDaysAgo": 0
+          },
+          {
+            "name": "Nando",
+            "seenDaysAgo": 9
+          },
+          {
+            "name": "Olga",
+            "seenDaysAgo": 3
+          },
+          {
+            "name": "Pedro",
+            "seenDaysAgo": 0
+          },
+          {
+            "name": "Rita",
+            "seenDaysAgo": 25
+          }
+        ]
+      },
+      {
+        "name": "Clube do livro",
+        "kind": "friends",
+        "members": 5,
+        "createdAt": "2025-08-05",
+        "unread": 1,
+        "admin": "Sofia",
+        "people": [
+          {
+            "name": "Sofia",
+            "seenDaysAgo": 1
+          },
+          {
+            "name": "Tiago",
+            "seenDaysAgo": 4
+          },
+          {
+            "name": "Uma",
+            "seenDaysAgo": 0
+          },
+          {
+            "name": "Vitor",
+            "seenDaysAgo": 12
+          },
+          {
+            "name": "Wagner",
+            "seenDaysAgo": 2
+          }
+        ]
+      },
+      {
+        "name": "Vizinhança",
+        "kind": "friends",
+        "members": 4,
+        "createdAt": "2026-02-14",
+        "unread": 5,
+        "admin": "Ana",
+        "people": [
+          {
+            "name": "Ana",
+            "seenDaysAgo": 0
+          },
+          {
+            "name": "Caio",
+            "seenDaysAgo": 1
+          },
+          {
+            "name": "Duda",
+            "seenDaysAgo": 5
+          },
+          {
+            "name": "Ênio",
+            "seenDaysAgo": 2
+          }
+        ]
+      },
+      {
+        "name": "Grupo de estudos",
+        "kind": "friends",
+        "members": 3,
+        "createdAt": "2026-11-02",
+        "unread": 0,
+        "admin": "Helena",
+        "people": [
+          {
+            "name": "Helena",
+            "seenDaysAgo": 0
+          },
+          {
+            "name": "Igor",
+            "seenDaysAgo": 1
+          },
+          {
+            "name": "Jamile",
+            "seenDaysAgo": 7
+          }
+        ]
+      }
+    ],
+    "notificationsCount": "Notificações, {{count}} para ver",
+    "unreadOne": "1 notificação para ver",
+    "unreadOther": "{{count}} notificações para ver",
+    "kindCouple": "Casal",
+    "kindFriends": "Amigos",
+    "members": "{{count}} membros",
+    "sparkLabel": "{{count}} Spark",
+    "admin": "Admin",
+    "seenToday": "Ativo hoje",
+    "seenYesterday": "Ativo ontem",
+    "seenDays": "Ativo há {{count}} dias"
+  },
+  "terms": {
+    "title": "Termos de uso",
+    "pending": "Os termos de uso ainda estão sendo escritos. No cadastro, você vai confirmar que leu e concorda com eles. Eles vão tratar da LGPD e das demais leis aplicáveis."
+  },
+  "privacyPage": {
+    "title": "Privacidade",
+    "pending": "A política de privacidade completa ainda está sendo escrita. Isto é o que já foi decidido:",
+    "export": "Você vai poder exportar seus dados em um arquivo ZIP com suas informações e fotos."
+  }
+}

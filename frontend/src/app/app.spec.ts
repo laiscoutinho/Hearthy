@@ -2,12 +2,13 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 
 import { App } from './app';
+import { provideI18n } from './i18n/i18n.providers';
 import { routes } from './app.routes';
 
 describe('App', () => {
   async function render(url: string) {
     localStorage.clear();
-    TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
+    TestBed.configureTestingModule({ providers: [provideI18n(), provideRouter(routes)] });
     const fixture = TestBed.createComponent(App);
     await TestBed.inject(Router).navigateByUrl(url);
     await fixture.whenStable();
@@ -29,7 +30,7 @@ describe('App', () => {
 
     expect(trigger(page).getAttribute('aria-expanded')).toBe('true');
     const options = page.querySelectorAll('[role="option"]');
-    expect(options).toHaveLength(2);
+    expect(options).toHaveLength(3);
     expect(options[0].querySelector('app-flag')).not.toBeNull();
   });
 
@@ -116,5 +117,78 @@ describe('App', () => {
     expect(trigger(page).querySelector('.name')).toBeNull();
     expect(trigger(page).textContent?.trim()).toBe('');
     expect(trigger(page).getAttribute('aria-label')).toContain('English (United States)');
+  });
+
+  it('a tela inicial mostra o grupo escolhido e no máximo cinco no anel', async () => {
+    const { page } = await render('/inicio');
+
+    expect(page.querySelector('h1')?.textContent).toContain('Your groups');
+    expect(page.querySelectorAll('.ring-item')).toHaveLength(6);
+    expect(page.querySelectorAll('.ring-item:not(.is-hidden)')).toHaveLength(5);
+    expect(page.querySelector('.ring-item.is-selected')?.getAttribute('aria-label')).toBe('Us two');
+  });
+
+  it('a ficha do grupo escolhido mostra o nome, a data de criação, o admin e quando cada um esteve ativo', async () => {
+    const { page } = await render('/inicio');
+
+    expect(page.querySelector('.sheet .group-name')?.textContent).toBe('Us two');
+    expect(page.querySelector('.sheet .created')?.textContent).toContain('Created');
+    expect(page.querySelectorAll('.sheet .person')).toHaveLength(2);
+    expect(page.querySelector('.sheet .facts')?.textContent).toContain('3 notifications to see');
+    expect(page.querySelector('.sheet .person.is-admin .admin-tag')?.textContent).toBe('Admin');
+    const seen = [...page.querySelectorAll('.sheet .person-seen')].map((el) => el.textContent?.trim());
+    expect(seen).toEqual(['Active today', 'Active yesterday']);
+  });
+
+  it('o sino mostra o total de notificações de todos os grupos', async () => {
+    const { page } = await render('/inicio');
+
+    // 3 + 0 + 12 + 1 + 5 + 0
+    expect(page.querySelector('.topbar .badge')?.textContent).toBe('21');
+    expect(page.querySelector('.topbar [aria-label^="Notifications"]')?.getAttribute('aria-label')).toBe('Notifications, 21 to see');
+  });
+
+  it('a tela inicial não mostra o cabeçalho nem o rodapé do site', async () => {
+    const { page } = await render('/inicio');
+
+    expect(page.querySelector('.site-header')).toBeNull();
+    expect(page.querySelector('app-footer')).toBeNull();
+    expect(page.querySelector('.topbar .icon-button')).not.toBeNull();
+  });
+
+  it('a listagem começa fechada; o modo Editar ordem mostra os botões de fixar', async () => {
+    const { fixture, page } = await render('/inicio');
+    expect(page.querySelectorAll('.dock .row')).toHaveLength(0);
+
+    page.querySelector<HTMLButtonElement>('.dock .list-toggle')!.click();
+    await fixture.whenStable();
+    expect(page.querySelectorAll('.dock .row')).toHaveLength(6);
+    expect(page.querySelectorAll('.dock .pin')).toHaveLength(0);
+
+    page.querySelector<HTMLButtonElement>('.dock .edit-toggle')!.click();
+    await fixture.whenStable();
+    expect(page.querySelectorAll('.dock .pin')).toHaveLength(6);
+  });
+
+  it('o cabeçalho traz Spark, loja, perfil e sair junto das ações principais', async () => {
+    const { page } = await render('/inicio');
+
+    expect(page.querySelector('.topbar .spark')?.getAttribute('aria-label')).toBe('120 Spark');
+    expect(page.querySelector('.topbar [aria-label="Store"]')).not.toBeNull();
+    expect(page.querySelector('.topbar [aria-label="Profile"]')).not.toBeNull();
+    expect(page.querySelector('.sheet .enter')?.textContent?.trim()).toBe('Enter group');
+  });
+
+  it('fixar um grupo em modo de edição o põe no topo da lista', async () => {
+    const { fixture, page } = await render('/inicio');
+    page.querySelector<HTMLButtonElement>('.dock .edit-toggle')!.click();
+    await fixture.whenStable();
+
+    page.querySelectorAll<HTMLButtonElement>('.dock .pin')[2].click();
+    await fixture.whenStable();
+
+    expect(page.querySelector('.dock .row .name-text')?.textContent).toBe('Cousins');
+    expect(page.querySelectorAll('.dock .pin')[0].getAttribute('aria-pressed')).toBe('true');
+    expect(page.querySelectorAll('.dock .pin')[1].getAttribute('aria-pressed')).toBe('false');
   });
 });

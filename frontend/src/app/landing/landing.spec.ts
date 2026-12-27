@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
+import { provideI18n } from '../i18n/i18n.providers';
 import { Landing } from './landing';
 
 describe('Landing', () => {
@@ -11,7 +12,7 @@ describe('Landing', () => {
 
   beforeEach(async () => {
     localStorage.clear();
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    TestBed.configureTestingModule({ providers: [provideI18n(), provideRouter([])] });
     fixture = TestBed.createComponent(Landing);
     await fixture.whenStable();
     page = fixture.nativeElement;

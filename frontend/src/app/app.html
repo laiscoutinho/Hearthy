@@ -2,21 +2,25 @@
 
 <a class="skip-link" href="#content" (click)="skipToContent($event, content)">{{ t.skipLink }}</a>
 
-<header class="site-header">
-  <div class="container header">
-    <a class="logo" routerLink="/" [attr.aria-label]="t.header.home">
-      <img src="brand/hearthy-logo-claro.png" width="682" height="253" alt="" />
-    </a>
+@if (!fullscreen()) {
+  <header class="site-header">
+    <div class="container header">
+      <a class="logo" routerLink="/" [attr.aria-label]="t.header.home">
+        <img src="brand/hearthy-logo-claro.png" width="682" height="253" alt="" />
+      </a>
 
-    <div class="actions">
-      <app-language-select />
-      <a class="button ghost" routerLink="/entrar">{{ t.header.access }}</a>
+      <div class="actions">
+        <app-language-select />
+        <a class="button ghost" routerLink="/entrar">{{ t.header.access }}</a>
+      </div>
     </div>
-  </div>
-</header>
+  </header>
+}
 
-<main #content id="content" tabindex="-1">
+<main #content id="content" tabindex="-1" [class.fullscreen]="fullscreen()">
   <router-outlet />
 </main>
 
-<app-footer />
+@if (!fullscreen()) {
+  <app-footer />
+}

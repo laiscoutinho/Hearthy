@@ -17,9 +17,10 @@ import { Language } from '../i18n/translations';
 import { Flag } from './flag';
 
 /** Nomes ficam no próprio idioma, como em qualquer seletor de idioma. */
-const options: { code: Language; label: string; flag: 'br' | 'us' }[] = [
+const options: { code: Language; label: string; flag: 'br' | 'us' | 'es' }[] = [
   { code: 'pt-BR', label: 'Português (Brasil)', flag: 'br' },
   { code: 'en', label: 'English (United States)', flag: 'us' },
+  { code: 'es', label: 'Español', flag: 'es' },
 ];
 
 @Component({

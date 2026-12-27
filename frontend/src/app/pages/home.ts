@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
+import { logout } from '../core/auth';
 import { ApiError } from '../core/api';
 import { GroupKind, GroupSummary, listGroups } from '../core/groups';
 import { I18n } from '../i18n/i18n.service';
@@ -69,6 +70,7 @@ function offsetOf(index: number, selected: number, n: number): number {
 })
 export class Home {
   protected readonly i18n = inject(I18n);
+  private readonly router = inject(Router);
 
   /** Grupos carregados da API, na ordem em que vieram. */
   private readonly loaded = signal<readonly Group[]>([]);
@@ -145,6 +147,17 @@ export class Home {
     if (code === null || code === 'UNKNOWN') return t.home.loadError;
     return (t.feedback as Record<string, string>)[code] ?? t.home.loadError;
   });
+
+  /** Encerra a sessão no backend antes de voltar para a entrada. Sem isso o cookie continuaria válido. */
+  protected async signOut(event: Event): Promise<void> {
+    event.preventDefault();
+    try {
+      await logout();
+    } catch {
+      // Mesmo com falha de rede, a tela volta para a entrada; a sessão expira pelo próprio backend.
+    }
+    await this.router.navigateByUrl('/entrar');
+  }
 
   /** Recarrega os grupos. Usado na entrada da tela e pelo botão de tentar de novo. */
   protected async load(): Promise<void> {

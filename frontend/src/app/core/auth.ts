@@ -20,3 +20,8 @@ export function login(email: string, password: string): Promise<Response> {
 export function verifyEmail(token: string): Promise<Response> {
   return apiRequest('POST', '/auth/verify-email', { token });
 }
+
+/** Encerra a sessão no backend. Ele apaga os cookies de sessão na resposta (204). */
+export function logout(): Promise<Response> {
+  return apiRequest('POST', '/auth/logout');
+}

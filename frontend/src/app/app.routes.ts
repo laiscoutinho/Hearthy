@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 
+import { requireSession } from './core/session.guard';
 import { Landing } from './landing/landing';
 import { Home } from './pages/home';
 import { Invite } from './pages/invite';
@@ -16,8 +17,8 @@ export const routes: Routes = [
   { path: 'entrar', component: Login },
   { path: 'cadastro', component: Signup },
   { path: 'verificar-email', component: VerifyEmail },
-  { path: 'inicio', component: Home },
-  { path: 'configuracoes', component: Settings },
+  { path: 'inicio', component: Home, canActivate: [requireSession] },
+  { path: 'configuracoes', component: Settings, canActivate: [requireSession] },
   { path: 'convite/:token', component: Invite },
   { path: 'terms', component: Terms },
   { path: 'privacy', component: Privacy },

@@ -78,7 +78,7 @@
           </svg>
         </button>
         <a class="pill" routerLink="/configuracoes">{{ i18n.text().settings.title }}</a>
-        <a class="pill" routerLink="/entrar">{{ t.signOut }}</a>
+        <a class="pill" href="/entrar" (click)="signOut($event)">{{ t.signOut }}</a>
       </div>
     </div>
   </header>

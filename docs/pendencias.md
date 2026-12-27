@@ -37,6 +37,20 @@
 
 ---
 
+## Pendências do backend (grupos e notificações)
+
+- E-mail de notificação é enviado dentro da transação e falha só vira log. Próximo passo: outbox ou envio depois do commit.
+- `Retry-After` ainda não é enviado nas respostas 429.
+- Paginação de membros e de pedidos de entrada.
+- Convites guardados em texto puro. Avaliar hash com busca por prefixo se o vazamento do banco virar preocupação.
+- Purga definitiva de grupos apagados (120 dias após arquivar) e avisos de arquivamento (30/7/1 dias).
+- `unreadCount`, `lastInteractionAt`, `pinned`, `archived`, `myOrder`: endpoints de arquivar, fixar e ordenar ainda não existem.
+- Endpoint de calendário (`PUT /calendar`) e `PATCH /settings` com `membersCanInvite` já existem; o módulo de calendário ainda não.
+- Notificações só em pt-BR. Precisam de i18n no backend ou chave de texto.
+- Dados de exemplo (seed) no banco, perfil `local`, ainda não criados.
+- Tela de configurações de notificações e tela de convite no frontend ainda não existem.
+- Aviso de depreciação do javac em `NotificationsService` não foi analisado.
+
 ## Pendências do backend (identidade)
 
 Decididas por mim e registradas em `decisoes.md`. Laís pode mudar depois.

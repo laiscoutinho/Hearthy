@@ -6,6 +6,7 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import jakarta.validation.ConstraintViolationException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -25,6 +26,11 @@ class ProblemHandler {
 				.collect(Collectors.joining(", "));
 		return problem(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED",
 				"Campos inválidos: " + fields);
+	}
+
+	@ExceptionHandler(ConstraintViolationException.class)
+	ResponseEntity<ProblemDetail> invalidParameters(ConstraintViolationException error) {
+		return problem(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "Parâmetros inválidos.");
 	}
 
 	@ExceptionHandler(HttpMessageNotReadableException.class)

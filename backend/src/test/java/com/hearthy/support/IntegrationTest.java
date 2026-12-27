@@ -42,10 +42,32 @@ public abstract class IntegrationTest {
 	@MockitoBean
 	protected JavaMailSender mailSender;
 
+	/** Senha usada por todas as contas criadas pelos helpers. */
+	protected static final String PASSWORD = "senha-bem-longa-1";
+
 	@BeforeEach
 	void cleanDatabase() {
-		jdbc.sql("TRUNCATE users, sessions, email_tokens CASCADE").update();
+		jdbc.sql("""
+				TRUNCATE users, sessions, email_tokens, groups, group_memberships, group_invites,
+				         group_join_requests, notifications, notification_preferences CASCADE
+				""").update();
 		rateLimiter.clear();
+	}
+
+	/** Cria a conta, confirma o e-mail pelo link recebido, entra e devolve o cliente autenticado. */
+	protected ApiClient verifiedClient(String email, String displayName) throws Exception {
+		ApiClient client = newClient();
+		client.post("/v1/auth/signup", "{\"email\":\"" + email + "\",\"password\":\"" + PASSWORD
+				+ "\",\"displayName\":\"" + displayName + "\"}");
+		String token = tokenFrom(lastMail());
+		client.post("/v1/auth/verify-email", "{\"token\":\"" + token + "\"}");
+		client.post("/v1/auth/login", "{\"email\":\"" + email + "\",\"password\":\"" + PASSWORD + "\"}");
+		return client;
+	}
+
+	protected String userId(String email) {
+		return jdbc.sql("SELECT id::text FROM users WHERE email = :email")
+				.param("email", email).query(String.class).single();
 	}
 
 	/** Último e-mail enviado pelo sistema. */

@@ -105,6 +105,22 @@
 - **Limites de requisição:** janela fixa em memória (`RateLimiter`). Cadastro 20/h por IP. Entrada 30/15 min por IP e 10/15 min por e-mail. Reenvio 20/h por IP e 3/h por e-mail. Erro `RATE_LIMITED` com 429.
 - **Adiados:** login com Google (depois do banco na AWS), recuperação de senha (ainda sem rota), área de administração e observabilidade (documentados, sem detalhes).
 
+### Grupos e notificações (26/12/2026, decidido sem aguardar revisão)
+
+- Identidade expõe `AuthenticatedUser`, `@Authenticated` e `UserDirectory` em `identity.api`. Grupos e notificações não importam `identity.internal`.
+- Token de convite guardado puro (32 bytes, base64url). Ele só permite pedir entrada; o administrador ainda aprova. Link: `frontendUrl + "/convite/" + token`. Validade padrão de 168 h; `inviteLinkTtlHours` nulo significa sem validade.
+- Prévia do convite e pedido exigem sessão autenticada com e-mail verificado.
+- Exclusão de grupo é lógica (`deleted_at`) e responde 202. Purga definitiva fica pendente.
+- Limite do plano Grátis (2 criados, 5 no total) é constante até existir o módulo de assinatura. Conferido na criação e na aprovação; a linha do solicitante é travada com `FOR UPDATE`.
+- Quem cria só sai com outro administrador presente (`CREATOR_MUST_TRANSFER_ADMIN`). Último membro que sai apaga o grupo. Administrador único que não é o criador sai e o membro mais antigo vira administrador.
+- `PUT /admin` concede administração sem rebaixar quem concede. Vários administradores são permitidos.
+- Lista de membros e de pedidos não é paginada por enquanto (`nextCursor` nulo).
+- Campos sem módulo correspondente ficam em valor neutro: `pinned` e `archived` falsos, `unreadCount` 0, `lastInteractionAt` nulo, `myOrder` nulo. `imageFileId` é ignorado até existir o módulo de arquivos.
+- Notificações: padrão `IN_APP` ligado e `EMAIL` desligado. `DELETION_WARNING` e `ACCOUNT_LOCKED` são obrigatórios nos dois canais. As preferências são globais por tipo (valem para todos os grupos) e só são gravadas quando diferem do padrão. `PUT` substitui tudo; `GET` devolve o valor efetivo de todos os tipos.
+- E-mail sai de forma síncrona na transação. Falha só é registrada em log, sem desfazer a ação.
+- Texto das notificações só em pt-BR por enquanto.
+- Tempo real (WebSocket) e push ficam para depois.
+
 ## Contradições com o repositório antigo
 
 O código e a documentação do conceito Hearted foram removidos. Eles estão no histórico do git.

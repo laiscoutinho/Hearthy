@@ -33,6 +33,18 @@ public final class ApiClient {
 		return perform(MockMvcRequestBuilders.post(path).contentType(MediaType.APPLICATION_JSON).content(json));
 	}
 
+	public MvcResult put(String path, String json) throws Exception {
+		return perform(MockMvcRequestBuilders.put(path).contentType(MediaType.APPLICATION_JSON).content(json));
+	}
+
+	public MvcResult patch(String path, String json) throws Exception {
+		return perform(MockMvcRequestBuilders.patch(path).contentType(MediaType.APPLICATION_JSON).content(json));
+	}
+
+	public MvcResult delete(String path) throws Exception {
+		return perform(MockMvcRequestBuilders.delete(path));
+	}
+
 	public MvcResult postWithoutCsrf(String path, String json) throws Exception {
 		return mvc.perform(MockMvcRequestBuilders.post(path).contentType(MediaType.APPLICATION_JSON).content(json)).andReturn();
 	}

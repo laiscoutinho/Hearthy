@@ -8,7 +8,7 @@
       <h1 id="login-title">{{ t.login.title }}</h1>
       <p class="lead">{{ t.login.lead }}</p>
 
-      <form class="fields" (submit)="submit($event)">
+      <form class="fields" (submit)="submit($event)" [attr.aria-busy]="pending()">
         <div class="field">
           <label for="login-email">{{ t.auth.email }}</label>
           <input id="login-email" type="email" name="email" autocomplete="email" required />
@@ -35,7 +35,12 @@
             </button>
           </div>
         </div>
-        <button type="submit" class="button submit">{{ t.login.submit }}</button>
+        @if (errorCode(); as code) {
+          <p class="form-error" role="alert">{{ message(code) }}</p>
+        }
+        <button type="submit" class="button submit" [disabled]="pending()" [attr.aria-busy]="pending()">
+          {{ t.login.submit }}
+        </button>
       </form>
 
       <div class="divider">{{ t.auth.or }}</div>

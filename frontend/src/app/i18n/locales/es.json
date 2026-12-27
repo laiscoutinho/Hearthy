@@ -529,5 +529,20 @@
     "title": "Privacidad",
     "pending": "La política de privacidad completa todavía se está redactando. Esto es lo que ya se decidió:",
     "export": "Podrás exportar tus datos en un archivo ZIP con tu información y tus fotos."
+  },
+  "feedback": {
+    "INVALID_CREDENTIALS": "El correo o la contraseña no coinciden. Revisa y vuelve a intentarlo.",
+    "EMAIL_NOT_VERIFIED": "Confirma tu correo antes de entrar. El enlace está en tu bandeja de entrada.",
+    "ACCOUNT_LOCKED": "Demasiados intentos seguidos. Espera 15 minutos y vuelve a intentarlo.",
+    "RATE_LIMITED": "Demasiados intentos. Espera un momento y vuelve a intentarlo.",
+    "VALIDATION_FAILED": "Revisa los campos. La contraseña necesita de 10 a 128 caracteres.",
+    "NETWORK": "No se pudo conectar con el servidor. Revisa tu conexión y vuelve a intentarlo.",
+    "UNKNOWN": "Algo salió mal. Inténtalo de nuevo en unos instantes.",
+    "signupSent": "Enviamos un enlace de confirmación a {{email}}. Abre el correo para activar tu cuenta.",
+    "verifyTitle": "Confirmar correo",
+    "verifying": "Confirmando tu correo…",
+    "verified": "Correo confirmado. Ya puedes entrar.",
+    "verifyFailed": "Este enlace no es válido o ya expiró. Entra para pedir uno nuevo.",
+    "toLogin": "Ir a entrar"
   }
 }

@@ -529,5 +529,20 @@
     "title": "Privacy",
     "pending": "The full privacy policy is still being written. This is what has already been decided:",
     "export": "You will be able to export your data as a ZIP file with your information and photos."
+  },
+  "feedback": {
+    "INVALID_CREDENTIALS": "Email or password doesn't match. Check and try again.",
+    "EMAIL_NOT_VERIFIED": "Confirm your email before signing in. The link is in your inbox.",
+    "ACCOUNT_LOCKED": "Too many failed attempts. Wait 15 minutes and try again.",
+    "RATE_LIMITED": "Too many attempts. Wait a moment and try again.",
+    "VALIDATION_FAILED": "Check the fields. The password needs 10 to 128 characters.",
+    "NETWORK": "Could not reach the server. Check your connection and try again.",
+    "UNKNOWN": "Something went wrong. Try again in a moment.",
+    "signupSent": "We sent a confirmation link to {{email}}. Open the email to activate your account.",
+    "verifyTitle": "Confirm your email",
+    "verifying": "Confirming your email…",
+    "verified": "Email confirmed. You can sign in now.",
+    "verifyFailed": "This link is invalid or has expired. Sign in to request a new one.",
+    "toLogin": "Go to sign in"
   }
 }

@@ -8,7 +8,11 @@
       <h1 id="signup-title">{{ t.signup.title }}</h1>
       <p class="lead">{{ t.signup.lead }}</p>
 
-      <form class="fields" (submit)="submit($event)">
+      @if (sentTo(); as email) {
+        <p class="sent" role="status">{{ i18n.format('feedback.signupSent', { email }) }}</p>
+        <a class="button submit" routerLink="/entrar">{{ t.signup.loginLink }}</a>
+      } @else {
+      <form class="fields" (submit)="submit($event)" [attr.aria-busy]="pending()">
         <div class="field">
           <label for="signup-name">{{ t.auth.name }}</label>
           <input id="signup-name" type="text" name="name" autocomplete="name" required />
@@ -39,8 +43,14 @@
             </button>
           </div>
         </div>
-        <button type="submit" class="button submit">{{ t.signup.submit }}</button>
+        @if (errorCode(); as code) {
+          <p class="form-error" role="alert">{{ message(code) }}</p>
+        }
+        <button type="submit" class="button submit" [disabled]="pending()" [attr.aria-busy]="pending()">
+          {{ t.signup.submit }}
+        </button>
       </form>
+      }
 
       <div class="divider">{{ t.auth.or }}</div>
 

@@ -1,0 +1,23 @@
+@let t = i18n.text();
+
+<section class="auth" aria-labelledby="verify-title">
+  <div class="auth-form">
+    <div class="auth-inner">
+      <h1 id="verify-title">{{ t.feedback.verifyTitle }}</h1>
+
+      @switch (state()) {
+        @case ('pending') {
+          <p class="lead" role="status">{{ t.feedback.verifying }}</p>
+        }
+        @case ('done') {
+          <p class="lead" role="status">{{ t.feedback.verified }}</p>
+          <a class="button submit" routerLink="/entrar">{{ t.feedback.toLogin }}</a>
+        }
+        @case ('failed') {
+          <p class="form-error" role="alert">{{ t.feedback.verifyFailed }}</p>
+          <a class="button submit" routerLink="/entrar">{{ t.feedback.toLogin }}</a>
+        }
+      }
+    </div>
+  </div>
+</section>

@@ -1,0 +1,76 @@
+/**
+ * Cliente HTTP do backend. A sessão vai em cookies HttpOnly, então o JavaScript nunca lê o token.
+ * Requisições que alteram dados levam o cookie `hearthy_csrf` de volta no cabeçalho `X-CSRF-Token`.
+ */
+
+/** Endereço do backend local. Em homologação, vira variável de build. */
+export const API_BASE = 'http://localhost:8080/v1';
+
+const CSRF_COOKIE = 'hearthy_csrf';
+const CSRF_HEADER = 'X-CSRF-Token';
+const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
+/** Erro vindo do backend (Problem Details) ou de rede. `code` é fixo e serve para escolher a mensagem. */
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+  ) {
+    super(code);
+  }
+}
+
+/** Lê um cookie que não é HttpOnly (hoje só o CSRF). Devolve `null` se não existir. */
+export function readCookie(name: string): string | null {
+  const prefix = `${name}=`;
+  for (const part of document.cookie.split(';')) {
+    const trimmed = part.trim();
+    if (trimmed.startsWith(prefix)) {
+      return decodeURIComponent(trimmed.slice(prefix.length));
+    }
+  }
+  return null;
+}
+
+async function ensureCsrfCookie(): Promise<string> {
+  let token = readCookie(CSRF_COOKIE);
+  if (!token) {
+    // Qualquer GET faz o backend emitir o cookie CSRF.
+    await fetch(`${API_BASE}/health`, { credentials: 'include' });
+    token = readCookie(CSRF_COOKIE);
+  }
+  return token ?? '';
+}
+
+/**
+ * Envia uma requisição JSON com cookies. Lança `ApiError` em qualquer resposta de erro.
+ * A resposta de sucesso é devolvida sem ler o corpo, porque as rotas de autenticação respondem 202 ou 204.
+ */
+export async function apiRequest(method: string, path: string, body?: unknown): Promise<Response> {
+  const headers: Record<string, string> = {};
+  if (body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+  }
+  if (UNSAFE_METHODS.has(method)) {
+    headers[CSRF_HEADER] = await ensureCsrfCookie();
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      credentials: 'include',
+    });
+  } catch {
+    throw new ApiError(0, 'NETWORK');
+  }
+
+  if (!response.ok) {
+    const problem: unknown = await response.json().catch(() => null);
+    const code = problem && typeof problem === 'object' && 'code' in problem ? String(problem.code) : 'UNKNOWN';
+    throw new ApiError(response.status, code);
+  }
+  return response;
+}

@@ -130,6 +130,6 @@ Reunidos para uma decisão só. Laís pediu que o assistente pergunte em lote.
 
 - Backend: `Spring Boot 4.2.1`, Gradle, Java 21, PostgreSQL 17 com Flyway. Módulos com `package-info.java`. `V1` vazia, `V2__identidade.sql` com `users`, `sessions` e `email_tokens`.
 - Fase 0 (base): parcial. Prontos: cabeçalhos de segurança, CSRF por duplo envio e `Origin`, Problem Details com `code` fixo, relógio injetável, Testcontainers. Faltam: `Idempotency-Key` e paginação por cursor.
-- Fase 1 (identidade): parcial. Prontos: cadastro, verificação, reenvio, entrar com bloqueio, sair, renovação com rotação e detecção de reuso, máximo de 5 sessões, `/v1/me`. Faltam: limite de requisição (429), recuperação de senha, Google (adiado).
+- Fase 1 (identidade): parcial. Prontos: cadastro, verificação, reenvio, entrar com bloqueio, sair, renovação com rotação e detecção de reuso, máximo de 5 sessões, `/v1/me`. Limite de requisição (429) feito. Frontend ligado: entrar, cadastro e `/verificar-email`, com botão desabilitado durante o envio. Faltam: recuperação de senha e Google (adiado).
 - Swagger (`docs/api/openapi.yaml`): escrita a partir do contrato. Ainda não validada pelo backend, porque o código não existe.
 - Build e testes do backend: `./gradlew test` passou com 59 testes (unitários, integração com PostgreSQL real via Testcontainers e testes de fronteira de módulo).

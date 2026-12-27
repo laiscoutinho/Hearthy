@@ -7,11 +7,13 @@ import { NotFound } from './pages/not-found';
 import { Privacy } from './pages/privacy';
 import { Signup } from './pages/signup';
 import { Terms } from './pages/terms';
+import { VerifyEmail } from './pages/verify-email';
 
 export const routes: Routes = [
   { path: '', component: Landing },
   { path: 'entrar', component: Login },
   { path: 'cadastro', component: Signup },
+  { path: 'verificar-email', component: VerifyEmail },
   { path: 'inicio', component: Home },
   { path: 'terms', component: Terms },
   { path: 'privacy', component: Privacy },

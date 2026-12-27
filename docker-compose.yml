@@ -18,6 +18,7 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: local
       DB_URL: jdbc:postgresql://db:5432/hearthy
+      MAIL_HOST: mail
     ports: ["127.0.0.1:8080:8080"]
     depends_on:
       db:

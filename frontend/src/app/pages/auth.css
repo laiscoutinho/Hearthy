@@ -198,3 +198,15 @@ h1 {
   color: var(--color-accent-text);
   font-weight: 700;
 }
+
+/* Erro e confirmação dos formulários de entrada e cadastro. Cores do tema: texto escuro sobre o fundo claro. */
+.form-error {
+  margin: 0;
+  color: var(--color-rust);
+  font-weight: 600;
+}
+
+.sent {
+  margin: 0 0 1rem;
+  color: var(--color-cool);
+}

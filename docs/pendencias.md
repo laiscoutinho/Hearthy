@@ -43,6 +43,8 @@ Decididas por mim e registradas em `decisoes.md`. Laís pode mudar depois.
 
 - Limites de requisição (429) feitos, em memória e por janela fixa: cadastro 20 por hora por IP; entrada 30 por 15 minutos por IP e 10 por 15 minutos por e-mail; reenvio 20 por hora por IP e 3 por hora por e-mail. Pendente: o contador é local, então com várias instâncias precisa de Redis ou do banco. O cabeçalho `Retry-After` também ainda não é enviado.
 - Atrás de proxy, o IP vem de `getRemoteAddr()`. Falta configurar o encaminhamento de cabeçalhos (`server.forward-headers-strategy`) antes da homologação.
+- Frontend: a tela inicial (`pages/home.ts`) ainda usa grupos de exemplo. Só sai quando a fase 3 (grupos) tiver `GET /v1/groups`. Até lá, a tela de entrada, o cadastro e `/verificar-email` já usam a API.
+- Endereço do backend está fixo em `frontend/src/app/core/api.ts` (`http://localhost:8080/v1`). Em homologação precisa virar configuração de build.
 - Recuperação de senha: não está no contrato. Decidi adiar até a fase de perfil, para não criar fluxo sem tela.
 - `Account.locale` e `Account.isAdmin`: não preenchidos ainda. `isAdmin` depende da área de administração, adiada.
 - Login com Google: adiado até o banco estar na AWS, como decidido.

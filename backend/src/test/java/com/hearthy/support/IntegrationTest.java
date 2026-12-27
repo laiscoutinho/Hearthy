@@ -10,6 +10,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import com.hearthy.platform.RateLimiter;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -35,12 +36,16 @@ public abstract class IntegrationTest {
 	@Autowired
 	protected JdbcClient jdbc;
 
+	@Autowired
+	protected RateLimiter rateLimiter;
+
 	@MockitoBean
 	protected JavaMailSender mailSender;
 
 	@BeforeEach
 	void cleanDatabase() {
 		jdbc.sql("TRUNCATE users, sessions, email_tokens CASCADE").update();
+		rateLimiter.clear();
 	}
 
 	/** Último e-mail enviado pelo sistema. */

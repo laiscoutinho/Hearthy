@@ -102,6 +102,7 @@
 - **Configuração de módulo:** `IdentityConfig` fica dentro de `identity/internal` porque o record de propriedades é pacote-privado, e a regra de fronteira proíbe acesso de fora ao `internal`.
 - **Migração:** `V2__identidade.sql`. A `V1` continua vazia.
 - **Códigos de erro novos:** `INVALID_CREDENTIALS`, `EMAIL_NOT_VERIFIED`, `TOKEN_INVALID`, `SESSION_INVALID`, `UNAUTHENTICATED`, `CSRF_INVALID`, `ORIGIN_NOT_ALLOWED`, `VALIDATION_FAILED`, `MALFORMED_REQUEST`. `ACCOUNT_LOCKED` já estava no contrato.
+- **Limites de requisição:** janela fixa em memória (`RateLimiter`). Cadastro 20/h por IP. Entrada 30/15 min por IP e 10/15 min por e-mail. Reenvio 20/h por IP e 3/h por e-mail. Erro `RATE_LIMITED` com 429.
 - **Adiados:** login com Google (depois do banco na AWS), recuperação de senha (ainda sem rota), área de administração e observabilidade (documentados, sem detalhes).
 
 ## Contradições com o repositório antigo

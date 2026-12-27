@@ -41,7 +41,8 @@
 
 Decididas por mim e registradas em `decisoes.md`. Laís pode mudar depois.
 
-- Limites de requisição (429) por IP e por usuário em cadastro, entrada e reenvio ainda não estão implementados. Números sugeridos: 5 por minuto por IP em cadastro e entrada, 3 por hora por e-mail em reenvio.
+- Limites de requisição (429) feitos, em memória e por janela fixa: cadastro 20 por hora por IP; entrada 30 por 15 minutos por IP e 10 por 15 minutos por e-mail; reenvio 20 por hora por IP e 3 por hora por e-mail. Pendente: o contador é local, então com várias instâncias precisa de Redis ou do banco. O cabeçalho `Retry-After` também ainda não é enviado.
+- Atrás de proxy, o IP vem de `getRemoteAddr()`. Falta configurar o encaminhamento de cabeçalhos (`server.forward-headers-strategy`) antes da homologação.
 - Recuperação de senha: não está no contrato. Decidi adiar até a fase de perfil, para não criar fluxo sem tela.
 - `Account.locale` e `Account.isAdmin`: não preenchidos ainda. `isAdmin` depende da área de administração, adiada.
 - Login com Google: adiado até o banco estar na AWS, como decidido.

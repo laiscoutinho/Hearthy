@@ -48,7 +48,6 @@ Registradas sem resolver.
 
 3. Domínio e hospedagem. Laís vai ver depois.
 6. Texto final dos termos de uso e da política de privacidade (`/terms` e `/privacy` são provisórias). Laís pediu que eu escreva a versão inicial, com o conteúdo necessário, e a atualize com regularidade. Revisão jurídica final continua pendente.
-15. Plano em destaque: Laís pediu "deixe o mais caro (no meio)". Não está claro se o destaque vai para o plano do meio ou para o de maior preço. Confirmar.
 17. Imagens das funcionalidades: os cartões usam um espaço reservado (gradiente com ícone). Os prints do site entram depois, no lugar do bloco, com `<img>`. Laís disse "por enquanto pode ser assim", mas quer rever depois.
 23. Tela inicial: estado vazio, para quando não há grupos. Os grupos de exemplo ficam por enquanto.
 26. Tela inicial: abrir o grupo ainda não tem ação (o painel só seleciona e mostra os dados). Fixar e reordenar também não são salvos.

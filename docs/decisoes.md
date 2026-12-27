@@ -53,6 +53,7 @@
   - Cobrança mensal, cancelamento a qualquer momento e reembolso em até 7 dias.
   - Em reais: Chama R$ 18,99 e Fogueira R$ 24,99.
   - Em dólar: US$ 4,99 e US$ 9,99.
+- **15. Plano em destaque:** o de maior preço, Fogueira (R$ 24,99 / US$ 9,99). Decidido por Laís em 26/12/2026.
 - **16. Cor fria `#1d4f5c`:** aprovada.
 - **18. Login e cadastro:** as ações dos botões Google, Entrar e Criar conta ficam para depois que o back-end estiver montado.
 - **19. Fotos das telas de entrada e cadastro:** aprovadas. Cadastro usa `frontend/public/img/auth-grupo.jpeg` e entrada usa `frontend/public/img/auth-casal.jpeg`.

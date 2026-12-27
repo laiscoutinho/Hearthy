@@ -1,0 +1,1 @@
+-- Migração inicial vazia. As tabelas entram junto com cada módulo.

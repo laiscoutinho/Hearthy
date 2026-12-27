@@ -1,0 +1,30 @@
+@let t = i18n.text();
+
+<button #trigger type="button" class="trigger" aria-haspopup="listbox" [attr.aria-expanded]="open()"
+  aria-controls="language-list" [attr.aria-label]="t.languageLabel + ': ' + current().label"
+  (click)="toggle()" (keydown)="onTriggerKey($event)">
+  <app-flag [code]="current().flag" />
+  <span class="name">{{ current().label }}</span>
+  <svg class="chevron" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+    <path d="M5 8l5 5 5-5" />
+  </svg>
+</button>
+
+@if (open()) {
+  <ul id="language-list" class="menu" role="listbox" [attr.aria-label]="t.languageLabel"
+    (keydown.escape)="close(true)">
+    @for (option of options; track option.code; let i = $index) {
+      <li #option role="option" tabindex="-1" class="option"
+        [attr.aria-selected]="option.code === i18n.language()" [attr.lang]="option.code"
+        (click)="select(option.code)" (keydown)="onItemKey($event, i)">
+        <app-flag [code]="option.flag" />
+        <span>{{ option.label }}</span>
+        @if (option.code === i18n.language()) {
+          <svg class="check" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+            <path d="M4 10.5l4 4 8-9" />
+          </svg>
+        }
+      </li>
+    }
+  </ul>
+}

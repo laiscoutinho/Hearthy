@@ -1,0 +1,196 @@
+@let t = i18n.text();
+
+<section class="hero hot-cold" aria-labelledby="hero-title">
+  <div class="container hero-inner">
+    <div class="hero-copy">
+      <p class="eyebrow">{{ t.hero.eyebrow }}</p>
+      <h1 id="hero-title">{{ t.hero.title }}</h1>
+      <p class="lead">{{ t.hero.lead }}</p>
+      <div class="ctas">
+        <a class="button" routerLink="/entrar">{{ t.hero.cta }}</a>
+        <a class="button secondary" routerLink="/" fragment="inside">{{ t.hero.secondary }}</a>
+      </div>
+      <p class="hint">{{ t.hero.note }}</p>
+    </div>
+
+    <!-- Lareira vista de cima: as três bolhas da logo formam o fogo, cercado de pedras e pessoas. -->
+    <svg class="hearth" viewBox="0 0 400 400" role="img" [attr.aria-label]="t.hero.imageAlt">
+      <defs>
+        <radialGradient id="hearth-glow">
+          <stop offset="0" stop-color="#FFB62E" stop-opacity="0.75" />
+          <stop offset="0.45" stop-color="#FF7A1A" stop-opacity="0.35" />
+          <stop offset="1" stop-color="#A8420F" stop-opacity="0" />
+        </radialGradient>
+      </defs>
+      <circle class="glow" cx="200" cy="200" r="198" fill="url(#hearth-glow)" />
+      <circle class="orbit" cx="200" cy="200" r="152" />
+      <circle class="stones" cx="200" cy="200" r="114" />
+      <circle cx="200" cy="200" r="98" fill="var(--color-black)" />
+
+      <g stroke="var(--color-rust)" stroke-width="20" stroke-linecap="round">
+        <path d="M148 170 252 240" />
+        <path d="M252 170 148 240" />
+      </g>
+
+      <!-- Fogo: chama laranja com miolo âmbar e centro branco, como na primeira versão da landing. -->
+      <g class="flame">
+        <path fill="var(--color-orange)"
+          d="M200 138c30 6 24 30 46 40s10 44-8 54-14 34-42 30-46-10-46-36-10-36 8-52 20-40 42-36Z" />
+        <path fill="var(--color-amber)"
+          d="M204 165c18 6 10 20 24 32s2 36-20 40-40-6-38-26 4-20 14-28 6-22 20-18Z" />
+        <circle cx="198" cy="205" r="14" fill="var(--color-white)" />
+      </g>
+
+      <g class="embers" fill="var(--color-amber)">
+        <circle class="ember" cx="176" cy="230" r="2.6" style="--dx: -10px; animation-delay: 0s" />
+        <circle class="ember" cx="208" cy="226" r="2" style="--dx: 6px; animation-delay: 0.9s" />
+        <circle class="ember" cx="226" cy="236" r="2.4" style="--dx: 12px; animation-delay: 1.8s" />
+        <circle class="ember" cx="190" cy="244" r="1.8" style="--dx: -4px; animation-delay: 2.6s" />
+        <circle class="ember" cx="214" cy="248" r="2.2" style="--dx: 9px; animation-delay: 3.4s" />
+      </g>
+
+      <g class="seats" fill="var(--color-amber)">
+        <g transform="translate(200 46)"><circle r="20" /><circle cx="22" cy="10" r="13" /></g>
+        <g transform="translate(354 250)"><circle r="19" /><circle cx="-6" cy="24" r="12" /><circle cx="16" cy="16" r="9" /></g>
+        <g transform="translate(60 278)"><circle r="20" /><circle cx="-18" cy="-16" r="12" /></g>
+      </g>
+    </svg>
+  </div>
+</section>
+
+<section class="block container center" aria-labelledby="feelings-title">
+  <h2 id="feelings-title" appReveal>{{ t.feelings.title }}</h2>
+  <p class="lead" appReveal>{{ t.feelings.lead }}</p>
+  <ul class="grid four">
+    @for (item of t.feelings.items; track $index) {
+      <li class="card spot" appReveal appSpotlight [style.--i]="$index">
+        <h3>{{ item.title }}</h3>
+        <p>{{ item.body }}</p>
+      </li>
+    }
+  </ul>
+</section>
+
+<section id="about" tabindex="-1" class="block container center" aria-labelledby="about-title">
+  <h2 id="about-title" appReveal>{{ t.about.title }}</h2>
+  <p class="lead" appReveal>{{ t.about.body }}</p>
+  <p appReveal>{{ t.about.note }}</p>
+</section>
+
+<section id="inside" tabindex="-1" class="block container" aria-labelledby="inside-title">
+  <div class="section-head center">
+    <h2 id="inside-title" appReveal>{{ t.inside.title }}</h2>
+    <p class="lead" appReveal>{{ t.inside.lead }}</p>
+  </div>
+
+  <div class="groups">
+    @for (group of t.inside.groups; track group.id) {
+      <div class="group" appReveal>
+        <h3>{{ group.title }}</h3>
+        <p class="group-lead">{{ group.lead }}</p>
+        <ul class="features">
+          @for (item of group.items; track item.title; let i = $index) {
+            <li class="feature spot" appReveal appSpotlight [style.--i]="i">
+              <!--
+                Espaço para print do site: quando a imagem existir, troque o bloco
+                abaixo por <img> com alt = item.body. O texto do alt já vem pronto.
+              -->
+              <figure class="shot hot-cold" role="img" [attr.aria-label]="item.body">
+                <span class="shot-badge" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false">
+                    <path [attr.d]="icons[item.icon]" />
+                  </svg>
+                </span>
+              </figure>
+              <h4>{{ item.title }}</h4>
+              <p>{{ item.benefit }}</p>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+  </div>
+</section>
+
+<section id="how" tabindex="-1" class="block container center" aria-labelledby="how-title">
+  <h2 id="how-title" appReveal>{{ t.how.title }}</h2>
+  <ol class="grid three steps">
+    @for (step of t.how.steps; track $index) {
+      <li class="card spot" appReveal appSpotlight [style.--i]="$index">
+        <span class="number" aria-hidden="true">{{ $index + 1 }}</span>
+        <h3>{{ step.title }}</h3>
+        <p>{{ step.body }}</p>
+      </li>
+    }
+  </ol>
+</section>
+
+<section class="block container center" aria-labelledby="audience-title">
+  <h2 id="audience-title" appReveal>{{ t.audience.title }}</h2>
+  <ul class="grid three">
+    @for (item of t.audience.items; track $index) {
+      <li class="card spot" appReveal appSpotlight [style.--i]="$index">
+        <h3>{{ item.title }}</h3>
+        <p>{{ item.body }}</p>
+      </li>
+    }
+  </ul>
+  <p appReveal>{{ t.audience.note }}</p>
+</section>
+
+<section class="dark" aria-labelledby="safety-title">
+  <div class="container block-inner" appReveal>
+    <h2 id="safety-title">{{ t.safety.title }}</h2>
+    <ul class="checks">
+      @for (item of t.safety.items; track $index) {
+        <li>{{ item }}</li>
+      }
+    </ul>
+    <p>{{ t.privacy.stored }} {{ t.privacy.notE2e }} {{ t.privacy.scope }}</p>
+  </div>
+</section>
+
+<section id="faq" tabindex="-1" class="block container faq" aria-labelledby="faq-title">
+  <h2 id="faq-title" appReveal>{{ t.faq.title }}</h2>
+  @for (item of t.faq.items; track $index) {
+    <details appReveal>
+      <summary>{{ item.q }}</summary>
+      <p>{{ item.a }}</p>
+    </details>
+  }
+</section>
+
+<section id="plans" tabindex="-1" class="band cool" aria-labelledby="plans-title">
+  <div class="container center">
+    <h2 id="plans-title" appReveal>{{ t.plans.title }}</h2>
+    <p class="lead" appReveal>{{ t.plans.lead }}</p>
+    <ul class="grid three plans">
+      @for (plan of t.plans.items; track $index) {
+        <li class="plan spot" appReveal appSpotlight [style.--i]="$index" [class.featured]="$index === 1">
+          <p class="plan-tagline">{{ plan.tagline }}</p>
+          <h3>{{ plan.name }}</h3>
+          <p class="price">{{ plan.price }}</p>
+          <dl>
+            <div>
+              <dt>{{ plan.created }}</dt>
+              <dd>{{ t.plans.created }}</dd>
+            </div>
+            <div>
+              <dt>{{ plan.total }}</dt>
+              <dd>{{ t.plans.total }}</dd>
+            </div>
+          </dl>
+        </li>
+      }
+    </ul>
+  </div>
+</section>
+
+<section class="closing hot-cold" aria-labelledby="closing-title">
+  <div class="container closing-inner" appReveal>
+    <img class="closing-logo" src="brand/hearthy-logo-escuro.png" width="682" height="253" alt="hearthy" />
+    <h2 id="closing-title">{{ t.closing.title }}</h2>
+    <p class="lead">{{ t.closing.body }}</p>
+    <a class="button" routerLink="/entrar">{{ t.hero.cta }}</a>
+  </div>
+</section>

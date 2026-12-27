@@ -1,0 +1,51 @@
+@let t = i18n.text();
+
+<footer>
+  <div class="container columns">
+    <div>
+      <p class="brand">hearthy</p>
+      <p>{{ t.footer.tagline }}</p>
+    </div>
+
+    <nav [attr.aria-label]="t.footer.explore">
+      <h2>{{ t.footer.explore }}</h2>
+      <ul>
+        <li><a routerLink="/" fragment="about">{{ t.about.title }}</a></li>
+        <li><a routerLink="/" fragment="inside">{{ t.inside.title }}</a></li>
+        <li><a routerLink="/" fragment="how">{{ t.how.title }}</a></li>
+        <li><a routerLink="/" fragment="faq">{{ t.faq.title }}</a></li>
+        <li><a routerLink="/" fragment="plans">{{ t.plans.title }}</a></li>
+      </ul>
+    </nav>
+
+    <nav [attr.aria-label]="t.footer.legal">
+      <h2>{{ t.footer.legal }}</h2>
+      <ul>
+        <li><a routerLink="/terms">{{ t.footer.terms }}</a></li>
+        <li><a routerLink="/privacy">{{ t.footer.privacy }}</a></li>
+      </ul>
+    </nav>
+
+    <div>
+      <h2>{{ t.footer.more }}</h2>
+      <ul>
+        <li>
+          @if (links.coutinhoLabs) {
+            <a [href]="links.coutinhoLabs" target="_blank" rel="noopener">{{ t.footer.coutinhoLabs }}</a>
+          } @else {
+            <span>{{ t.footer.coutinhoLabs }} ({{ t.footer.soon }})</span>
+          }
+        </li>
+        <li>
+          @if (links.feedback) {
+            <a [href]="links.feedback">{{ t.footer.feedback }}</a>
+          } @else {
+            <span>{{ t.footer.feedback }} ({{ t.footer.soon }})</span>
+          }
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <p class="container ecosystem">{{ t.footer.ecosystem }}</p>
+</footer>

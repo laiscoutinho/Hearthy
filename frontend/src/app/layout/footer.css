@@ -1,0 +1,49 @@
+footer {
+  padding-block: var(--space-4) var(--space-3);
+  background: var(--color-black);
+  color: var(--color-white);
+  border-top: 6px solid var(--color-orange);
+  font-size: 0.95rem;
+  --color-focus: var(--color-amber);
+}
+
+.columns {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.brand {
+  font: 600 1.75rem var(--font-title);
+  margin-bottom: var(--space-1);
+}
+
+h2 {
+  font: 700 1rem var(--font-body);
+  color: var(--color-amber);
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  padding-block: 0.3rem;
+}
+
+a {
+  color: inherit;
+}
+
+.ecosystem {
+  margin-top: var(--space-4);
+  margin-bottom: 0;
+  opacity: 0.8;
+}
+
+@media (min-width: 48rem) {
+  .columns {
+    grid-template-columns: 2fr 1fr 1fr 1.3fr;
+  }
+}

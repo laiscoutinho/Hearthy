@@ -1,0 +1,98 @@
+:host {
+  position: relative;
+  display: inline-block;
+}
+
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0.2rem 0.7rem 0.2rem 0.25rem;
+  border: 1px solid rgb(11 11 11 / 18%);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-black);
+  font: 600 0.9rem var(--font-body);
+  cursor: pointer;
+  transition: background-color 0.25s ease, border-color 0.25s ease;
+}
+
+.trigger:hover {
+  border-color: rgb(11 11 11 / 35%);
+  background: rgb(255 255 255 / 60%);
+}
+
+.trigger[aria-expanded='true'] {
+  border-color: rgb(11 11 11 / 35%);
+  background: rgb(255 255 255 / 85%);
+}
+
+@media (max-width: 36rem) {
+  .name {
+    display: none;
+  }
+}
+
+.chevron {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.2s ease;
+}
+
+.trigger[aria-expanded='true'] .chevron {
+  transform: rotate(180deg);
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  z-index: 20;
+  min-width: 15rem;
+  margin: 0;
+  padding: 0.35rem;
+  border: 1px solid rgb(255 255 255 / 70%);
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 82%);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  box-shadow: 0 1rem 2.5rem -0.5rem rgb(11 11 11 / 22%);
+  list-style: none;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: 0.75rem;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.option:hover,
+.option:focus-visible {
+  background: #fff1da;
+}
+
+.option[aria-selected='true'] {
+  color: var(--color-rust);
+}
+
+.check {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-left: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

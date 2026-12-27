@@ -1,0 +1,63 @@
+@let t = i18n.text();
+
+<section class="settings" aria-labelledby="settings-title">
+  <div class="container">
+    <a class="back" routerLink="/inicio">{{ t.settings.back }}</a>
+    <h1 id="settings-title">{{ t.settings.title }}</h1>
+    <p class="lead">{{ t.settings.lead }}</p>
+
+    @if (loading()) {
+      <p class="status" role="status">{{ t.settings.loading }}</p>
+    } @else if (preferences()) {
+      <form class="matrix-form" (submit)="save($event)" [attr.aria-busy]="pending()">
+        <table class="matrix">
+          <caption class="sr-only">{{ t.settings.caption }}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{{ t.settings.typeColumn }}</th>
+              @for (channel of channels; track channel) {
+                <th scope="col">{{ channelLabel(channel) }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (type of types; track type) {
+              <tr>
+                <th scope="row">
+                  <span class="type-name">{{ typeLabel(type) }}</span>
+                  @if (isMandatory(type)) {
+                    <span class="mandatory">{{ t.settings.mandatory }}</span>
+                  }
+                </th>
+                @for (channel of channels; track channel) {
+                  <td>
+                    <input
+                      type="checkbox"
+                      [checked]="isOn(type, channel)"
+                      [disabled]="isMandatory(type) || pending()"
+                      [attr.aria-label]="typeLabel(type) + ' · ' + channelLabel(channel)"
+                      (change)="toggle(type, channel, $any($event.target).checked)"
+                    />
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+
+        @if (errorCode(); as code) {
+          <p class="form-error" role="alert">{{ message(code) }}</p>
+        }
+        @if (saved()) {
+          <p class="form-ok" role="status">{{ t.settings.saved }}</p>
+        }
+
+        <button type="submit" class="button submit" [disabled]="pending()" [attr.aria-busy]="pending()">
+          {{ pending() ? t.settings.saving : t.settings.save }}
+        </button>
+      </form>
+    } @else {
+      <p class="form-error" role="alert">{{ message(errorCode() ?? 'UNKNOWN') }}</p>
+    }
+  </div>
+</section>

@@ -544,5 +544,25 @@
     "verified": "Email confirmed. You can sign in now.",
     "verifyFailed": "This link is invalid or has expired. Sign in to request a new one.",
     "toLogin": "Go to sign in"
+  },
+  "settings": {
+    "title": "Settings",
+    "lead": "Choose which notices you want to receive. These choices apply to all your groups.",
+    "back": "Back to home",
+    "channelApp": "In app",
+    "channelEmail": "Email",
+    "typeColumn": "Notice",
+    "caption": "Notices by channel",
+    "mandatory": "Required",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Preferences saved.",
+    "loading": "Loading your preferences…",
+    "types": {
+      "JOIN_REQUEST": "Requests to join a group",
+      "JOIN_APPROVED": "Request approved",
+      "DELETION_WARNING": "Group scheduled for deletion",
+      "ACCOUNT_LOCKED": "Account locked after too many attempts"
+    }
   }
 }

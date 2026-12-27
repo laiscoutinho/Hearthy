@@ -544,5 +544,25 @@
     "verified": "Correo confirmado. Ya puedes entrar.",
     "verifyFailed": "Este enlace no es válido o ya expiró. Entra para pedir uno nuevo.",
     "toLogin": "Ir a entrar"
+  },
+  "settings": {
+    "title": "Configuración",
+    "lead": "Elige qué avisos quieres recibir. Estas opciones valen para todos tus grupos.",
+    "back": "Volver al inicio",
+    "channelApp": "En la app",
+    "channelEmail": "Por correo",
+    "typeColumn": "Aviso",
+    "caption": "Avisos por canal",
+    "mandatory": "Obligatorio",
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "saved": "Preferencias guardadas.",
+    "loading": "Cargando tus preferencias…",
+    "types": {
+      "JOIN_REQUEST": "Solicitudes para entrar al grupo",
+      "JOIN_APPROVED": "Solicitud aprobada",
+      "DELETION_WARNING": "Grupo programado para eliminarse",
+      "ACCOUNT_LOCKED": "Cuenta bloqueada tras demasiados intentos"
+    }
   }
 }

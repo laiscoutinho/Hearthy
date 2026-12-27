@@ -5,6 +5,7 @@ import { Home } from './pages/home';
 import { Login } from './pages/login';
 import { NotFound } from './pages/not-found';
 import { Privacy } from './pages/privacy';
+import { Settings } from './pages/settings';
 import { Signup } from './pages/signup';
 import { Terms } from './pages/terms';
 import { VerifyEmail } from './pages/verify-email';
@@ -15,6 +16,7 @@ export const routes: Routes = [
   { path: 'cadastro', component: Signup },
   { path: 'verificar-email', component: VerifyEmail },
   { path: 'inicio', component: Home },
+  { path: 'configuracoes', component: Settings },
   { path: 'terms', component: Terms },
   { path: 'privacy', component: Privacy },
   { path: '**', component: NotFound },

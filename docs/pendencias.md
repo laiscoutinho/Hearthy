@@ -48,7 +48,8 @@
 - Endpoint de calendário (`PUT /calendar`) e `PATCH /settings` com `membersCanInvite` já existem; o módulo de calendário ainda não.
 - Notificações só em pt-BR. Precisam de i18n no backend ou chave de texto.
 - Dados de exemplo (seed) no banco, perfil `local`, ainda não criados.
-- Tela de configurações de notificações e tela de convite no frontend ainda não existem.
+- Frontend: a tela de configurações (`/configuracoes`) já liga `GET`/`PUT /v1/me/notification-preferences`. Falta a tela de convite (`/convite/:token`) e a tela inicial (`pages/home.ts`) ainda mostra grupos de exemplo; precisa passar a usar `GET /v1/groups`.
+- Tela de configurações ainda não foi conferida no navegador (só testes e build).
 - Aviso de depreciação do javac em `NotificationsService` não foi analisado.
 
 ## Pendências do backend (identidade)

@@ -1,0 +1,99 @@
+:host {
+  display: block;
+}
+
+.settings {
+  min-height: 100svh;
+  padding-block: 3rem 4rem;
+  color: var(--color-text);
+}
+
+.back {
+  color: var(--color-accent-text);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+h1 {
+  margin-block: 1.25rem 0.5rem;
+}
+
+.lead {
+  max-width: 60ch;
+  margin-bottom: 2rem;
+}
+
+.status {
+  color: var(--color-text);
+}
+
+.matrix {
+  width: 100%;
+  max-width: 44rem;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.matrix th,
+.matrix td {
+  padding: 0.9rem 0.75rem;
+  border-bottom: 1px solid rgb(11 11 11 / 0.12);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.matrix thead th {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.matrix td {
+  text-align: center;
+}
+
+.matrix input[type='checkbox'] {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--color-rust);
+  cursor: pointer;
+}
+
+.matrix input[type='checkbox']:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.matrix input[type='checkbox']:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.type-name {
+  font-weight: 500;
+}
+
+.mandatory {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.8125rem;
+  color: var(--color-accent-text);
+}
+
+.form-error {
+  margin-top: 1.25rem;
+  color: var(--color-rust);
+}
+
+.form-ok {
+  margin-top: 1.25rem;
+  color: var(--color-text);
+}
+
+.submit {
+  margin-top: 1.5rem;
+}
+
+.submit:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}

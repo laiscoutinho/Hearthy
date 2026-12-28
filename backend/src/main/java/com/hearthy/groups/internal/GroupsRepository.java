@@ -7,6 +7,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -15,25 +16,34 @@ import org.springframework.stereotype.Repository;
 @Repository
 class GroupsRepository {
 
-	record GroupRow(UUID id, String name, String description, String kind, UUID createdBy,
+	record GroupRow(UUID id, String name, String description, String kind, String visibility, UUID createdBy,
 			boolean membersCanInvite, Integer inviteTtlHours, boolean calendarEnabled, Instant createdAt,
-			String myRole, int memberCount) {
+			String myRole, int memberCount, int pendingInvites) {
 	}
 
 	record MembershipRow(UUID userId, String role, Instant joinedAt) {
 	}
 
 	record InviteRow(UUID id, UUID groupId, String token, UUID createdBy, Instant createdAt, Instant expiresAt,
-			Instant revokedAt, String groupName, String kind) {
+			Instant revokedAt, Instant acceptedAt, String email, String groupName, String kind, String visibility) {
 	}
 
-	record JoinRequestRow(UUID id, UUID groupId, UUID userId, String status, Instant createdAt) {
-	}
-
+	/**
+	 * Participantes e convites por e-mail em aberto do grupo. O limite de 50 conta essa soma.
+	 * Convite por e-mail expirado deixa de contar.
+	 */
 	private static final String GROUP_COLUMNS = """
-			g.id, g.name, g.description, g.kind, g.created_by, g.members_can_invite, g.invite_ttl_hours,
-			g.calendar_enabled, g.created_at,
-			(SELECT count(*) FROM group_memberships c WHERE c.group_id = g.id) AS member_count
+			g.id, g.name, g.description, g.kind, g.visibility, g.created_by, g.members_can_invite,
+			g.invite_ttl_hours, g.calendar_enabled, g.created_at,
+			(SELECT count(*) FROM group_memberships c WHERE c.group_id = g.id) AS member_count,
+			(SELECT count(*) FROM group_invites i WHERE i.group_id = g.id AND i.email IS NOT NULL
+			   AND i.revoked_at IS NULL AND i.accepted_at IS NULL
+			   AND (i.expires_at IS NULL OR i.expires_at > now())) AS pending_invites
+			""";
+
+	private static final String INVITE_COLUMNS = """
+			i.id, i.group_id, i.token, i.created_by, i.created_at, i.expires_at, i.revoked_at, i.accepted_at,
+			i.email, g.name AS group_name, g.kind, g.visibility
 			""";
 
 	private final JdbcClient jdbc;
@@ -42,9 +52,14 @@ class GroupsRepository {
 		this.jdbc = jdbc;
 	}
 
-	/** Trava a linha da pessoa para serializar limites de plano (criar grupo, aprovar entrada). */
+	/** Trava a linha da pessoa para serializar limites de plano (criar grupo, entrar em grupo). */
 	void lockUser(UUID userId) {
 		jdbc.sql("SELECT id FROM users WHERE id = :id FOR UPDATE").param("id", userId).query().singleRow();
+	}
+
+	/** Trava a linha do grupo para serializar a contagem de participantes e convites. */
+	void lockGroup(UUID groupId) {
+		jdbc.sql("SELECT id FROM groups WHERE id = :id FOR UPDATE").param("id", groupId).query().singleRow();
 	}
 
 	int countCreatedGroups(UUID userId) {
@@ -60,14 +75,15 @@ class GroupsRepository {
 				.param("id", userId).query(Integer.class).single();
 	}
 
-	void insertGroup(UUID id, String name, String description, String kind, UUID createdBy, Instant now) {
+	void insertGroup(UUID id, String name, String description, String kind, String visibility, UUID createdBy,
+			Instant now) {
 		jdbc.sql("""
-				INSERT INTO groups (id, name, description, kind, created_by, created_at, updated_at)
-				VALUES (:id, :name, :description, :kind, :createdBy, :now, :now)
+				INSERT INTO groups (id, name, description, kind, visibility, created_by, created_at, updated_at)
+				VALUES (:id, :name, :description, :kind, :visibility, :createdBy, :now, :now)
 				""")
 				.param("id", id).param("name", name).param("description", description)
-				.param("kind", kind).param("createdBy", createdBy).param("now", ts(now))
-				.update();
+				.param("kind", kind).param("visibility", visibility).param("createdBy", createdBy)
+				.param("now", ts(now)).update();
 	}
 
 	void insertMembership(UUID groupId, UUID userId, String role, Instant now) {
@@ -107,9 +123,14 @@ class GroupsRepository {
 				.query(GroupsRepository::groupRow).list();
 	}
 
-	void updateGroup(UUID groupId, String name, String description, Instant now) {
-		jdbc.sql("UPDATE groups SET name = :name, description = :description, updated_at = :now WHERE id = :id")
-				.param("id", groupId).param("name", name).param("description", description).param("now", ts(now))
+	void updateGroup(UUID groupId, String name, String description, String visibility, Instant now) {
+		jdbc.sql("""
+				UPDATE groups SET name = :name, description = :description, visibility = :visibility,
+				                  updated_at = :now
+				WHERE id = :id
+				""")
+				.param("id", groupId).param("name", name).param("description", description)
+				.param("visibility", visibility).param("now", ts(now))
 				.update();
 	}
 
@@ -154,11 +175,6 @@ class GroupsRepository {
 				.list();
 	}
 
-	List<UUID> adminIds(UUID groupId) {
-		return jdbc.sql("SELECT user_id FROM group_memberships WHERE group_id = :groupId AND role = 'ADMIN'")
-				.param("groupId", groupId).query(UUID.class).list();
-	}
-
 	int adminCount(UUID groupId) {
 		return jdbc.sql("SELECT count(*) FROM group_memberships WHERE group_id = :groupId AND role = 'ADMIN'")
 				.param("groupId", groupId).query(Integer.class).single();
@@ -177,40 +193,52 @@ class GroupsRepository {
 				.param("role", role).param("groupId", groupId).param("userId", userId).update();
 	}
 
+	/** Vagas ocupadas: participantes mais convites por e-mail em aberto e não vencidos. */
+	int seatsTaken(UUID groupId) {
+		return jdbc.sql("""
+				SELECT (SELECT count(*) FROM group_memberships WHERE group_id = :groupId)
+				     + (SELECT count(*) FROM group_invites WHERE group_id = :groupId AND email IS NOT NULL
+				          AND revoked_at IS NULL AND accepted_at IS NULL
+				          AND (expires_at IS NULL OR expires_at > now()))
+				""")
+				.param("groupId", groupId).query(Integer.class).single();
+	}
+
 	void deleteMembership(UUID groupId, UUID userId) {
 		jdbc.sql("DELETE FROM group_memberships WHERE group_id = :groupId AND user_id = :userId")
 				.param("groupId", groupId).param("userId", userId).update();
 	}
 
-	void insertInvite(UUID id, UUID groupId, String token, UUID createdBy, Instant now, Instant expiresAt) {
+	void insertInvite(UUID id, UUID groupId, String token, UUID createdBy, Instant now, Instant expiresAt,
+			String email) {
 		jdbc.sql("""
-				INSERT INTO group_invites (id, group_id, token, created_by, created_at, expires_at)
-				VALUES (:id, :groupId, :token, :createdBy, :now, :expiresAt)
+				INSERT INTO group_invites (id, group_id, token, created_by, created_at, expires_at, email)
+				VALUES (:id, :groupId, :token, :createdBy, :now, :expiresAt, :email)
 				""")
 				.param("id", id).param("groupId", groupId).param("token", token).param("createdBy", createdBy)
 				.param("now", ts(now)).param("expiresAt", expiresAt == null ? null : ts(expiresAt))
+				.param("email", email)
 				.update();
 	}
 
-	/** Convites ativos (não revogados) do grupo, do mais novo para o mais antigo. */
+	/** Convites ativos (não revogados, não usados) do grupo, do mais novo para o mais antigo. */
 	List<InviteRow> activeInvites(UUID groupId) {
 		return jdbc.sql("""
-				SELECT i.id, i.group_id, i.token, i.created_by, i.created_at, i.expires_at, i.revoked_at,
-				       g.name AS group_name, g.kind
+				SELECT %s
 				FROM group_invites i JOIN groups g ON g.id = i.group_id
-				WHERE i.group_id = :groupId AND i.revoked_at IS NULL AND g.deleted_at IS NULL
+				WHERE i.group_id = :groupId AND i.revoked_at IS NULL AND i.accepted_at IS NULL
+				  AND g.deleted_at IS NULL
 				ORDER BY i.created_at DESC, i.id DESC
-				""")
+				""".formatted(INVITE_COLUMNS))
 				.param("groupId", groupId).query(GroupsRepository::inviteRow).list();
 	}
 
 	Optional<InviteRow> findInviteByToken(String token) {
 		return jdbc.sql("""
-				SELECT i.id, i.group_id, i.token, i.created_by, i.created_at, i.expires_at, i.revoked_at,
-				       g.name AS group_name, g.kind
+				SELECT %s
 				FROM group_invites i JOIN groups g ON g.id = i.group_id
 				WHERE i.token = :token AND g.deleted_at IS NULL
-				""")
+				""".formatted(INVITE_COLUMNS))
 				.param("token", token)
 				.query(GroupsRepository::inviteRow)
 				.optional();
@@ -220,45 +248,38 @@ class GroupsRepository {
 	boolean revokeInvite(UUID groupId, UUID inviteId, Instant now) {
 		return jdbc.sql("""
 				UPDATE group_invites SET revoked_at = :now
-				WHERE id = :inviteId AND group_id = :groupId AND revoked_at IS NULL
+				WHERE id = :inviteId AND group_id = :groupId AND revoked_at IS NULL AND accepted_at IS NULL
 				""")
 				.param("now", ts(now)).param("inviteId", inviteId).param("groupId", groupId)
 				.update() == 1;
 	}
 
-	void insertJoinRequest(UUID id, UUID groupId, UUID userId, UUID inviteId, Instant now) {
+	/** Revoga convites por e-mail vencidos do grupo, para liberar o e-mail para um convite novo. */
+	void revokeExpiredEmailInvites(UUID groupId, Instant now) {
 		jdbc.sql("""
-				INSERT INTO group_join_requests (id, group_id, user_id, invite_id, status, created_at)
-				VALUES (:id, :groupId, :userId, :inviteId, 'PENDING', :now)
+				UPDATE group_invites SET revoked_at = :now
+				WHERE group_id = :groupId AND email IS NOT NULL AND revoked_at IS NULL AND accepted_at IS NULL
+				  AND expires_at IS NOT NULL AND expires_at <= :now
 				""")
-				.param("id", id).param("groupId", groupId).param("userId", userId)
-				.param("inviteId", inviteId).param("now", ts(now)).update();
+				.param("now", ts(now)).param("groupId", groupId).update();
 	}
 
-	List<JoinRequestRow> pendingRequests(UUID groupId) {
-		return jdbc.sql("""
-				SELECT id, group_id, user_id, status, created_at FROM group_join_requests
-				WHERE group_id = :groupId AND status = 'PENDING'
-				ORDER BY created_at, id
+	/** E-mails com convite por e-mail em aberto no grupo. */
+	Set<String> openInviteEmails(UUID groupId) {
+		return Set.copyOf(jdbc.sql("""
+				SELECT email FROM group_invites
+				WHERE group_id = :groupId AND email IS NOT NULL AND revoked_at IS NULL AND accepted_at IS NULL
 				""")
-				.param("groupId", groupId).query(GroupsRepository::requestRow).list();
+				.param("groupId", groupId).query(String.class).list());
 	}
 
-	Optional<JoinRequestRow> findRequest(UUID groupId, UUID requestId) {
+	/** Marca o convite por e-mail como usado. Devolve false se já foi usado ou revogado. */
+	boolean acceptEmailInvite(UUID inviteId, UUID userId, Instant now) {
 		return jdbc.sql("""
-				SELECT id, group_id, user_id, status, created_at FROM group_join_requests
-				WHERE id = :id AND group_id = :groupId
+				UPDATE group_invites SET accepted_at = :now, accepted_by = :userId
+				WHERE id = :inviteId AND accepted_at IS NULL AND revoked_at IS NULL
 				""")
-				.param("id", requestId).param("groupId", groupId).query(GroupsRepository::requestRow).optional();
-	}
-
-	/** Passa o pedido de PENDING para o status final. Devolve false se já não estava pendente. */
-	boolean decideRequest(UUID requestId, String status, UUID decidedBy, Instant now) {
-		return jdbc.sql("""
-				UPDATE group_join_requests SET status = :status, decided_at = :now, decided_by = :by
-				WHERE id = :id AND status = 'PENDING'
-				""")
-				.param("status", status).param("now", ts(now)).param("by", decidedBy).param("id", requestId)
+				.param("now", ts(now)).param("userId", userId).param("inviteId", inviteId)
 				.update() == 1;
 	}
 
@@ -268,13 +289,15 @@ class GroupsRepository {
 				rs.getString("name"),
 				rs.getString("description"),
 				rs.getString("kind"),
+				rs.getString("visibility"),
 				rs.getObject("created_by", UUID.class),
 				rs.getBoolean("members_can_invite"),
 				rs.getObject("invite_ttl_hours") == null ? null : rs.getInt("invite_ttl_hours"),
 				rs.getBoolean("calendar_enabled"),
 				instant(rs, "created_at"),
 				rs.getString("my_role"),
-				rs.getInt("member_count"));
+				rs.getInt("member_count"),
+				rs.getInt("pending_invites"));
 	}
 
 	private static InviteRow inviteRow(ResultSet rs, int n) throws SQLException {
@@ -286,17 +309,11 @@ class GroupsRepository {
 				instant(rs, "created_at"),
 				instant(rs, "expires_at"),
 				instant(rs, "revoked_at"),
+				instant(rs, "accepted_at"),
+				rs.getString("email"),
 				rs.getString("group_name"),
-				rs.getString("kind"));
-	}
-
-	private static JoinRequestRow requestRow(ResultSet rs, int n) throws SQLException {
-		return new JoinRequestRow(
-				rs.getObject("id", UUID.class),
-				rs.getObject("group_id", UUID.class),
-				rs.getObject("user_id", UUID.class),
-				rs.getString("status"),
-				instant(rs, "created_at"));
+				rs.getString("kind"),
+				rs.getString("visibility"));
 	}
 
 	private static Instant instant(ResultSet rs, String column) throws SQLException {

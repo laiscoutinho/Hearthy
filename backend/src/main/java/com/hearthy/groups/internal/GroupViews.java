@@ -17,7 +17,8 @@ final class GroupViews {
 	record GroupInput(
 			@NotBlank @Size(min = 1, max = 60) String name,
 			@Size(max = 280) String description,
-			@Pattern(regexp = "COUPLE|FRIENDS") String kind) {
+			@Pattern(regexp = "COUPLE|FRIENDS") String kind,
+			@Pattern(regexp = "CLOSED|PUBLIC") String visibility) {
 	}
 
 	record SettingsInput(
@@ -29,9 +30,14 @@ final class GroupViews {
 	record TransferInput(@NotNull UUID userId) {
 	}
 
+	/**
+	 * Grupo na resposta. status: ACTIVE com pelo menos 2 participantes, WAITING_MEMBERS antes disso.
+	 * seatsTaken conta participantes mais convites por e-mail em aberto; o limite é maxMembers.
+	 */
 	record Group(UUID id, String name, String description, String imageUrl, String kind, Instant createdAt,
 			String myRole, boolean archived, boolean pinned, Integer myOrder, boolean calendarEnabled,
-			int memberCount, int unreadCount, Instant lastInteractionAt) {
+			int memberCount, int unreadCount, Instant lastInteractionAt,
+			String visibility, String status, int maxMembers, int seatsTaken) {
 	}
 
 	record GroupPage(List<Group> data, String nextCursor) {
@@ -46,7 +52,9 @@ final class GroupViews {
 	record MemberPage(List<Member> data, String nextCursor) {
 	}
 
-	record Invite(UUID id, String token, String url, Instant createdAt, Instant expiresAt, UUID createdBy) {
+	/** Convite pelo link (email nulo) ou por e-mail (email preenchido). */
+	record Invite(UUID id, String token, String url, Instant createdAt, Instant expiresAt, UUID createdBy,
+			String email) {
 	}
 
 	record InviteList(List<Invite> data) {
@@ -55,12 +63,13 @@ final class GroupViews {
 	record InvitePreview(String groupName, int memberCount, String kind, Instant expiresAt) {
 	}
 
-	record JoinRequestUser(UUID userId, String displayName) {
+	record EmailInvitesInput(@NotNull @Size(min = 1, max = 50) List<String> emails) {
 	}
 
-	record JoinRequest(UUID id, String status, Instant createdAt, JoinRequestUser user) {
+	/** Resultado por e-mail: INVITED, ALREADY_INVITED ou INVALID. */
+	record EmailInviteResult(String email, String status, Invite invite) {
 	}
 
-	record JoinRequestPage(List<JoinRequest> data, String nextCursor) {
+	record EmailInviteList(List<EmailInviteResult> data) {
 	}
 }

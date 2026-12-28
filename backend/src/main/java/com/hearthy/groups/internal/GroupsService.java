@@ -1,21 +1,19 @@
 package com.hearthy.groups.internal;
 
 import com.hearthy.groups.api.GroupEvents;
+import com.hearthy.groups.internal.GroupViews.EmailInviteList;
+import com.hearthy.groups.internal.GroupViews.EmailInviteResult;
 import com.hearthy.groups.internal.GroupViews.Group;
 import com.hearthy.groups.internal.GroupViews.GroupInput;
+import com.hearthy.groups.internal.GroupViews.GroupPage;
+import com.hearthy.groups.internal.GroupViews.Invite;
 import com.hearthy.groups.internal.GroupViews.InvitePreview;
-import com.hearthy.groups.internal.GroupViews.JoinRequest;
-import com.hearthy.groups.internal.GroupViews.JoinRequestPage;
-import com.hearthy.groups.internal.GroupViews.JoinRequestUser;
 import com.hearthy.groups.internal.GroupViews.Member;
 import com.hearthy.groups.internal.GroupViews.MemberPage;
-import com.hearthy.groups.internal.GroupViews.Invite;
-import com.hearthy.groups.internal.GroupViews.GroupPage;
 import com.hearthy.groups.internal.GroupViews.Settings;
 import com.hearthy.groups.internal.GroupViews.SettingsInput;
 import com.hearthy.groups.internal.GroupsRepository.GroupRow;
 import com.hearthy.groups.internal.GroupsRepository.InviteRow;
-import com.hearthy.groups.internal.GroupsRepository.JoinRequestRow;
 import com.hearthy.groups.internal.GroupsRepository.MembershipRow;
 import com.hearthy.identity.api.AuthenticatedUser;
 import com.hearthy.identity.api.UserDirectory;
@@ -23,12 +21,15 @@ import com.hearthy.platform.ApiException;
 import com.hearthy.platform.Cursor;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,6 +37,11 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Regras do módulo groups. Quem não participa do grupo recebe 404 GROUP_NOT_FOUND,
  * para não revelar que o grupo existe. Operações de administrador respondem 403 NOT_GROUP_ADMIN.
+ *
+ * Grupo fechado: entra só quem recebe convite por e-mail, e o e-mail da conta precisa ser o convidado.
+ * Grupo público: quem tem o link entra direto, sem aprovação.
+ * Participantes mais convites por e-mail em aberto somam no máximo 50. Com menos de 2 participantes,
+ * o grupo aparece como WAITING_MEMBERS.
  */
 @Service
 @Transactional
@@ -43,7 +49,15 @@ public class GroupsService {
 
 	static final String ADMIN = "ADMIN";
 	static final String MEMBER = "MEMBER";
+	static final String CLOSED = "CLOSED";
+	static final String PUBLIC = "PUBLIC";
 	static final int DEFAULT_INVITE_TTL_HOURS = 168;
+	static final int EMAIL_INVITE_TTL_HOURS = 168;
+	static final int MIN_ACTIVE_MEMBERS = 2;
+	static final int MAX_MEMBERS = 50;
+
+	private static final java.util.regex.Pattern EMAIL_PATTERN =
+			java.util.regex.Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
 
 	private final GroupsRepository groups;
 	private final UserDirectory users;
@@ -75,7 +89,9 @@ public class GroupsService {
 		}
 		UUID id = UUID.randomUUID();
 		Instant now = clock.instant();
-		groups.insertGroup(id, input.name().strip(), blankToNull(input.description()), input.kind(), user.id(), now);
+		String visibility = input.visibility() == null ? CLOSED : input.visibility();
+		groups.insertGroup(id, input.name().strip(), blankToNull(input.description()), input.kind(), visibility,
+				user.id(), now);
 		groups.insertMembership(id, user.id(), ADMIN, now);
 		return view(find(user, id));
 	}
@@ -95,10 +111,11 @@ public class GroupsService {
 	}
 
 	Group update(AuthenticatedUser user, UUID groupId, GroupInput input) {
-		var current = find(user, groupId);
+		GroupRow current = find(user, groupId);
 		// Descrição ausente mantém a atual; "" (ou espaços) limpa a descrição.
 		String description = input.description() == null ? current.description() : blankToNull(input.description());
-		groups.updateGroup(groupId, input.name().strip(), description, clock.instant());
+		String visibility = input.visibility() == null ? current.visibility() : input.visibility();
+		groups.updateGroup(groupId, input.name().strip(), description, visibility, clock.instant());
 		return view(find(user, groupId));
 	}
 
@@ -170,18 +187,75 @@ public class GroupsService {
 
 	// ----- convites -----
 
+	/** Convite pelo link. Só existe em grupo público: grupo fechado convida por e-mail. */
 	Invite createInvite(AuthenticatedUser user, UUID groupId) {
 		GroupRow group = find(user, groupId);
 		if (!ADMIN.equals(group.myRole()) && !group.membersCanInvite()) {
 			throw notAdmin();
+		}
+		if (!PUBLIC.equals(group.visibility())) {
+			throw new ApiException(HttpStatus.CONFLICT, "GROUP_NOT_PUBLIC",
+					"Convite por link só existe em grupo público. Convide por e-mail.");
 		}
 		UUID id = UUID.randomUUID();
 		Instant now = clock.instant();
 		Instant expiresAt = group.inviteTtlHours() == null ? null
 				: now.plusSeconds(group.inviteTtlHours() * 3600L);
 		String token = InviteTokens.generate();
-		groups.insertInvite(id, groupId, token, user.id(), now, expiresAt);
-		return new Invite(id, token, inviteUrl(token), now, expiresAt, user.id());
+		groups.insertInvite(id, groupId, token, user.id(), now, expiresAt, null);
+		return new Invite(id, token, inviteUrl(token), now, expiresAt, user.id(), null);
+	}
+
+	/**
+	 * Convites por e-mail. E-mails inválidos e já convidados voltam com status próprio, sem erro.
+	 * Quem passa do limite de 50 (participantes mais convites em aberto) recebe 409 GROUP_FULL.
+	 */
+	EmailInviteList inviteByEmail(AuthenticatedUser user, UUID groupId, List<String> emails) {
+		groups.lockGroup(groupId);
+		GroupRow group = find(user, groupId);
+		if (!ADMIN.equals(group.myRole()) && !group.membersCanInvite()) {
+			throw notAdmin();
+		}
+		Instant now = clock.instant();
+		groups.revokeExpiredEmailInvites(groupId, now);
+		Set<String> open = new LinkedHashSet<>(groups.openInviteEmails(groupId));
+
+		List<String> normalized = emails.stream().map(GroupsService::normalizeEmail).toList();
+		long fresh = normalized.stream()
+				.filter(GroupsService::isValidEmail)
+				.distinct()
+				.filter(email -> !open.contains(email))
+				.count();
+		if (groups.seatsTaken(groupId) + fresh > MAX_MEMBERS) {
+			throw new ApiException(HttpStatus.CONFLICT, "GROUP_FULL",
+					"O grupo pode ter no máximo " + MAX_MEMBERS + " participantes e convites em aberto.");
+		}
+
+		List<EmailInviteResult> results = new ArrayList<>();
+		for (int i = 0; i < normalized.size(); i++) {
+			String email = normalized.get(i);
+			String raw = emails.get(i);
+			if (!isValidEmail(email)) {
+				results.add(new EmailInviteResult(raw, "INVALID", null));
+			} else if (open.contains(email)) {
+				results.add(new EmailInviteResult(email, "ALREADY_INVITED", null));
+			} else {
+				Invite invite = createEmailInvite(user, group, email, now);
+				open.add(email);
+				results.add(new EmailInviteResult(email, "INVITED", invite));
+			}
+		}
+		return new EmailInviteList(results);
+	}
+
+	private Invite createEmailInvite(AuthenticatedUser user, GroupRow group, String email, Instant now) {
+		UUID id = UUID.randomUUID();
+		Instant expiresAt = now.plusSeconds(EMAIL_INVITE_TTL_HOURS * 3600L);
+		String token = InviteTokens.generate();
+		String url = inviteUrl(token);
+		groups.insertInvite(id, group.id(), token, user.id(), now, expiresAt, email);
+		events.publishEvent(new GroupEvents.EmailInvited(group.id(), group.name(), user.displayName(), email, url));
+		return new Invite(id, token, url, now, expiresAt, user.id(), email);
 	}
 
 	List<Invite> invites(AuthenticatedUser user, UUID groupId) {
@@ -202,68 +276,38 @@ public class GroupsService {
 				invite.expiresAt());
 	}
 
-	/** Cria pedido pendente. Recusado pode pedir de novo; pendente ou já membro não. */
-	JoinRequest requestJoin(AuthenticatedUser user, String token) {
+	/**
+	 * Entra no grupo pelo convite. Convite por link: direto, em grupo público.
+	 * Convite por e-mail: só a conta com esse e-mail; o convite passa a ser usado e não serve de novo.
+	 */
+	Group join(AuthenticatedUser user, String token) {
 		InviteRow invite = activeInvite(token);
 		if (groups.isMember(invite.groupId(), user.id())) {
 			throw new ApiException(HttpStatus.CONFLICT, "ALREADY_MEMBER", "Você já participa deste grupo.");
 		}
-		UUID requestId = UUID.randomUUID();
+		groups.lockGroup(invite.groupId());
+		groups.lockUser(user.id());
 		Instant now = clock.instant();
-		try {
-			groups.insertJoinRequest(requestId, invite.groupId(), user.id(), invite.id(), now);
-		} catch (DuplicateKeyException e) {
-			throw new ApiException(HttpStatus.CONFLICT, "JOIN_REQUEST_PENDING",
-					"Seu pedido já está na fila de aprovação.");
+		boolean byEmail = invite.email() != null;
+		if (byEmail && !invite.email().equalsIgnoreCase(accountEmail(user))) {
+			throw new ApiException(HttpStatus.FORBIDDEN, "INVITE_OTHER_EMAIL",
+					"Este convite foi enviado para outro e-mail.");
 		}
-		events.publishEvent(new GroupEvents.JoinRequested(invite.groupId(), invite.groupName(), requestId,
-				user.id(), user.displayName(), groups.adminIds(invite.groupId())));
-		return new JoinRequest(requestId, "PENDING", now, new JoinRequestUser(user.id(), user.displayName()));
-	}
-
-	JoinRequestPage pendingRequests(AuthenticatedUser user, UUID groupId) {
-		requireAdmin(user, groupId);
-		List<JoinRequestRow> rows = groups.pendingRequests(groupId);
-		Map<UUID, String> names = users.displayNames(rows.stream().map(JoinRequestRow::userId).toList());
-		List<JoinRequest> data = rows.stream()
-				.map(row -> new JoinRequest(row.id(), row.status(), row.createdAt(),
-						new JoinRequestUser(row.userId(), names.get(row.userId()))))
-				.toList();
-		return new JoinRequestPage(data, null);
-	}
-
-	/** Aprova o pedido. Confere o limite de grupos do plano de quem pediu, com a linha dele travada. */
-	Member approve(AuthenticatedUser admin, UUID groupId, UUID requestId) {
-		GroupRow group = requireAdmin(admin, groupId);
-		JoinRequestRow request = request(groupId, requestId);
-		if (!"PENDING".equals(request.status())) {
-			throw notPending();
-		}
-		groups.lockUser(request.userId());
-		if (groups.isMember(groupId, request.userId())) {
-			throw new ApiException(HttpStatus.CONFLICT, "ALREADY_MEMBER", "Esta pessoa já participa do grupo.");
-		}
-		if (groups.countMemberships(request.userId())
-				>= PlanLimits.forUser(request.userId()).totalGroups()) {
+		if (groups.countMemberships(user.id()) >= PlanLimits.forUser(user.id()).totalGroups()) {
 			throw new ApiException(HttpStatus.CONFLICT, "GROUP_LIMIT_REACHED",
-					"Esta pessoa atingiu o limite de grupos do plano dela.");
+					"Seu plano atual não permite entrar em mais grupos.");
 		}
-		Instant now = clock.instant();
-		if (!groups.decideRequest(requestId, "APPROVED", admin.id(), now)) {
-			throw notPending();
+		if (byEmail) {
+			// O convite já ocupa uma vaga no limite: trocar convite por participação não muda a conta.
+			if (!groups.acceptEmailInvite(invite.id(), user.id(), now)) {
+				throw new ApiException(HttpStatus.GONE, "INVITE_EXPIRED", "Este convite não está mais válido.");
+			}
+		} else if (groups.seatsTaken(invite.groupId()) >= MAX_MEMBERS) {
+			throw new ApiException(HttpStatus.CONFLICT, "GROUP_FULL",
+					"Este grupo já atingiu o limite de " + MAX_MEMBERS + " participantes.");
 		}
-		groups.insertMembership(groupId, request.userId(), MEMBER, now);
-		events.publishEvent(new GroupEvents.JoinApproved(groupId, group.name(), request.userId()));
-		String name = users.displayNames(List.of(request.userId())).get(request.userId());
-		return new Member(request.userId(), name, MEMBER, now, null);
-	}
-
-	void decline(AuthenticatedUser admin, UUID groupId, UUID requestId) {
-		requireAdmin(admin, groupId);
-		request(groupId, requestId);
-		if (!groups.decideRequest(requestId, "DECLINED", admin.id(), clock.instant())) {
-			throw notPending();
-		}
+		groups.insertMembership(invite.groupId(), user.id(), MEMBER, now);
+		return view(find(user, invite.groupId()));
 	}
 
 	// ----- auxiliares -----
@@ -287,22 +331,23 @@ public class GroupsService {
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "INVITE_NOT_FOUND",
 						"Convite não encontrado."));
 		boolean revoked = invite.revokedAt() != null;
+		boolean used = invite.acceptedAt() != null;
 		boolean expired = invite.expiresAt() != null && !clock.instant().isBefore(invite.expiresAt());
-		if (revoked || expired) {
+		// Convite pelo link só vale enquanto o grupo for público.
+		boolean closedForLink = invite.email() == null && !PUBLIC.equals(invite.visibility());
+		if (revoked || used || expired || closedForLink) {
 			throw new ApiException(HttpStatus.GONE, "INVITE_EXPIRED", "Este convite não está mais válido.");
 		}
 		return invite;
 	}
 
-	private JoinRequestRow request(UUID groupId, UUID requestId) {
-		return groups.findRequest(groupId, requestId)
-				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "REQUEST_NOT_FOUND",
-						"Pedido não encontrado."));
+	private String accountEmail(AuthenticatedUser user) {
+		return users.contact(user.id()).map(UserDirectory.Contact::email).orElse("");
 	}
 
 	private Invite inviteView(InviteRow row) {
 		return new Invite(row.id(), row.token(), inviteUrl(row.token()), row.createdAt(), row.expiresAt(),
-				row.createdBy());
+				row.createdBy(), row.email());
 	}
 
 	private String inviteUrl(String token) {
@@ -310,8 +355,10 @@ public class GroupsService {
 	}
 
 	private static Group view(GroupRow row) {
+		String status = row.memberCount() >= MIN_ACTIVE_MEMBERS ? "ACTIVE" : "WAITING_MEMBERS";
 		return new Group(row.id(), row.name(), row.description(), null, row.kind(), row.createdAt(),
-				row.myRole(), false, false, null, row.calendarEnabled(), row.memberCount(), 0, null);
+				row.myRole(), false, false, null, row.calendarEnabled(), row.memberCount(), 0, null,
+				row.visibility(), status, MAX_MEMBERS, row.memberCount() + row.pendingInvites());
 	}
 
 	private static String cursorOf(GroupRow row) {
@@ -322,6 +369,14 @@ public class GroupsService {
 		return value == null || value.isBlank() ? null : value.strip();
 	}
 
+	private static String normalizeEmail(String value) {
+		return value == null ? "" : value.strip().toLowerCase(Locale.ROOT);
+	}
+
+	private static boolean isValidEmail(String email) {
+		return email.length() <= 254 && EMAIL_PATTERN.matcher(email).matches();
+	}
+
 	private static ApiException notAdmin() {
 		return new ApiException(HttpStatus.FORBIDDEN, "NOT_GROUP_ADMIN",
 				"Só administradores podem fazer isso.");
@@ -329,9 +384,5 @@ public class GroupsService {
 
 	private static ApiException memberNotFound() {
 		return new ApiException(HttpStatus.NOT_FOUND, "MEMBER_NOT_FOUND", "Esta pessoa não participa do grupo.");
-	}
-
-	private static ApiException notPending() {
-		return new ApiException(HttpStatus.CONFLICT, "REQUEST_NOT_PENDING", "Este pedido já foi decidido.");
 	}
 }

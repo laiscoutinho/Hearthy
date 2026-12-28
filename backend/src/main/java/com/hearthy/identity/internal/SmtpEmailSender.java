@@ -1,8 +1,12 @@
 package com.hearthy.identity.internal;
 
+import jakarta.mail.MessagingException;
+import jakarta.mail.internet.MimeMessage;
+import java.time.Duration;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.MailPreparationException;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -10,21 +14,40 @@ class SmtpEmailSender implements EmailSender {
 
 	private final JavaMailSender mailSender;
 	private final String from;
+	private final String siteUrl;
 
-	SmtpEmailSender(JavaMailSender mailSender, @Value("${hearthy.mail.from}") String from) {
+	SmtpEmailSender(JavaMailSender mailSender, @Value("${hearthy.mail.from}") String from,
+			@Value("${hearthy.web.frontend-url}") String siteUrl) {
 		this.mailSender = mailSender;
 		this.from = from;
+		this.siteUrl = siteUrl;
 	}
 
 	@Override
-	public void sendEmailVerification(String to, String displayName, String verificationUrl) {
-		SimpleMailMessage message = new SimpleMailMessage();
-		message.setFrom(from);
-		message.setTo(to);
-		message.setSubject("Confirme seu e-mail no Hearthy");
-		message.setText("Oi, " + displayName + ".\n\n"
-				+ "Para ativar sua conta, abra este link:\n" + verificationUrl + "\n\n"
-				+ "O link vale por 24 horas. Se você não criou uma conta, ignore este e-mail.");
+	public void sendEmailVerification(String to, String displayName, String code, Duration validity) {
+		send(to, AccountEmails.VERIFICATION_SUBJECT,
+				AccountEmails.verificationPlainText(displayName, code, validity, siteUrl),
+				AccountEmails.verificationHtml(displayName, code, validity, siteUrl));
+	}
+
+	@Override
+	public void sendPasswordReset(String to, String displayName, String code, Duration validity) {
+		send(to, AccountEmails.PASSWORD_RESET_SUBJECT,
+				AccountEmails.passwordResetPlainText(displayName, code, validity, siteUrl),
+				AccountEmails.passwordResetHtml(displayName, code, validity, siteUrl));
+	}
+
+	private void send(String to, String subject, String plain, String html) {
+		MimeMessage message = mailSender.createMimeMessage();
+		try {
+			MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+			helper.setFrom(from);
+			helper.setTo(to);
+			helper.setSubject(subject);
+			helper.setText(plain, html);
+		} catch (MessagingException error) {
+			throw new MailPreparationException("Não foi possível montar o e-mail: " + subject, error);
+		}
 		mailSender.send(message);
 	}
 }

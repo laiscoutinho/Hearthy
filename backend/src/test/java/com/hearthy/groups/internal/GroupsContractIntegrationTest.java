@@ -62,7 +62,9 @@ class GroupsContractIntegrationTest extends IntegrationTest {
 	@Test
 	void invitesListIsWrappedInData() throws Exception {
 		ApiClient ana = verifiedClient("ana@example.com", "Ana");
-		String id = createGroupWithDescription(ana);
+		MvcResult created = ana.post("/v1/groups",
+				"{\"name\":\"Casa\",\"kind\":\"COUPLE\",\"visibility\":\"PUBLIC\"}");
+		String id = text(created, "$.id");
 		assertThat(status(ana.post("/v1/groups/" + id + "/invites", "{}"))).isEqualTo(201);
 
 		MvcResult result = ana.get("/v1/groups/" + id + "/invites");

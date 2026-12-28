@@ -1,12 +1,12 @@
 package com.hearthy.groups.internal;
 
+import com.hearthy.groups.internal.GroupViews.EmailInviteList;
+import com.hearthy.groups.internal.GroupViews.EmailInvitesInput;
 import com.hearthy.groups.internal.GroupViews.Group;
 import com.hearthy.groups.internal.GroupViews.GroupInput;
 import com.hearthy.groups.internal.GroupViews.GroupPage;
 import com.hearthy.groups.internal.GroupViews.Invite;
 import com.hearthy.groups.internal.GroupViews.InviteList;
-import com.hearthy.groups.internal.GroupViews.JoinRequestPage;
-import com.hearthy.groups.internal.GroupViews.Member;
 import com.hearthy.groups.internal.GroupViews.MemberPage;
 import com.hearthy.groups.internal.GroupViews.Settings;
 import com.hearthy.groups.internal.GroupViews.SettingsInput;
@@ -123,21 +123,11 @@ class GroupsController {
 		groups.revokeInvite(user, groupId, inviteId);
 	}
 
-	@GetMapping("/{groupId}/join-requests")
-	JoinRequestPage joinRequests(@Authenticated AuthenticatedUser user, @PathVariable UUID groupId) {
-		return groups.pendingRequests(user, groupId);
-	}
-
-	@PostMapping("/{groupId}/join-requests/{requestId}/approve")
-	Member approve(@Authenticated AuthenticatedUser user, @PathVariable UUID groupId,
-			@PathVariable UUID requestId) {
-		return groups.approve(user, groupId, requestId);
-	}
-
-	@PostMapping("/{groupId}/join-requests/{requestId}/decline")
-	@ResponseStatus(HttpStatus.NO_CONTENT)
-	void decline(@Authenticated AuthenticatedUser user, @PathVariable UUID groupId,
-			@PathVariable UUID requestId) {
-		groups.decline(user, groupId, requestId);
+	/** Convites por e-mail para grupo fechado (ou público). Cada e-mail válido recebe um convite novo. */
+	@PostMapping("/{groupId}/email-invites")
+	@ResponseStatus(HttpStatus.CREATED)
+	EmailInviteList emailInvites(@Authenticated AuthenticatedUser user, @PathVariable UUID groupId,
+			@Valid @RequestBody EmailInvitesInput input) {
+		return groups.inviteByEmail(user, groupId, input.emails());
 	}
 }

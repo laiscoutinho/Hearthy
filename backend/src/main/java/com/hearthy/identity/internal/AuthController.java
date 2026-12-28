@@ -8,6 +8,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.Duration;
 import java.time.Instant;
@@ -39,10 +40,21 @@ class AuthController {
 			@NotBlank @Size(max = 128) String password) {
 	}
 
-	record VerifyEmailRequest(@NotBlank @Size(max = 200) String token) {
+	record VerifyEmailRequest(
+			@NotBlank @Email @Size(max = 254) String email,
+			@NotBlank @Pattern(regexp = "\\d{6}") String code) {
 	}
 
 	record ResendVerificationRequest(@NotBlank @Email @Size(max = 254) String email) {
+	}
+
+	record ForgotPasswordRequest(@NotBlank @Email @Size(max = 254) String email) {
+	}
+
+	record ResetPasswordRequest(
+			@NotBlank @Email @Size(max = 254) String email,
+			@NotBlank @Pattern(regexp = "\\d{6}") String code,
+			@NotBlank @Size(min = 10, max = 128) String newPassword) {
 	}
 
 	record MeResponse(UUID id, String email, String displayName, boolean emailVerified, Instant createdAt) {
@@ -57,6 +69,15 @@ class AuthController {
 	static final int RESEND_PER_IP = 20;
 	static final int RESEND_PER_EMAIL = 3;
 	static final Duration RESEND_WINDOW = Duration.ofHours(1);
+	static final int VERIFY_PER_IP = 30;
+	static final int VERIFY_PER_EMAIL = 10;
+	static final Duration VERIFY_WINDOW = Duration.ofMinutes(15);
+	static final int FORGOT_PER_IP = 20;
+	static final int FORGOT_PER_EMAIL = 3;
+	static final Duration FORGOT_WINDOW = Duration.ofHours(1);
+	static final int RESET_PER_IP = 30;
+	static final int RESET_PER_EMAIL = 10;
+	static final Duration RESET_WINDOW = Duration.ofMinutes(15);
 
 	private final AuthService authService;
 	private final AuthCookies cookies;
@@ -77,8 +98,10 @@ class AuthController {
 
 	@PostMapping("/auth/verify-email")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
-	void verifyEmail(@Valid @RequestBody VerifyEmailRequest request) {
-		authService.verifyEmail(request.token());
+	void verifyEmail(@Valid @RequestBody VerifyEmailRequest request, HttpServletRequest http) {
+		rateLimiter.check("verify:ip:" + http.getRemoteAddr(), VERIFY_PER_IP, VERIFY_WINDOW);
+		rateLimiter.check("verify:email:" + normalize(request.email()), VERIFY_PER_EMAIL, VERIFY_WINDOW);
+		authService.verifyEmail(request.email(), request.code());
 	}
 
 	@PostMapping("/auth/resend-verification")
@@ -87,6 +110,24 @@ class AuthController {
 		rateLimiter.check("resend:ip:" + http.getRemoteAddr(), RESEND_PER_IP, RESEND_WINDOW);
 		rateLimiter.check("resend:email:" + normalize(request.email()), RESEND_PER_EMAIL, RESEND_WINDOW);
 		authService.resendVerification(request.email());
+	}
+
+	/** Pede o código de troca de senha. Responde 202 com ou sem conta, então não revela quem existe. */
+	@PostMapping("/auth/forgot-password")
+	@ResponseStatus(HttpStatus.ACCEPTED)
+	void forgotPassword(@Valid @RequestBody ForgotPasswordRequest request, HttpServletRequest http) {
+		rateLimiter.check("forgot:ip:" + http.getRemoteAddr(), FORGOT_PER_IP, FORGOT_WINDOW);
+		rateLimiter.check("forgot:email:" + normalize(request.email()), FORGOT_PER_EMAIL, FORGOT_WINDOW);
+		authService.requestPasswordReset(request.email());
+	}
+
+	/** Troca a senha com o código recebido por e-mail. Encerra todas as sessões da conta. */
+	@PostMapping("/auth/reset-password")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void resetPassword(@Valid @RequestBody ResetPasswordRequest request, HttpServletRequest http) {
+		rateLimiter.check("reset:ip:" + http.getRemoteAddr(), RESET_PER_IP, RESET_WINDOW);
+		rateLimiter.check("reset:email:" + normalize(request.email()), RESET_PER_EMAIL, RESET_WINDOW);
+		authService.resetPassword(request.email(), request.code(), request.newPassword());
 	}
 
 	@PostMapping("/auth/login")

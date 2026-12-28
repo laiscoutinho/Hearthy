@@ -66,7 +66,7 @@ class OnboardingService {
 		if (create && row.map(OnboardingRow::purpose).isPresent()) {
 			TemplateView template = templateFor(row.get().purpose());
 			String name = groupName == null || groupName.isBlank() ? template.name() : groupName.strip();
-			group = groups.create(user, new GroupInput(name, null, template.kind()));
+			group = groups.create(user, new GroupInput(name, null, template.kind(), "CLOSED"));
 		}
 		Instant now = clock.instant();
 		onboarding.markCompleted(user.id(), now);

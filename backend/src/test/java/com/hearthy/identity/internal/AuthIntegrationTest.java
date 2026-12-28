@@ -26,12 +26,16 @@ class AuthIntegrationTest extends IntegrationTest {
 
 	private static final String ANY_BODY = "{}";
 
-	/** Cria a conta, confirma o e-mail pelo link recebido e devolve o cliente já autenticado. */
+	private static String verifyBody(String email, String code) {
+		return "{\"email\":\"" + email + "\",\"code\":\"" + code + "\"}";
+	}
+
+	/** Cria a conta, confirma o e-mail com o código recebido e devolve o cliente já autenticado. */
 	private ApiClient verifiedClient(String email) throws Exception {
 		ApiClient client = newClient();
 		client.post("/v1/auth/signup", signup(email, PASSWORD));
-		String token = tokenFrom(lastMail());
-		client.post("/v1/auth/verify-email", "{\"token\":\"" + token + "\"}");
+		String code = codeFrom(lastVerificationMail());
+		client.post("/v1/auth/verify-email", verifyBody(email, code));
 		return client;
 	}
 
@@ -40,8 +44,10 @@ class AuthIntegrationTest extends IntegrationTest {
 		MvcResult result = newClient().post("/v1/auth/signup", signup(EMAIL, PASSWORD));
 
 		assertThat(result.getResponse().getStatus()).isEqualTo(202);
-		assertThat(lastMail().getTo()).containsExactly(EMAIL);
-		assertThat(lastMail().getText()).contains("/verificar-email?token=");
+		assertThat(lastVerificationMail().getAllRecipients()[0].toString()).isEqualTo(EMAIL);
+		assertThat(codeFrom(lastVerificationMail())).matches("\\d{6}");
+		assertThat(lastVerificationMail().getSubject()).isEqualTo("Seu código de confirmação do Hearthy");
+		assertThat(plainTextOf(lastVerificationMail())).contains("http://localhost:8081/verificar-email");
 		assertThat(jdbc.sql("SELECT count(*) FROM users WHERE email = :e AND email_verified_at IS NULL")
 				.param("e", EMAIL).query(Integer.class).single()).isEqualTo(1);
 	}
@@ -55,15 +61,16 @@ class AuthIntegrationTest extends IntegrationTest {
 	}
 
 	@Test
-	void signupResponseDoesNotRevealExistingAccount() throws Exception {
+	void signupWithExistingEmailSaysTheAccountAlreadyExists() throws Exception {
 		ApiClient client = newClient();
 		client.post("/v1/auth/signup", signup(EMAIL, PASSWORD));
 
 		MvcResult repeated = client.post("/v1/auth/signup", signup(EMAIL, "outra-senha-longa-2"));
 
-		assertThat(repeated.getResponse().getStatus()).isEqualTo(202);
-		assertThat(repeated.getResponse().getContentAsString()).isEmpty();
+		assertThat(repeated.getResponse().getStatus()).isEqualTo(409);
+		assertThat(repeated.getResponse().getContentAsString()).contains("EMAIL_TAKEN");
 		assertMailCount(1);
+		assertThat(jdbc.sql("SELECT count(*) FROM users").query(Integer.class).single()).isEqualTo(1);
 	}
 
 	@Test
@@ -95,32 +102,65 @@ class AuthIntegrationTest extends IntegrationTest {
 	}
 
 	@Test
-	void verificationTokenWorksOnce() throws Exception {
+	void correctCodeConfirmsAccountAndWorksOnce() throws Exception {
 		ApiClient client = newClient();
 		client.post("/v1/auth/signup", signup(EMAIL, PASSWORD));
-		String token = tokenFrom(lastMail());
+		String code = codeFrom(lastVerificationMail());
 
-		assertThat(client.post("/v1/auth/verify-email", "{\"token\":\"" + token + "\"}")
+		assertThat(client.post("/v1/auth/verify-email", verifyBody(EMAIL, code))
 				.getResponse().getStatus()).isEqualTo(204);
-		MvcResult reused = client.post("/v1/auth/verify-email", "{\"token\":\"" + token + "\"}");
+		MvcResult reused = client.post("/v1/auth/verify-email", verifyBody(EMAIL, code));
 		assertThat(reused.getResponse().getStatus()).isEqualTo(400);
-		assertThat(reused.getResponse().getContentAsString()).contains("TOKEN_INVALID");
+		assertThat(reused.getResponse().getContentAsString()).contains("CODE_INVALID");
 	}
 
 	@Test
-	void resendInvalidatesThePreviousTokenAndSendsANewOne() throws Exception {
+	void wrongCodeIsRejectedAndFifthMissUsesUpTheCode() throws Exception {
 		ApiClient client = newClient();
 		client.post("/v1/auth/signup", signup(EMAIL, PASSWORD));
-		String first = tokenFrom(lastMail());
+		String code = codeFrom(lastVerificationMail());
+		String wrong = code.equals("000000") ? "111111" : "000000";
+
+		for (int i = 0; i < 5; i++) {
+			MvcResult miss = client.post("/v1/auth/verify-email", verifyBody(EMAIL, wrong));
+			assertThat(miss.getResponse().getContentAsString()).contains("CODE_INVALID");
+		}
+		MvcResult afterLimit = client.post("/v1/auth/verify-email", verifyBody(EMAIL, code));
+
+		assertThat(afterLimit.getResponse().getStatus()).isEqualTo(400);
+		assertThat(jdbc.sql("SELECT email_verified_at IS NULL FROM users").query(Boolean.class).single()).isTrue();
+	}
+
+	@Test
+	void codeOfAnotherAccountDoesNotVerifyThisOne() throws Exception {
+		ApiClient client = newClient();
+		client.post("/v1/auth/signup", signup(EMAIL, PASSWORD));
+		String code = codeFrom(lastVerificationMail());
+		client.post("/v1/auth/signup", signup("bia@example.com", PASSWORD));
+
+		MvcResult result = client.post("/v1/auth/verify-email", verifyBody("bia@example.com", code));
+
+		assertThat(result.getResponse().getStatus()).isEqualTo(400);
+		assertThat(jdbc.sql("SELECT count(*) FROM users WHERE email_verified_at IS NULL").query(Integer.class).single())
+				.isEqualTo(2);
+	}
+
+	@Test
+	void resendInvalidatesThePreviousCodeAndSendsANewOne() throws Exception {
+		ApiClient client = newClient();
+		client.post("/v1/auth/signup", signup(EMAIL, PASSWORD));
+		String first = codeFrom(lastVerificationMail());
 
 		MvcResult resent = client.post("/v1/auth/resend-verification", "{\"email\":\"" + EMAIL + "\"}");
-		String second = tokenFrom(lastMail());
+		String second = codeFrom(lastVerificationMail());
 
 		assertThat(resent.getResponse().getStatus()).isEqualTo(202);
 		assertMailCount(2);
-		assertThat(client.post("/v1/auth/verify-email", "{\"token\":\"" + first + "\"}")
-				.getResponse().getStatus()).isEqualTo(400);
-		assertThat(client.post("/v1/auth/verify-email", "{\"token\":\"" + second + "\"}")
+		if (!first.equals(second)) {
+			assertThat(client.post("/v1/auth/verify-email", verifyBody(EMAIL, first))
+					.getResponse().getStatus()).isEqualTo(400);
+		}
+		assertThat(client.post("/v1/auth/verify-email", verifyBody(EMAIL, second))
 				.getResponse().getStatus()).isEqualTo(204);
 	}
 
@@ -140,10 +180,10 @@ class AuthIntegrationTest extends IntegrationTest {
 	void expiredVerificationTokenIsRejected() throws Exception {
 		ApiClient client = newClient();
 		client.post("/v1/auth/signup", signup(EMAIL, PASSWORD));
-		String token = tokenFrom(lastMail());
+		String code = codeFrom(lastVerificationMail());
 		jdbc.sql("UPDATE email_tokens SET expires_at = now() - interval '1 minute'").update();
 
-		MvcResult result = client.post("/v1/auth/verify-email", "{\"token\":\"" + token + "\"}");
+		MvcResult result = client.post("/v1/auth/verify-email", verifyBody(EMAIL, code));
 
 		assertThat(result.getResponse().getStatus()).isEqualTo(400);
 	}
@@ -175,16 +215,21 @@ class AuthIntegrationTest extends IntegrationTest {
 	}
 
 	@Test
-	void wrongPasswordAndUnknownEmailLookTheSame() throws Exception {
+	void wrongPasswordSaysCredentialsDoNotMatch() throws Exception {
 		ApiClient client = verifiedClient(EMAIL);
 
 		MvcResult wrongPassword = client.post("/v1/auth/login", login(EMAIL, "senha-errada-123"));
-		MvcResult unknown = client.post("/v1/auth/login", login("ninguem@example.com", PASSWORD));
 
 		assertThat(wrongPassword.getResponse().getStatus()).isEqualTo(401);
-		assertThat(unknown.getResponse().getStatus()).isEqualTo(401);
 		assertThat(wrongPassword.getResponse().getContentAsString()).contains("INVALID_CREDENTIALS");
-		assertThat(unknown.getResponse().getContentAsString()).contains("INVALID_CREDENTIALS");
+	}
+
+	@Test
+	void unknownEmailSaysTheAccountWasNotFound() throws Exception {
+		MvcResult unknown = newClient().post("/v1/auth/login", login("ninguem@example.com", PASSWORD));
+
+		assertThat(unknown.getResponse().getStatus()).isEqualTo(404);
+		assertThat(unknown.getResponse().getContentAsString()).contains("ACCOUNT_NOT_FOUND");
 	}
 
 	@Test
@@ -280,6 +325,107 @@ class AuthIntegrationTest extends IntegrationTest {
 		ApiClient evicted = newClient();
 		evicted.setCookie(Cookies.SESSION, oldestAccess);
 		assertThat(evicted.get("/v1/me").getResponse().getStatus()).isEqualTo(401);
+	}
+
+	private static String forgotBody(String email) {
+		return "{\"email\":\"" + email + "\"}";
+	}
+
+	private static String resetBody(String email, String code, String newPassword) {
+		return "{\"email\":\"" + email + "\",\"code\":\"" + code + "\",\"newPassword\":\"" + newPassword + "\"}";
+	}
+
+	@Test
+	void forgotPasswordSendsCodeAndResetChangesThePassword() throws Exception {
+		verifiedClient(EMAIL);
+
+		MvcResult forgot = newClient().post("/v1/auth/forgot-password", forgotBody(EMAIL));
+		String code = codeFrom(lastVerificationMail());
+		MvcResult reset = newClient().post("/v1/auth/reset-password", resetBody(EMAIL, code, "nova-senha-longa-3"));
+
+		assertThat(forgot.getResponse().getStatus()).isEqualTo(202);
+		assertThat(lastVerificationMail().getSubject()).isEqualTo("Seu código para redefinir a senha do Hearthy");
+		assertThat(plainTextOf(lastVerificationMail())).contains("http://localhost:8081/recuperar-senha");
+		assertThat(reset.getResponse().getStatus()).isEqualTo(204);
+		assertThat(newClient().post("/v1/auth/login", login(EMAIL, PASSWORD)).getResponse().getStatus()).isEqualTo(401);
+		assertThat(newClient().post("/v1/auth/login", login(EMAIL, "nova-senha-longa-3")).getResponse().getStatus())
+				.isEqualTo(204);
+	}
+
+	@Test
+	void forgotPasswordForUnknownEmailSendsNothingAndSaysAccepted() throws Exception {
+		MvcResult forgot = newClient().post("/v1/auth/forgot-password", forgotBody("ninguem@example.com"));
+
+		assertThat(forgot.getResponse().getStatus()).isEqualTo(202);
+		assertMailCount(0);
+	}
+
+	@Test
+	void resetWithWrongCodeKeepsThePassword() throws Exception {
+		verifiedClient(EMAIL);
+		newClient().post("/v1/auth/forgot-password", forgotBody(EMAIL));
+		String code = codeFrom(lastVerificationMail());
+		String wrong = code.equals("000000") ? "111111" : "000000";
+
+		MvcResult miss = newClient().post("/v1/auth/reset-password", resetBody(EMAIL, wrong, "nova-senha-longa-3"));
+
+		assertThat(miss.getResponse().getStatus()).isEqualTo(400);
+		assertThat(miss.getResponse().getContentAsString()).contains("CODE_INVALID");
+		assertThat(newClient().post("/v1/auth/login", login(EMAIL, PASSWORD)).getResponse().getStatus()).isEqualTo(204);
+	}
+
+	@Test
+	void resetCodeWorksOnlyOnce() throws Exception {
+		verifiedClient(EMAIL);
+		newClient().post("/v1/auth/forgot-password", forgotBody(EMAIL));
+		String code = codeFrom(lastVerificationMail());
+		newClient().post("/v1/auth/reset-password", resetBody(EMAIL, code, "nova-senha-longa-3"));
+
+		MvcResult reused = newClient().post("/v1/auth/reset-password", resetBody(EMAIL, code, "outra-senha-longa-4"));
+
+		assertThat(reused.getResponse().getStatus()).isEqualTo(400);
+		assertThat(newClient().post("/v1/auth/login", login(EMAIL, "outra-senha-longa-4")).getResponse().getStatus())
+				.isEqualTo(401);
+	}
+
+	@Test
+	void resetEndsEverySessionOfTheAccount() throws Exception {
+		ApiClient other = verifiedClient(EMAIL);
+		other.post("/v1/auth/login", login(EMAIL, PASSWORD));
+		String otherAccess = other.cookie(Cookies.SESSION);
+		newClient().post("/v1/auth/forgot-password", forgotBody(EMAIL));
+		String code = codeFrom(lastVerificationMail());
+
+		newClient().post("/v1/auth/reset-password", resetBody(EMAIL, code, "nova-senha-longa-3"));
+
+		assertThat(activeSessions()).isZero();
+		ApiClient stale = newClient();
+		stale.setCookie(Cookies.SESSION, otherAccess);
+		assertThat(stale.get("/v1/me").getResponse().getStatus()).isEqualTo(401);
+	}
+
+	@Test
+	void resetAlsoConfirmsTheEmail() throws Exception {
+		ApiClient client = newClient();
+		client.post("/v1/auth/signup", signup(EMAIL, PASSWORD));
+		newClient().post("/v1/auth/forgot-password", forgotBody(EMAIL));
+		String code = codeFrom(lastVerificationMail());
+
+		newClient().post("/v1/auth/reset-password", resetBody(EMAIL, code, "nova-senha-longa-3"));
+
+		assertThat(jdbc.sql("SELECT email_verified_at IS NOT NULL FROM users").query(Boolean.class).single()).isTrue();
+	}
+
+	@Test
+	void resetRejectsShortNewPassword() throws Exception {
+		verifiedClient(EMAIL);
+		newClient().post("/v1/auth/forgot-password", forgotBody(EMAIL));
+		String code = codeFrom(lastVerificationMail());
+
+		MvcResult result = newClient().post("/v1/auth/reset-password", resetBody(EMAIL, code, "curta"));
+
+		assertThat(result.getResponse().getStatus()).isEqualTo(400);
+		assertThat(result.getResponse().getContentAsString()).contains("VALIDATION_FAILED");
 	}
 
 	private int activeSessions() {

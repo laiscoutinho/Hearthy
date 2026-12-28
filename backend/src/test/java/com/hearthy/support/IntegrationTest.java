@@ -2,8 +2,14 @@ package com.hearthy.support;
 
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.times;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
+import jakarta.mail.Multipart;
+import jakarta.mail.Session;
+import jakarta.mail.internet.MimeMessage;
+import java.util.Properties;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,7 +34,7 @@ import org.springframework.test.web.servlet.MockMvc;
 @Import(PostgresContainerConfig.class)
 public abstract class IntegrationTest {
 
-	private static final Pattern TOKEN = Pattern.compile("token=([A-Za-z0-9_-]+)");
+	private static final Pattern CODE = Pattern.compile("(?m)^    (\\d{6})$");
 
 	@Autowired
 	protected MockMvc mvc;
@@ -47,9 +53,10 @@ public abstract class IntegrationTest {
 
 	@BeforeEach
 	void cleanDatabase() {
+		when(mailSender.createMimeMessage()).thenAnswer(call -> new MimeMessage(Session.getInstance(new Properties())));
 		jdbc.sql("""
 				TRUNCATE users, sessions, email_tokens, groups, group_memberships, group_invites,
-				         group_join_requests, notifications, notification_preferences CASCADE
+				         notifications, notification_preferences, analytics_events CASCADE
 				""").update();
 		rateLimiter.clear();
 	}
@@ -59,8 +66,8 @@ public abstract class IntegrationTest {
 		ApiClient client = newClient();
 		client.post("/v1/auth/signup", "{\"email\":\"" + email + "\",\"password\":\"" + PASSWORD
 				+ "\",\"displayName\":\"" + displayName + "\"}");
-		String token = tokenFrom(lastMail());
-		client.post("/v1/auth/verify-email", "{\"token\":\"" + token + "\"}");
+		String code = codeFrom(lastVerificationMail());
+		client.post("/v1/auth/verify-email", "{\"email\":\"" + email + "\",\"code\":\"" + code + "\"}");
 		client.post("/v1/auth/login", "{\"email\":\"" + email + "\",\"password\":\"" + PASSWORD + "\"}");
 		return client;
 	}
@@ -77,14 +84,44 @@ public abstract class IntegrationTest {
 		return captor.getValue();
 	}
 
-	protected void assertMailCount(int expected) {
-		verify(mailSender, times(expected)).send(org.mockito.ArgumentMatchers.<SimpleMailMessage>any());
+	/** Último e-mail de confirmação (HTML + texto). */
+	protected MimeMessage lastVerificationMail() {
+		ArgumentCaptor<MimeMessage> captor = ArgumentCaptor.forClass(MimeMessage.class);
+		verify(mailSender, atLeastOnce()).send(captor.capture());
+		return captor.getValue();
 	}
 
-	protected static String tokenFrom(SimpleMailMessage mail) {
-		Matcher matcher = TOKEN.matcher(mail.getText());
+	/** Conta os e-mails de confirmação enviados (MimeMessage). */
+	protected void assertMailCount(int expected) {
+		verify(mailSender, times(expected)).send(org.mockito.ArgumentMatchers.<MimeMessage>any());
+	}
+
+	/** Texto puro do e-mail de confirmação. O helper envolve o alternative em um mixed, então desce até o text/plain. */
+	protected static String plainTextOf(MimeMessage mail) throws Exception {
+		return firstTextPlain(mail.getContent());
+	}
+
+	private static String firstTextPlain(Object content) throws Exception {
+		if (content instanceof Multipart multipart) {
+			for (int i = 0; i < multipart.getCount(); i++) {
+				String found = firstTextPlain(multipart.getBodyPart(i).getContent());
+				if (found != null) {
+					return found;
+				}
+			}
+			return null;
+		}
+		if (content instanceof String text) {
+			return text;
+		}
+		return null;
+	}
+
+	/** Código de 6 dígitos do e-mail de confirmação. */
+	protected static String codeFrom(MimeMessage mail) throws Exception {
+		Matcher matcher = CODE.matcher(plainTextOf(mail));
 		if (!matcher.find()) {
-			throw new AssertionError("E-mail sem token: " + mail.getText());
+			throw new AssertionError("E-mail sem código: " + plainTextOf(mail));
 		}
 		return matcher.group(1);
 	}

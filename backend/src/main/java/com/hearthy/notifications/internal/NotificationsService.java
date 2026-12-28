@@ -47,16 +47,15 @@ public class NotificationsService {
 
 	// ----- entrega -----
 
+	/**
+	 * Convite por e-mail: vai só por e-mail, porque a pessoa pode ainda não ter conta.
+	 * Não passa pelas preferências, por ser o único caminho de entrada em grupo fechado.
+	 */
 	@EventListener
-	public void onJoinRequested(GroupEvents.JoinRequested event) {
-		notify(NotificationType.JOIN_REQUEST, event.adminIds(), "Novo pedido para entrar",
-				event.requesterName() + " quer entrar em " + event.groupName() + ".", event.groupId());
-	}
-
-	@EventListener
-	public void onJoinApproved(GroupEvents.JoinApproved event) {
-		notify(NotificationType.JOIN_APPROVED, List.of(event.userId()), "Pedido aprovado",
-				"Você agora participa de " + event.groupName() + ".", event.groupId());
+	public void onEmailInvited(GroupEvents.EmailInvited event) {
+		mailer.sendInvite(event.email(), "Convite para o grupo " + event.groupName(),
+				event.inviterName() + " convidou você para o grupo " + event.groupName()
+						+ " no Hearthy.\n\nPara entrar, abra o link com o e-mail desta conta: " + event.url());
 	}
 
 	/** Entrega a cada destinatário conforme as preferências dele. */

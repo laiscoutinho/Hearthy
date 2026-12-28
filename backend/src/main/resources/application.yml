@@ -8,7 +8,7 @@ spring:
 hearthy:
   web:
     frontend-url: ${FRONTEND_URL:http://localhost:8081}
-    allowed-origins: ${ALLOWED_ORIGINS:http://localhost:8081,http://localhost:4200}
+    allowed-origins: ${ALLOWED_ORIGINS:http://localhost:8081,http://127.0.0.1:8081,http://localhost:4200}
     cookie-secure: ${COOKIE_SECURE:true}
   mail:
     from: ${MAIL_FROM:Hearthy <nao-responder@hearthy.local>}
@@ -18,4 +18,4 @@ hearthy:
     max-sessions: 5
     max-failed-logins: 5
     lock-duration: 15m
-    verification-ttl: 24h
+    verification-ttl: 30m

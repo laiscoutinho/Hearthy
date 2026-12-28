@@ -21,6 +21,11 @@ final class Tokens {
 		return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
 	}
 
+	/** Código de 6 dígitos para confirmar o e-mail. Sai do mesmo RNG dos tokens. */
+	static String verificationCode() {
+		return String.format("%06d", RANDOM.nextInt(1_000_000));
+	}
+
 	static String hash(String token) {
 		try {
 			byte[] digest = MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8));

@@ -113,19 +113,44 @@ class IdentityRepository {
 				.update();
 	}
 
-	/** Marca o token como usado se ele ainda vale. Devolve o dono, ou vazio se não serve. */
-	Optional<UUID> consumeEmailToken(String tokenHash, String purpose, Instant now) {
+	/** Código ativo do usuário: não usado, ainda no prazo. Só existe um por vez, pois reenviar inutiliza os anteriores. */
+	Optional<EmailCodeRow> findActiveEmailCode(UUID userId, String purpose, Instant now) {
 		return jdbc.sql("""
-				UPDATE email_tokens SET used_at = :now
-				WHERE token_hash = :tokenHash AND purpose = :purpose
-				  AND used_at IS NULL AND expires_at > :now
-				RETURNING user_id
+				SELECT id, token_hash, attempts FROM email_tokens
+				WHERE user_id = :userId AND purpose = :purpose AND used_at IS NULL AND expires_at > :now
+				ORDER BY created_at DESC
+				LIMIT 1
 				""")
-				.param("now", ts(now))
-				.param("tokenHash", tokenHash)
+				.param("userId", userId)
 				.param("purpose", purpose)
-				.query((rs, n) -> rs.getObject("user_id", UUID.class))
+				.param("now", ts(now))
+				.query((rs, n) -> new EmailCodeRow(rs.getObject("id", UUID.class),
+						rs.getString("token_hash"), rs.getInt("attempts")))
 				.optional();
+	}
+
+	/** Conta um código errado. Ao chegar ao limite, o código é inutilizado. */
+	void registerFailedEmailCode(UUID id, int maxAttempts, Instant now) {
+		jdbc.sql("""
+				UPDATE email_tokens
+				SET attempts = attempts + 1,
+				    used_at = CASE WHEN attempts + 1 >= :maxAttempts THEN :now ELSE used_at END
+				WHERE id = :id
+				""")
+				.param("id", id)
+				.param("maxAttempts", maxAttempts)
+				.param("now", ts(now))
+				.update();
+	}
+
+	void markEmailCodeUsed(UUID id, Instant now) {
+		jdbc.sql("UPDATE email_tokens SET used_at = :now WHERE id = :id")
+				.param("id", id)
+				.param("now", ts(now))
+				.update();
+	}
+
+	record EmailCodeRow(UUID id, String tokenHash, int attempts) {
 	}
 
 	void markEmailVerified(UUID userId, Instant now) {
@@ -232,6 +257,23 @@ class IdentityRepository {
 				.param("expected", expectedRefreshHash)
 				.update();
 		return rows == 1;
+	}
+
+	/** Troca o hash da senha. Quem chama é responsável por encerrar as sessões existentes. */
+	void updatePasswordHash(UUID userId, String passwordHash, Instant now) {
+		jdbc.sql("UPDATE users SET password_hash = :hash, updated_at = :now WHERE id = :id")
+				.param("hash", passwordHash)
+				.param("now", ts(now))
+				.param("id", userId)
+				.update();
+	}
+
+	/** Encerra todas as sessões ativas da conta, usado ao trocar a senha. */
+	void revokeAllSessions(UUID userId, Instant now) {
+		jdbc.sql("UPDATE sessions SET revoked_at = :now WHERE user_id = :userId AND revoked_at IS NULL")
+				.param("now", ts(now))
+				.param("userId", userId)
+				.update();
 	}
 
 	void revokeSession(UUID sessionId, Instant now) {

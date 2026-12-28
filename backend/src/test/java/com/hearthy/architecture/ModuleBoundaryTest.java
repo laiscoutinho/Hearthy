@@ -16,7 +16,8 @@ import org.junit.jupiter.params.provider.FieldSource;
 class ModuleBoundaryTest {
 
 	static final List<String> MODULES = List.of("identity", "profile", "groups", "membership", "chat", "polls",
-			"calendar", "letters", "wallet", "store", "gifts", "marketplace", "notifications", "moderation", "files");
+			"calendar", "letters", "wallet", "store", "gifts", "marketplace", "notifications", "moderation", "files",
+			"analytics");
 
 	private static final JavaClasses APPLICATION = new ClassFileImporter()
 			.withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)

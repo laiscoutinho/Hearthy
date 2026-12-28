@@ -7,6 +7,8 @@ import static org.mockito.Mockito.doThrow;
 import com.hearthy.support.ApiClient;
 import com.hearthy.support.IntegrationTest;
 import com.jayway.jsonpath.JsonPath;
+import java.time.Instant;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.test.web.servlet.MvcResult;
@@ -30,18 +32,25 @@ class NotificationsIntegrationTest extends IntegrationTest {
 		return text(result, "$.id");
 	}
 
-	private static String inviteToken(ApiClient admin, String groupId) throws Exception {
-		return text(admin.post("/v1/groups/" + groupId + "/invites", "{}"), "$.token");
+	/** Convida por e-mail e devolve o token do convite enviado a esse endereço. */
+	private static String emailInviteToken(ApiClient admin, String groupId, String email) throws Exception {
+		MvcResult result = admin.post("/v1/groups/" + groupId + "/email-invites",
+				"{\"emails\":[\"" + email + "\"]}");
+		return text(result, "$.data[0].invite.token");
 	}
 
-	private static String pendingRequestId(ApiClient admin, String groupId) throws Exception {
-		return text(admin.get("/v1/groups/" + groupId + "/join-requests"), "$.data[0].id");
-	}
-
-	/** Pedido de entrada: o newcomer pede pelo convite e o admin aprova. */
-	private static void join(ApiClient admin, String groupId, ApiClient newcomer) throws Exception {
-		newcomer.post("/v1/invites/" + inviteToken(admin, groupId) + "/requests", "{}");
-		admin.post("/v1/groups/" + groupId + "/join-requests/" + pendingRequestId(admin, groupId) + "/approve", "{}");
+	/** Grava uma notificação na caixa de entrada, como os fluxos de domínio farão. */
+	private void givenNotification(String email, String type, String title) {
+		jdbc.sql("""
+				INSERT INTO notifications (id, user_id, type, title, body, created_at)
+				VALUES (:id, :userId, :type, :title, 'Corpo da notificação', :now)
+				""")
+				.param("id", UUID.randomUUID())
+				.param("userId", UUID.fromString(userId(email)))
+				.param("type", type)
+				.param("title", title)
+				.param("now", java.sql.Timestamp.from(Instant.now()))
+				.update();
 	}
 
 	private static String firstNotificationId(ApiClient client) throws Exception {
@@ -49,46 +58,38 @@ class NotificationsIntegrationTest extends IntegrationTest {
 	}
 
 	@Test
-	void adminGetsJoinRequestButMembersDoNot() throws Exception {
+	void emailInviteDoesNotCreateInboxEntryAndSendsMail() throws Exception {
 		ApiClient ana = verifiedClient("ana@example.com", "Ana");
 		ApiClient bruno = verifiedClient("bruno@example.com", "Bruno");
-		ApiClient carla = verifiedClient("carla@example.com", "Carla");
 		String id = createGroup(ana, "Turma");
-		join(ana, id, bruno);
-		bruno.post("/v1/invites/" + inviteToken(ana, id) + "/requests", "{}");
 
-		MvcResult adminInbox = ana.get("/v1/notifications");
-		MvcResult memberInbox = bruno.get("/v1/notifications");
+		String token = emailInviteToken(ana, id, "bruno@example.com");
 
-		assertThat(field(adminInbox, "$.data[0].type")).isEqualTo("JOIN_REQUEST");
-		assertThat(field(adminInbox, "$.data[0].groupId")).isEqualTo(id);
-		assertThat(field(adminInbox, "$.data[0].read")).isEqualTo(false);
-		assertThat(field(memberInbox, "$.data.length()")).isEqualTo(1);
-		assertThat(field(memberInbox, "$.data[0].type")).isEqualTo("JOIN_APPROVED");
-		assertThat(carla.get("/v1/notifications").getResponse().getContentAsString()).contains("\"data\":[]");
+		assertThat(token).isNotBlank();
+		assertThat(field(bruno.get("/v1/notifications"), "$.data.length()")).isEqualTo(0);
+		SimpleMailMessage mail = lastMail();
+		assertThat(mail.getSubject()).isEqualTo("Hearthy: Convite para o grupo Turma");
+		assertThat(mail.getTo()).containsExactly("bruno@example.com");
 	}
 
 	@Test
-	void requesterIsNotifiedWhenApproved() throws Exception {
+	void mailFailureDoesNotBreakEmailInvite() throws Exception {
 		ApiClient ana = verifiedClient("ana@example.com", "Ana");
-		ApiClient bruno = verifiedClient("bruno@example.com", "Bruno");
+		doThrow(new RuntimeException("smtp fora")).when(mailSender).send(any(SimpleMailMessage.class));
 		String id = createGroup(ana, "Turma");
 
-		join(ana, id, bruno);
+		MvcResult result = ana.post("/v1/groups/" + id + "/email-invites",
+				"{\"emails\":[\"bruno@example.com\"]}");
 
-		MvcResult inbox = bruno.get("/v1/notifications");
-		assertThat(field(inbox, "$.data[0].type")).isEqualTo("JOIN_APPROVED");
-		assertThat(field(inbox, "$.data[0].title")).isEqualTo("Pedido aprovado");
-		assertThat(field(inbox, "$.data[0].body")).isEqualTo("Você agora participa de Turma.");
+		assertThat(status(result)).isEqualTo(201);
+		assertThat(field(result, "$.data[0].status")).isEqualTo("INVITED");
 	}
 
 	@Test
 	void markReadAndReadAll() throws Exception {
 		ApiClient ana = verifiedClient("ana@example.com", "Ana");
-		ApiClient bruno = verifiedClient("bruno@example.com", "Bruno");
-		String id = createGroup(ana, "Turma");
-		join(ana, id, bruno);
-		join(ana, createGroup(ana, "Outra"), verifiedClient("carla@example.com", "Carla"));
+		givenNotification("ana@example.com", "GROUP_INVITE", "Primeira");
+		givenNotification("ana@example.com", "GROUP_INVITE", "Segunda");
 
 		assertThat(status(ana.post("/v1/notifications/" + firstNotificationId(ana) + "/read", "{}")))
 				.isEqualTo(204);
@@ -102,8 +103,7 @@ class NotificationsIntegrationTest extends IntegrationTest {
 	void anotherUsersNotificationIsNotFound() throws Exception {
 		ApiClient ana = verifiedClient("ana@example.com", "Ana");
 		ApiClient bruno = verifiedClient("bruno@example.com", "Bruno");
-		String id = createGroup(ana, "Turma");
-		join(ana, id, bruno);
+		givenNotification("bruno@example.com", "GROUP_INVITE", "Só do Bruno");
 		String brunoNotification = firstNotificationId(bruno);
 
 		MvcResult result = ana.post("/v1/notifications/" + brunoNotification + "/read", "{}");
@@ -125,45 +125,15 @@ class NotificationsIntegrationTest extends IntegrationTest {
 	}
 
 	@Test
-	void disablingInAppStopsTheInboxEntryAcrossGroups() throws Exception {
+	void disabledInAppChannelIsStoredAndReturned() throws Exception {
 		ApiClient ana = verifiedClient("ana@example.com", "Ana");
-		ApiClient bruno = verifiedClient("bruno@example.com", "Bruno");
-		ApiClient carla = verifiedClient("carla@example.com", "Carla");
-		assertThat(status(ana.put("/v1/me/notification-preferences",
-				"{\"JOIN_REQUEST\":{\"IN_APP\":false,\"EMAIL\":false}}"))).isEqualTo(200);
 
-		join(ana, createGroup(ana, "Um"), bruno);
-		join(ana, createGroup(ana, "Dois"), carla);
+		MvcResult result = ana.put("/v1/me/notification-preferences",
+				"{\"GROUP_INVITE\":{\"IN_APP\":false,\"EMAIL\":true}}");
 
-		assertThat(field(ana.get("/v1/notifications"), "$.data.length()")).isEqualTo(0);
-	}
-
-	@Test
-	void enablingEmailSendsMailToRequester() throws Exception {
-		ApiClient ana = verifiedClient("ana@example.com", "Ana");
-		ApiClient bruno = verifiedClient("bruno@example.com", "Bruno");
-		assertThat(status(bruno.put("/v1/me/notification-preferences",
-				"{\"JOIN_APPROVED\":{\"IN_APP\":true,\"EMAIL\":true}}"))).isEqualTo(200);
-
-		join(ana, createGroup(ana, "Turma"), bruno);
-
-		SimpleMailMessage mail = lastMail();
-		assertThat(mail.getSubject()).isEqualTo("Hearthy: Pedido aprovado");
-		assertThat(mail.getTo()).containsExactly("bruno@example.com");
-	}
-
-	@Test
-	void mailFailureDoesNotBreakApproval() throws Exception {
-		ApiClient ana = verifiedClient("ana@example.com", "Ana");
-		ApiClient bruno = verifiedClient("bruno@example.com", "Bruno");
-		bruno.put("/v1/me/notification-preferences", "{\"JOIN_APPROVED\":{\"IN_APP\":true,\"EMAIL\":true}}");
-		doThrow(new RuntimeException("smtp fora")).when(mailSender).send(any(SimpleMailMessage.class));
-		String id = createGroup(ana, "Turma");
-
-		join(ana, id, bruno);
-
-		assertThat(field(bruno.get("/v1/groups/" + id), "$.myRole")).isEqualTo("MEMBER");
-		assertThat(field(bruno.get("/v1/notifications"), "$.data[0].type")).isEqualTo("JOIN_APPROVED");
+		assertThat(status(result)).isEqualTo(200);
+		assertThat(field(result, "$.GROUP_INVITE.IN_APP")).isEqualTo(false);
+		assertThat(field(result, "$.GROUP_INVITE.EMAIL")).isEqualTo(true);
 	}
 
 	@Test

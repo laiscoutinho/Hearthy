@@ -2,6 +2,7 @@ package com.hearthy.identity.internal;
 
 import com.hearthy.platform.ApiException;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
@@ -9,7 +10,6 @@ import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.mail.MailException;
 import org.springframework.stereotype.Service;
@@ -19,6 +19,8 @@ import org.springframework.transaction.annotation.Transactional;
 class AuthService {
 
 	static final String PURPOSE_VERIFY_EMAIL = "VERIFY_EMAIL";
+	static final String PURPOSE_PASSWORD_RESET = "PASSWORD_RESET";
+	static final int MAX_CODE_ATTEMPTS = 5;
 
 	private static final Logger log = LoggerFactory.getLogger(AuthService.class);
 
@@ -29,22 +31,19 @@ class AuthService {
 	private final EmailSender emailSender;
 	private final IdentityProperties properties;
 	private final Clock clock;
-	private final String frontendUrl;
 
 	AuthService(IdentityRepository repository, PasswordHasher hasher, EmailSender emailSender,
-			IdentityProperties properties, Clock clock,
-			@Value("${hearthy.web.frontend-url}") String frontendUrl) {
+			IdentityProperties properties, Clock clock) {
 		this.repository = repository;
 		this.hasher = hasher;
 		this.emailSender = emailSender;
 		this.properties = properties;
 		this.clock = clock;
-		this.frontendUrl = frontendUrl;
 		this.dummyPasswordHash = hasher.hash(Tokens.generate());
 	}
 
 	/**
-	 * Cadastro. A resposta é a mesma existindo ou não o e-mail, então o chamador não sabe se a conta já existia.
+	 * Cadastro. Com e-mail já cadastrado responde 409 EMAIL_TAKEN, para a tela avisar que a conta já existe.
 	 * Se o envio do e-mail falhar, a conta fica criada; o usuário pede reenvio.
 	 */
 	void signup(String rawEmail, String password, String displayName) {
@@ -52,9 +51,11 @@ class AuthService {
 		Instant now = clock.instant();
 		UUID userId = UUID.randomUUID();
 		boolean created = repository.insertUser(userId, email, hasher.hash(password), displayName.trim(), now);
-		if (created) {
-			sendVerification(userId, email, displayName.trim(), now);
+		if (!created) {
+			throw new ApiException(HttpStatus.CONFLICT, "EMAIL_TAKEN",
+					"Este e-mail já tem uma conta. Entre ou recupere sua senha.");
 		}
+		sendVerification(userId, email, displayName.trim(), now);
 	}
 
 	/** Reenvio. Igual ao cadastro: sem revelar a conta, e só manda e-mail se ainda falta confirmar. */
@@ -65,35 +66,110 @@ class AuthService {
 				.ifPresent(user -> sendVerification(user.id(), user.email(), user.displayName(), now));
 	}
 
-	/** Inutiliza tokens anteriores, gera um novo e envia. Falha de SMTP vai para o log, não para o cliente. */
+	/**
+	 * Pedido de troca de senha. Sem revelar a conta: a resposta é a mesma existindo ou não o e-mail,
+	 * e o código só é gerado para conta existente.
+	 */
+	void requestPasswordReset(String rawEmail) {
+		Instant now = clock.instant();
+		repository.findUserByEmail(normalizeEmail(rawEmail))
+				.ifPresent(user -> sendPasswordReset(user, now));
+	}
+
+	/**
+	 * Troca a senha com o código recebido por e-mail. Errado, vencido ou de conta inexistente: CODE_INVALID.
+	 * Ao trocar, encerra todas as sessões da conta. Provar o código prova o e-mail, então a conta fica confirmada.
+	 * noRollbackFor: a contagem de tentativas precisa ser gravada mesmo quando a exceção é lançada.
+	 */
+	@Transactional(noRollbackFor = ApiException.class)
+	void resetPassword(String rawEmail, String code, String newPassword) {
+		Instant now = clock.instant();
+		IdentityRepository.UserRow user = repository.findUserByEmail(normalizeEmail(rawEmail))
+				.orElseThrow(AuthService::codeInvalid);
+		checkCode(user.id(), PURPOSE_PASSWORD_RESET, code, now);
+		repository.updatePasswordHash(user.id(), hasher.hash(newPassword), now);
+		repository.updateFailedLogins(user.id(), 0, null, now);
+		repository.revokeAllSessions(user.id(), now);
+		repository.markEmailVerified(user.id(), now);
+	}
+
+	/** Inutiliza códigos anteriores, gera um novo e envia. Falha de SMTP vai para o log, não para o cliente. */
 	private void sendVerification(UUID userId, String email, String displayName, Instant now) {
-		repository.invalidateEmailTokens(userId, PURPOSE_VERIFY_EMAIL, now);
-		String token = Tokens.generate();
-		repository.insertEmailToken(UUID.randomUUID(), userId, PURPOSE_VERIFY_EMAIL, Tokens.hash(token),
-				now.plus(properties.verificationTtl()), now);
+		String code = issueCode(userId, PURPOSE_VERIFY_EMAIL, now);
 		try {
-			emailSender.sendEmailVerification(email, displayName, frontendUrl + "/verificar-email?token=" + token);
+			emailSender.sendEmailVerification(email, displayName, code, properties.verificationTtl());
 		} catch (MailException error) {
 			log.warn("Falha ao enviar e-mail de verificação para a conta {}", userId, error);
 		}
 	}
 
-	@Transactional
-	void verifyEmail(String token) {
-		Instant now = clock.instant();
-		UUID userId = repository.consumeEmailToken(Tokens.hash(token), PURPOSE_VERIFY_EMAIL, now)
-				.orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "TOKEN_INVALID",
-						"Este link é inválido ou já expirou."));
-		repository.markEmailVerified(userId, now);
+	private void sendPasswordReset(IdentityRepository.UserRow user, Instant now) {
+		String code = issueCode(user.id(), PURPOSE_PASSWORD_RESET, now);
+		try {
+			emailSender.sendPasswordReset(user.email(), user.displayName(), code, properties.verificationTtl());
+		} catch (MailException error) {
+			log.warn("Falha ao enviar e-mail de troca de senha para a conta {}", user.id(), error);
+		}
 	}
 
+	/** Inutiliza os códigos pendentes do mesmo propósito e grava um novo. Devolve o código em texto, só para o e-mail. */
+	private String issueCode(UUID userId, String purpose, Instant now) {
+		repository.invalidateEmailTokens(userId, purpose, now);
+		String code = Tokens.verificationCode();
+		repository.insertEmailToken(UUID.randomUUID(), userId, purpose, codeHash(userId, code),
+				now.plus(properties.verificationTtl()), now);
+		return code;
+	}
+
+	/**
+	 * Confirma o e-mail com o código. Conta inexistente ou já confirmada recebe a mesma resposta de código inválido.
+	 * noRollbackFor: a contagem de tentativas precisa ser gravada mesmo quando a exceção é lançada.
+	 */
+	@Transactional(noRollbackFor = ApiException.class)
+	void verifyEmail(String rawEmail, String code) {
+		Instant now = clock.instant();
+		IdentityRepository.UserRow user = repository.findUserByEmail(normalizeEmail(rawEmail))
+				.filter(found -> found.emailVerifiedAt() == null)
+				.orElseThrow(AuthService::codeInvalid);
+		checkCode(user.id(), PURPOSE_VERIFY_EMAIL, code, now);
+		repository.markEmailVerified(user.id(), now);
+	}
+
+	/**
+	 * Compara o código com o ativo da conta. Errar conta uma tentativa; no limite o código é inutilizado.
+	 * Acertar inutiliza o código, para ele funcionar uma vez só.
+	 */
+	private void checkCode(UUID userId, String purpose, String code, Instant now) {
+		IdentityRepository.EmailCodeRow active = repository.findActiveEmailCode(userId, purpose, now)
+				.orElseThrow(AuthService::codeInvalid);
+		if (active.attempts() >= MAX_CODE_ATTEMPTS || !active.tokenHash().equals(codeHash(userId, code))) {
+			repository.registerFailedEmailCode(active.id(), MAX_CODE_ATTEMPTS, now);
+			throw codeInvalid();
+		}
+		repository.markEmailCodeUsed(active.id(), now);
+	}
+
+	/** Hash do código ligado ao usuário. O código tem só 6 dígitos, então o hash puro seria fácil de desfazer. */
+	private static String codeHash(UUID userId, String code) {
+		return Tokens.hash(userId + ":" + code);
+	}
+
+	private static ApiException codeInvalid() {
+		return new ApiException(HttpStatus.BAD_REQUEST, "CODE_INVALID", "Código inválido ou expirado.");
+	}
+
+	/**
+	 * Entrada. Conta inexistente responde 404 ACCOUNT_NOT_FOUND, para a tela avisar. Senha errada segue
+	 * como INVALID_CREDENTIALS, sem revelar se o e-mail existe por esse caminho.
+	 */
 	TokenPair login(String rawEmail, String password) {
 		String email = normalizeEmail(rawEmail);
 		Instant now = clock.instant();
 		Optional<IdentityRepository.UserRow> found = repository.findUserByEmail(email);
 		if (found.isEmpty()) {
 			hasher.matches(password, dummyPasswordHash);
-			throw invalidCredentials();
+			throw new ApiException(HttpStatus.NOT_FOUND, "ACCOUNT_NOT_FOUND",
+					"Não encontramos uma conta com este e-mail.");
 		}
 		IdentityRepository.UserRow user = found.get();
 		if (isLocked(user, now)) {

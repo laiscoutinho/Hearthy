@@ -26,15 +26,25 @@ class NotificationMailer {
 	}
 
 	void send(UserDirectory.Contact contact, String title, String body) {
+		deliver(contact.email(), title, body + "\n\nVocê pode escolher quais avisos recebe em " + frontendUrl
+				+ "/configuracoes");
+	}
+
+	/** Convite para quem pode não ter conta ainda. O texto leva o próprio link. */
+	void sendInvite(String email, String title, String body) {
+		deliver(email, title, body);
+	}
+
+	private void deliver(String to, String title, String text) {
 		SimpleMailMessage message = new SimpleMailMessage();
 		message.setFrom(from);
-		message.setTo(contact.email());
+		message.setTo(to);
 		message.setSubject("Hearthy: " + title);
-		message.setText(body + "\n\nVocê pode escolher quais avisos recebe em " + frontendUrl + "/configuracoes");
+		message.setText(text);
 		try {
 			mailSender.send(message);
 		} catch (RuntimeException e) {
-			LOG.warn("Falha ao enviar aviso por e-mail para a conta {}", contact.id(), e);
+			LOG.warn("Falha ao enviar e-mail de aviso: {}", title, e);
 		}
 	}
 }

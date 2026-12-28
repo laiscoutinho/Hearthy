@@ -1,7 +1,21 @@
 # Saída de build do Maven/Gradle do backend
 backend/target/
+backend/build/
+.gradle/
+
+# Dependências e build do frontend (Angular)
+node_modules/
+frontend/dist/
+frontend/.angular/
 
 # Segredos locais (senhas, client secret do Google). Nunca commitar.
 .env
 .env.*
 !.env.example
+
+# Cache do Python (scripts do skill ui-ux-pro-max)
+__pycache__/
+*.pyc
+
+# Estado interno de ferramentas de design (não é código do projeto)
+.impeccable/

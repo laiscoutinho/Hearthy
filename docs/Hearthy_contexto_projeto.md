@@ -339,7 +339,7 @@ Este arquivo reúne tudo o que foi decidido sobre o Hearthy até agora. Serve co
 - Fila: PostgreSQL, com padrão outbox e worker. SQS só se a fila crescer.
 - Cache: Redis só quando houver gargalo medido.
 - Observabilidade: OpenTelemetry, Prometheus e Grafana.
-- Repositório do frontend: laiscoutinho/hearted.
+- Repositório do frontend: laiscoutinho/Hearthy.
 
 **Estilo**
 - Monólito modular. Um deploy, módulos com fronteiras claras.
@@ -471,7 +471,7 @@ Este arquivo reúne tudo o que foi decidido sobre o Hearthy até agora. Serve co
 
 - **BondSpace Requisitos v3.0 (março 2026):** primeiro conceito, com planetas, Stardust, Orbit, Cosmic Shop, cartas com entrega agendada e Hotmart como pagamento. A Laís disse que nem tudo precisa ser verdade. Do BondSpace ficaram as cartas agendadas, a ideia de moeda, a lógica de loja e a recompensa por interação. Planetas, Stardust e Orbit foram descartados.
 - **Documento no Claude Docs:** "Hearthy: documentação do sistema". Está desatualizado e não reflete as decisões desta conversa.
-- **Arquivos gerados nesta conversa:** `Hearted_regras_de_negocio.md` (regras de negócio) e `Hearthy_decisoes_tecnicas.md` (decisões técnicas). Este arquivo consolida os dois.
+- **Arquivos gerados nesta conversa:** regras de negócio e decisões técnicas. Este arquivo consolida os dois.
 
 ---
 
@@ -514,7 +514,7 @@ Este arquivo reúne tudo o que foi decidido sobre o Hearthy até agora. Serve co
 - Não inventar informação. Quando algo não foi decidido, marcar como pendente.
 - Ela se importa com independência de provedor e com não criar complexidade desnecessária.
 - Antes de codificar, fechar regra, modelo e contrato. Ela pediu explicitamente pensar em tudo antes do código.
-- Registrar decisões novas no arquivo de memória do projeto (`/areas/hearted.md`) e neste arquivo.
+- Registrar decisões novas no arquivo de memória do projeto (`/areas/hearthy.md`) e neste arquivo.
 
 ---
 

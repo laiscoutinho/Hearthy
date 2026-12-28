@@ -1,0 +1,29 @@
+# Arquivos que o Claude Code não deve ler nem indexar.
+# Dependências instaladas
+node_modules/
+**/node_modules/
+
+# Saídas de build
+dist/
+frontend/dist/
+frontend/.angular/
+.angular/
+backend/build/
+backend/target/
+.gradle/
+out/
+coverage/
+
+# Cache e temporários
+__pycache__/
+*.pyc
+.cache/
+*.log
+
+# Estado de ferramentas de design (não é código do projeto)
+.impeccable/
+
+# Segredos locais: o conteúdo nunca deve ser lido
+.env
+.env.*
+!.env.example

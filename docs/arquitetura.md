@@ -14,7 +14,7 @@
 - Fila: PostgreSQL, com padrão outbox e worker. SQS só se a fila crescer.
 - Cache: Redis só quando houver gargalo medido.
 - Observabilidade: OpenTelemetry, Prometheus e Grafana.
-- Repositório do frontend: laiscoutinho/hearted.
+- Repositório do frontend: laiscoutinho/Hearthy.
 
 **Estilo**
 - Monólito modular. Um deploy, módulos com fronteiras claras.

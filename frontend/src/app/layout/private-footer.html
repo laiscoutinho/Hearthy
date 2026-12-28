@@ -1,0 +1,24 @@
+@let t = i18n.text();
+<footer class="private-footer">
+  <div class="container stack">
+    <a class="brand" routerLink="/inicio" [attr.aria-label]="t.header.brandAlt">
+      @if (light()) {
+        <img src="brand/hearthy-logo-claro.png" width="682" height="253" alt="" />
+      } @else {
+        <img src="brand/hearthy-logo-escuro.png" width="682" height="253" alt="" />
+      }
+    </a>
+    <p class="by">
+      {{ t.footerPrivate.madeBy }}
+      @if (links.coutinhoLabs) {
+        <a [href]="links.coutinhoLabs" target="_blank" rel="noopener">{{ t.footerPrivate.company }}</a>
+      } @else {
+        {{ t.footerPrivate.company }}
+      }
+    </p>
+    <nav class="legal" [attr.aria-label]="t.footer.legal">
+      <a routerLink="/terms">{{ t.footerPrivate.terms }}</a>
+      <a routerLink="/privacy">{{ t.footerPrivate.privacy }}</a>
+    </nav>
+  </div>
+</footer>

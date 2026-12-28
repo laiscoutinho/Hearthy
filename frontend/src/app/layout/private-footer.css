@@ -1,0 +1,49 @@
+.private-footer {
+  margin-top: auto;
+  padding-block: 2rem 2.5rem;
+  border-top: 1px solid var(--color-header-line);
+  text-align: center;
+}
+
+.stack {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+}
+
+.brand {
+  display: inline-flex;
+  color: inherit;
+}
+
+.brand img {
+  display: block;
+  height: 2.6rem;
+  width: auto;
+}
+
+.by {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.95rem;
+}
+
+.by a {
+  color: var(--color-accent-text);
+}
+
+.legal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem 1.2rem;
+  font-size: 0.9rem;
+}
+
+.legal a {
+  color: var(--color-muted);
+}
+
+.legal a:hover {
+  color: var(--color-text);
+}

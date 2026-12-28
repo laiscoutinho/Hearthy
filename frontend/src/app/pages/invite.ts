@@ -2,27 +2,30 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { ApiError } from '../core/api';
-import { InvitePreview, previewInvite, requestJoin } from '../core/groups';
+import { InvitePreview, joinInvite, previewInvite } from '../core/groups';
 import { I18n } from '../i18n/i18n.service';
 import { Translation } from '../i18n/translations';
+import { PagePath } from '../layout/page-path';
 
-type InviteStatus = 'loading' | 'preview' | 'requested' | 'failed';
+type InviteStatus = 'loading' | 'preview' | 'joined' | 'failed';
 
 /** Códigos de erro do convite que têm texto próprio. Os demais usam a mensagem geral de `feedback`. */
 const INVITE_MESSAGE_KEYS: Record<string, keyof Translation['invite']> = {
   INVITE_NOT_FOUND: 'notFound',
   INVITE_EXPIRED: 'expired',
-  JOIN_REQUEST_PENDING: 'pending',
   ALREADY_MEMBER: 'alreadyMember',
+  INVITE_OTHER_EMAIL: 'wrongEmail',
+  GROUP_FULL: 'full',
+  GROUP_LIMIT_REACHED: 'limit',
 };
 
-/** Erros que impedem pedir entrada de novo: a tela mostra o aviso e só deixa voltar ao início. */
-const BLOCKING_CODES = new Set(['JOIN_REQUEST_PENDING', 'ALREADY_MEMBER']);
+/** Erros que impedem a entrada: a tela mostra o aviso e só deixa voltar ao início. */
+const BLOCKING_CODES = new Set(['ALREADY_MEMBER', 'INVITE_OTHER_EMAIL', 'GROUP_FULL', 'GROUP_LIMIT_REACHED']);
 
-/** Convite pelo link (/convite/:token). Mostra o grupo e deixa a pessoa pedir para entrar. A decisão é de quem administra. */
+/** Convite (/convite/:token). Mostra o grupo e deixa a pessoa entrar direto, sem aprovação. */
 @Component({
   selector: 'app-invite',
-  imports: [RouterLink],
+  imports: [RouterLink, PagePath],
   templateUrl: './invite.html',
   styleUrl: './auth.css',
 })
@@ -35,7 +38,7 @@ export class Invite implements OnInit {
   protected readonly preview = signal<InvitePreview | null>(null);
   /** Código do erro que encerra a tela (status `failed`). */
   protected readonly errorCode = signal<string | null>(null);
-  /** Código do erro do pedido de entrada. A tela continua no convite, mostrando o aviso. */
+  /** Código do erro da entrada. A tela continua no convite, mostrando o aviso. */
   protected readonly actionCode = signal<string | null>(null);
   /** Sem sessão: a tela oferece entrar, porque o convite exige conta com e-mail verificado. */
   protected readonly needsSignIn = signal(false);
@@ -72,13 +75,13 @@ export class Invite implements OnInit {
     return (t.feedback as Record<string, string>)[code] ?? t.feedback.UNKNOWN;
   }
 
-  protected async request(): Promise<void> {
+  protected async join(): Promise<void> {
     if (this.pending()) return;
     this.pending.set(true);
     this.actionCode.set(null);
     try {
-      await requestJoin(this.token);
-      this.status.set('requested');
+      await joinInvite(this.token);
+      this.status.set('joined');
     } catch (error) {
       const code = this.codeOf(error);
       if (code === 'INVITE_NOT_FOUND' || code === 'INVITE_EXPIRED') {

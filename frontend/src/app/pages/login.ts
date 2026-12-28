@@ -3,7 +3,11 @@ import { Router, RouterLink } from '@angular/router';
 
 import { ApiError } from '../core/api';
 import { login } from '../core/auth';
+import { Toasts } from '../core/toast';
 import { I18n } from '../i18n/i18n.service';
+
+/** Formato mínimo de e-mail: algo@algo.algo, sem espaços. O backend valida o resto. */
+const EMAIL_FORMAT = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Tela de entrada. Envia para o backend e grava a sessão nos cookies. Google fica para depois (docs/pendencias.md). */
 @Component({
@@ -15,11 +19,13 @@ import { I18n } from '../i18n/i18n.service';
 export class Login {
   protected readonly i18n = inject(I18n);
   private readonly router = inject(Router);
+  private readonly toasts = inject(Toasts);
 
   protected readonly showPassword = signal(false);
   protected readonly pending = signal(false);
-  /** Código de erro do backend (ex.: INVALID_CREDENTIALS). `null` quando não há erro. */
-  protected readonly errorCode = signal<string | null>(null);
+  /** Aceite dos termos: exigido antes de entrar. Fica na tela, não no backend (docs/pendencias.md). */
+  protected readonly termsAccepted = signal(false);
+  protected readonly termsMissing = signal(false);
 
   protected async submit(event: Event): Promise<void> {
     event.preventDefault();
@@ -27,18 +33,31 @@ export class Login {
     if (this.pending()) {
       return;
     }
+    this.termsMissing.set(!this.termsAccepted());
+    if (this.termsMissing()) {
+      this.toasts.show(this.i18n.text().legal.acceptRequired);
+      return;
+    }
     const form = event.target as HTMLFormElement;
     const data = new FormData(form);
     const email = String(data.get('email') ?? '').trim();
     const password = String(data.get('password') ?? '');
+    // Validação própria, com toast: o formulário não usa a validação nativa do navegador.
+    if (!email || !password) {
+      this.toasts.show(this.i18n.text().feedback.fieldsRequired);
+      return;
+    }
+    if (!EMAIL_FORMAT.test(email)) {
+      this.toasts.show(this.i18n.text().feedback.emailFormat);
+      return;
+    }
 
     this.pending.set(true);
-    this.errorCode.set(null);
     try {
       await login(email, password);
       await this.router.navigateByUrl('/inicio');
     } catch (error) {
-      this.errorCode.set(error instanceof ApiError ? error.code : 'UNKNOWN');
+      this.toasts.show(this.message(error instanceof ApiError ? error.code : 'UNKNOWN'));
     } finally {
       this.pending.set(false);
     }

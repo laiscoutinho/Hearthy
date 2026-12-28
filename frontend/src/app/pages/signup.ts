@@ -1,28 +1,49 @@
 import { Component, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+
+import { ConfirmCode } from './confirm-code';
 
 import { ApiError } from '../core/api';
 import { signup } from '../core/auth';
+import { Toasts } from '../core/toast';
 import { I18n } from '../i18n/i18n.service';
 
-/** Tela de cadastro. Depois de enviar, pede para a pessoa confirmar o e-mail. Google fica para depois. */
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+interface FieldErrors {
+  name?: string;
+  email?: string;
+  password?: string;
+}
+
+/** Tela de cadastro. Depois de enviar, pede o código de 6 dígitos do e-mail. Google fica para depois. */
 @Component({
   selector: 'app-signup',
-  imports: [RouterLink],
+  imports: [RouterLink, ConfirmCode],
   templateUrl: './signup.html',
   styleUrl: './auth.css',
 })
 export class Signup {
   protected readonly i18n = inject(I18n);
+  private readonly toasts = inject(Toasts);
 
   protected readonly showPassword = signal(false);
   protected readonly pending = signal(false);
-  protected readonly errorCode = signal<string | null>(null);
-  /** E-mail para o qual o link foi pedido. Quando preenchido, a tela mostra a confirmação no lugar do formulário. */
+  protected readonly fieldErrors = signal<FieldErrors>({});
+  /** Aceite dos termos e da privacidade: obrigatório para criar a conta. */
+  protected readonly termsAccepted = signal(false);
+  protected readonly termsMissing = signal(false);
+  /** E-mail para o qual o código foi enviado. Quando preenchido, a tela mostra a confirmação no lugar do formulário. */
   protected readonly sentTo = signal<string | null>(null);
+  private readonly router = inject(Router);
 
   protected async submit(event: Event): Promise<void> {
     event.preventDefault();
+    this.termsMissing.set(!this.termsAccepted());
+    if (this.termsMissing()) {
+      this.toasts.show(this.i18n.text().legal.acceptRequired);
+      return;
+    }
     if (this.pending()) {
       return;
     }
@@ -32,16 +53,45 @@ export class Signup {
     const email = String(data.get('email') ?? '').trim();
     const password = String(data.get('password') ?? '');
 
+    const errors = this.validate(displayName, email, password);
+    this.fieldErrors.set(errors);
+    const firstError = Object.values(errors)[0];
+    if (firstError) {
+      this.toasts.show(firstError);
+      return;
+    }
+
     this.pending.set(true);
-    this.errorCode.set(null);
     try {
       await signup({ email, password, displayName });
       this.sentTo.set(email);
     } catch (error) {
-      this.errorCode.set(error instanceof ApiError ? error.code : 'UNKNOWN');
+      this.toasts.show(this.message(error instanceof ApiError ? error.code : 'UNKNOWN'));
     } finally {
       this.pending.set(false);
     }
+  }
+
+  /** Regras iguais às do servidor (nome 2–60, e-mail válido, senha 10–128), com mensagem do Hearthy por campo. */
+  private validate(name: string, email: string, password: string): FieldErrors {
+    const text = this.i18n.text().auth as Record<string, string>;
+    const errors: FieldErrors = {};
+    if (name.length < 2 || name.length > 60) {
+      errors.name = text['nameInvalid'];
+    }
+    if (!EMAIL_PATTERN.test(email) || email.length > 254) {
+      errors.email = text['emailInvalid'];
+    }
+    if (password.length < 10 || password.length > 128) {
+      errors.password = text['passwordInvalid'];
+    }
+    return errors;
+  }
+
+  /** Conta confirmada: manda para a entrada com o aviso no topo. */
+  protected onConfirmed(): void {
+    this.toasts.show(this.i18n.text().feedback.verified, 'info');
+    void this.router.navigateByUrl('/entrar');
   }
 
   /** Texto para um código de erro. Código sem tradução cai na mensagem genérica. */

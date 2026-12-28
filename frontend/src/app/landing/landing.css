@@ -43,9 +43,13 @@ h4 {
 }
 
 /* ===== Hero (mantido igual) ===== */
+/* Altura de tela inteira: o cabeçalho transparente fica por cima do topo do hero, sem faixa preta. */
 .hero {
   overflow: hidden;
-  padding-block: var(--space-5);
+  display: flex;
+  align-items: center;
+  min-height: 100svh;
+  padding-block: calc(var(--space-5) + 4.5rem) var(--space-5);
 }
 
 .hero-inner {
@@ -201,6 +205,7 @@ h4 {
   text-align: left;
 }
 
+/* Cartões usam as cores do tema: texto claro sobre superfície escura, escuro sobre a clara. */
 .card,
 .plan,
 .feature {
@@ -208,9 +213,10 @@ h4 {
   isolation: isolate;
   overflow: hidden;
   padding: var(--space-3);
-  border: 1px solid #ead6bd;
+  border: 1px solid var(--color-line);
   border-radius: var(--radius);
-  background: var(--color-white);
+  background: var(--color-surface);
+  color: var(--color-text);
   transition:
     transform 0.5s var(--ease-out),
     box-shadow 0.5s var(--ease-out),
@@ -286,7 +292,7 @@ h4 {
 .group-lead {
   max-width: 40rem;
   margin-bottom: var(--space-2);
-  color: #3d302a;
+  color: var(--color-muted);
 }
 
 .features {
@@ -348,7 +354,7 @@ h4 {
 
 .feature > p {
   padding-inline: var(--space-1);
-  color: #3d302a;
+  color: var(--color-muted);
 }
 
 /* ===== Como funciona ===== */

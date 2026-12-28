@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { Toasts } from '../core/toast';
 import { provideI18n } from '../i18n/i18n.providers';
 import { Settings } from './settings';
 
@@ -99,6 +100,8 @@ describe('Settings', () => {
     query<HTMLFormElement>('form').dispatchEvent(new Event('submit', { cancelable: true }));
     await fixture.whenStable();
 
-    expect(query('[role="alert"]').textContent).toContain('Too many attempts');
+    const toasts = TestBed.inject(Toasts);
+    expect(toasts.items().map((toast) => toast.message)).toEqual(['Too many attempts. Wait a moment and try again.']);
+    expect(page.querySelector('.form-error')).toBeNull();
   });
 });

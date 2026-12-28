@@ -52,7 +52,20 @@ export async function previewInvite(token: string): Promise<InvitePreview> {
   return (await response.json()) as InvitePreview;
 }
 
-/** Pede para entrar pelo convite. O backend responde 202 e a decisão fica com quem administra o grupo. */
-export async function requestJoin(token: string): Promise<void> {
-  await apiRequest('POST', `/invites/${encodeURIComponent(token)}/requests`);
+/** Entra no grupo pelo convite (link público ou convite por e-mail). O backend responde 200 com o grupo. */
+export async function joinInvite(token: string): Promise<void> {
+  await apiRequest('POST', `/invites/${encodeURIComponent(token)}/join`);
+}
+
+/** Dados para criar um grupo. Visibilidade fechada é o padrão (convite por e-mail). */
+interface GroupCreateInput {
+  name: string;
+  kind: GroupKind;
+  visibility: 'CLOSED' | 'PUBLIC';
+}
+
+/** Cria um grupo para quem já concluiu o primeiro acesso. A pessoa vira admin. */
+export async function createGroup(input: GroupCreateInput): Promise<GroupSummary> {
+  const response = await apiRequest('POST', '/groups', { ...input, description: null });
+  return (await response.json()) as GroupSummary;
 }

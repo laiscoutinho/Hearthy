@@ -1,0 +1,35 @@
+:host {
+  display: block;
+}
+
+/* Texto jurídico: uma coluna centralizada, legível, sem a arte das telas de entrada. */
+.legal {
+  width: min(44rem, calc(100% - 2 * var(--space-3)));
+  margin-inline: auto;
+  padding-block: var(--space-2) var(--space-5);
+  color: var(--color-text);
+}
+
+h1 {
+  margin-block: var(--space-2) 0.5rem;
+  text-align: center;
+}
+
+h2 {
+  margin-block: var(--space-3) 0.5rem;
+  font-size: 1.2rem;
+}
+
+section p {
+  margin-bottom: 0.75rem;
+}
+
+a {
+  color: var(--color-accent-text);
+}
+
+.draft {
+  color: var(--color-muted);
+  font-size: 0.9rem;
+  text-align: center;
+}

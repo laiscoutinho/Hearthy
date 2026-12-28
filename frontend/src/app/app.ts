@@ -1,34 +1,53 @@
 import { DOCUMENT } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
-import { filter, skip } from 'rxjs';
+import { filter, fromEvent, skip } from 'rxjs';
 
+import { Chrome, chromeOf, leafData } from './core/chrome';
+import { ThemeService } from './core/theme';
 import { I18n } from './i18n/i18n.service';
+import { CookieNotice } from './layout/cookie-notice';
 import { Footer } from './layout/footer';
 import { LanguageSelect } from './layout/language-select';
+import { ThemeToggle } from './layout/theme-toggle';
+import { ToastHost } from './layout/toast-host';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, Footer, LanguageSelect],
+  imports: [RouterOutlet, RouterLink, Footer, LanguageSelect, ThemeToggle, ToastHost, CookieNotice],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
 export class App {
   protected readonly i18n = inject(I18n);
+  private readonly theme = inject(ThemeService);
+  /** Tema claro: o cabeçalho público troca o logo (o escuro tem texto branco). */
+  protected readonly lightTheme = computed(() => this.theme.theme() === 'light');
   private readonly document = inject(DOCUMENT);
   private readonly router = inject(Router);
 
-  /** Rotas privadas (hoje só a tela inicial) ocupam a tela inteira e não mostram o cabeçalho nem o rodapé do site. */
-  protected readonly fullscreen = signal(isFullscreen(this.router.url));
+  /** Cabeçalho e rodapé da rota atual. */
+  protected readonly chrome = signal<Chrome>(chromeOf(this.router.routerState.snapshot.root));
+  /** Na landing o cabeçalho fica por cima do topo da página, sem faixa escura. */
+  protected readonly transparentHeader = signal<boolean>(this.isTransparent());
+  /** Rolou a página: o cabeçalho transparente ganha fundo sólido. */
+  protected readonly scrolled = signal(false);
 
   constructor() {
+    fromEvent(this.document.defaultView ?? window, 'scroll', { passive: true })
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.scrolled.set((this.document.defaultView?.scrollY ?? 0) > 8));
+
     const navigations = this.router.events.pipe(
       filter((event) => event instanceof NavigationEnd),
       takeUntilDestroyed(),
     );
 
-    navigations.subscribe((event) => this.fullscreen.set(isFullscreen(event.urlAfterRedirects)));
+    navigations.subscribe(() => {
+      this.chrome.set(chromeOf(this.router.routerState.snapshot.root));
+      this.transparentHeader.set(this.isTransparent());
+    });
 
     // Ao navegar, o foco vai junto, para quem usa teclado ou leitor de tela.
     navigations.pipe(skip(1)).subscribe(() => {
@@ -37,13 +56,12 @@ export class App {
     });
   }
 
-  protected skipToContent(event: Event, content: HTMLElement): void {
-    event.preventDefault();
-    content.focus();
+  private isTransparent(): boolean {
+    return leafData(this.router.routerState.snapshot.root)['transparentHeader'] === true;
   }
-}
 
-/** Endereços que usam a tela inteira, sem o cabeçalho e o rodapé do site. */
-function isFullscreen(url: string): boolean {
-  return url.split(/[?#]/)[0] === '/inicio';
+  protected skipToContent(event: Event): void {
+    event.preventDefault();
+    this.document.getElementById('content')?.focus();
+  }
 }

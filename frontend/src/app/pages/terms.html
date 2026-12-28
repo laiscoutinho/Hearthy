@@ -1,7 +1,55 @@
 @let t = i18n.text();
 
-<div class="container">
-  <h1>{{ t.terms.title }}</h1>
-  <p class="text">{{ t.terms.pending }}</p>
-  <a class="button" routerLink="/">{{ t.notFound.back }}</a>
-</div>
+<article class="legal" aria-labelledby="terms-title">
+  <h1 id="terms-title">{{ t.path.terms }}</h1>
+  <p class="draft">{{ t.legal.updated }}</p>
+
+  <section>
+    <h2>1. Sobre o Hearthy</h2>
+    <p>O Hearthy é um espaço privado para grupos pequenos, como casais e amigos, com conversas, cartas, enquetes, calendário e mensagens. Ao criar uma conta, você concorda com estes termos.</p>
+  </section>
+
+  <section>
+    <h2>2. Sua conta</h2>
+    <p>Você informa um nome e um e-mail verdadeiros e mantém sua senha em segredo. Você responde pelo que acontece na sua conta. Uma pessoa pode ter uma conta só.</p>
+  </section>
+
+  <section>
+    <h2>3. Grupos e convivência</h2>
+    <p>Você só entra em um grupo depois que um admin aprova o pedido. Trate as outras pessoas com respeito. É proibido assediar, ameaçar, expor a intimidade de alguém sem permissão ou publicar conteúdo ilegal.</p>
+    <p>Qualquer pessoa pode bloquear outro usuário e denunciar usuários, grupos ou conteúdos. As denúncias são analisadas pela equipe.</p>
+  </section>
+
+  <section>
+    <h2>4. Grupos arquivados e exclusão</h2>
+    <p>Um grupo sem interação por 120 dias é arquivado e, depois, excluído após 180 dias desde a última interação. Antes da exclusão automática, há aviso por e-mail e na plataforma. Após a exclusão, o conteúdo fica disponível para exportação por 30 dias e depois é apagado.</p>
+  </section>
+
+  <section>
+    <h2>5. Spark e compras</h2>
+    <p>Spark é um saldo usado dentro da plataforma. Ele pertence à pessoa, não ao grupo, não expira e não é convertido em dinheiro. Compras são feitas no checkout de um provedor de pagamento; a plataforma não guarda dados de cartão.</p>
+    <p>Você pode pedir devolução em até 7 dias da compra, desde que não tenha usado o Spark comprado. Se houve qualquer gasto, a devolução é negada. Preços e pacotes são mostrados antes da compra.</p>
+  </section>
+
+  <section>
+    <h2>6. Conteúdo</h2>
+    <p>O conteúdo que você envia continua sendo seu. Você nos dá permissão para armazená-lo e mostrá-lo aos membros dos seus grupos, apenas para o funcionamento do serviço.</p>
+  </section>
+
+  <section>
+    <h2>7. Suspensão e encerramento</h2>
+    <p>Podemos suspender contas que descumpram estes termos ou que sejam usadas para fraude. Você pode encerrar sua conta a qualquer momento. Se você for admin de um grupo, a administração passa para outro membro.</p>
+  </section>
+
+  <section>
+    <h2>8. Privacidade e leis</h2>
+    <p>Como tratamos seus dados está descrito na <a routerLink="/privacy">política de privacidade</a>. Aplicamos a Lei Geral de Proteção de Dados (LGPD) e as demais leis brasileiras aplicáveis.</p>
+  </section>
+
+  <section>
+    <h2>9. Mudanças e contato</h2>
+    <p>Podemos atualizar estes termos. Avisaremos na plataforma quando houver mudança importante. Dúvidas podem ser enviadas pelo canal de contato indicado no site da Coutinho Labs.</p>
+  </section>
+
+  <p class="draft">Rascunho em revisão. Estes termos ainda não são definitivos.</p>
+</article>

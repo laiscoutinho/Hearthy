@@ -1,9 +1,54 @@
 @let t = i18n.text();
 
-<div class="container">
-  <h1>{{ t.privacyPage.title }}</h1>
-  <p class="text">{{ t.privacyPage.pending }}</p>
-  <p class="text">{{ t.privacy.stored }} {{ t.privacy.notE2e }} {{ t.privacy.scope }}</p>
-  <p class="text">{{ t.privacyPage.export }}</p>
-  <a class="button" routerLink="/">{{ t.notFound.back }}</a>
-</div>
+<article class="legal" aria-labelledby="privacy-title">
+  <h1 id="privacy-title">{{ t.path.privacy }}</h1>
+  <p class="draft">{{ t.legal.updated }}</p>
+
+  <section>
+    <h2>Em resumo</h2>
+    <p>{{ t.privacy.stored }} {{ t.privacy.notE2e }} {{ t.privacy.scope }}</p>
+  </section>
+
+  <section>
+    <h2>1. Quais dados coletamos</h2>
+    <p>Nome, e-mail, senha (guardada apenas como hash), preferências de avisos, grupos em que você participa e o conteúdo que você envia, como mensagens, fotos e cartas.</p>
+  </section>
+
+  <section>
+    <h2>2. Para que usamos</h2>
+    <p>Para criar e manter sua conta, mostrar seus grupos, enviar avisos que você escolheu receber, proteger a conta e cumprir a lei. Não vendemos seus dados.</p>
+  </section>
+
+  <section>
+    <h2>3. Armazenamento e segurança</h2>
+    <p>Fotos e cartas são cifradas no servidor enquanto ficam armazenadas. Não é criptografia ponta a ponta: o servidor consegue abrir esse conteúdo, o que permite recuperar a conta por e-mail sem perda. Isso protege os dados se o banco de dados vazar, mas não protege do próprio servidor.</p>
+  </section>
+
+  <section>
+    <h2>4. Seu saldo e seus itens</h2>
+    <p>Seu saldo de Spark e seus itens são privados, a não ser que você escolha mostrá-los no perfil.</p>
+  </section>
+
+  <section>
+    <h2>5. Seus direitos (LGPD)</h2>
+    <p>Você pode ver, corrigir e exportar seus dados, em um arquivo ZIP com JSON e as fotos, e pedir a exclusão da conta. Para pedidos que não possam ser feitos pelo próprio aplicativo, use o canal de contato indicado no site da Coutinho Labs.</p>
+  </section>
+
+  <section>
+    <h2>6. Quanto tempo guardamos</h2>
+    <p>Enquanto a conta estiver ativa e, depois de excluída, por até 30 dias para exportação. Registros que a lei exige que sejam guardados ficam pelo prazo legal.</p>
+  </section>
+
+  <section>
+    <h2>7. Cookies</h2>
+    <p>
+      Usamos cookies necessários para manter sua sessão, o idioma e o tema escolhidos. Com sua permissão, também
+      coletamos dados de uso anônimos, como as páginas visitadas e os cliques em botões, para melhorar o Hearthy.
+      Não guardamos seu IP, seu nome nem o que você digita, e não usamos cookies de publicidade.
+    </p>
+    <p>Você pode mudar sua escolha a qualquer momento.</p>
+    <button type="button" class="button secondary" (click)="consent.reset()">Mudar minha escolha de cookies</button>
+  </section>
+
+  <p class="draft">Rascunho em revisão. Esta política ainda não é definitiva.</p>
+</article>

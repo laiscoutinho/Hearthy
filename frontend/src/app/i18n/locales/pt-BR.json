@@ -8,7 +8,7 @@
     "lead": "O Hearthy é um espaço online e privado para o seu casal, seus amigos ou sua família. Dividam momentos, brinquem juntos, escrevam cartas e guardem cada lembrança num lugar aconchegante.",
     "cta": "Entrar no Hearthy",
     "secondary": "Ver o que vai ter dentro",
-    "note": "Vai ter um plano grátis. Os grupos são fechados: só entra quem o admin convida e aprova.",
+    "note": "Vai ter um plano grátis. Grupos fechados entram só por convite no e-mail; grupos públicos entram pelo link.",
     "imageAlt": "Uma fogueira vista de cima, com o formato das três bolhas da logo do Hearthy, e pessoas reunidas ao redor"
   },
   "feelings": {
@@ -147,7 +147,7 @@
       },
       {
         "title": "Chame sua gente",
-        "body": "Mande um link de convite. O admin do grupo aprova quem entra."
+        "body": "Mande um link de convite ou um convite por e-mail. Quem cria o grupo vira admin."
       },
       {
         "title": "Fiquem por perto",
@@ -176,7 +176,7 @@
   "safety": {
     "title": "Um lugar mais seguro para ser você",
     "items": [
-      "Você só entra num grupo depois que o admin aprova.",
+      "Você entra num grupo pelo convite recebido por e-mail ou pelo link, conforme o tipo do grupo.",
       "Seu saldo de Spark e seus itens são privados, a não ser que você queira mostrar.",
       "Dá para bloquear pessoas e denunciar usuários, grupos ou conteúdos.",
       "Você pode exportar seus dados em um arquivo ZIP."
@@ -256,7 +256,22 @@
   },
   "header": {
     "access": "Entrar",
-    "home": "Hearthy, página inicial"
+    "home": "Hearthy, página inicial",
+    "newGroup": "Novo grupo",
+    "spark": "{{count}} Spark",
+    "sparkLabel": "Spark: {{count}}",
+    "store": "Loja",
+    "notifications": "Notificações",
+    "notificationsCount": "Notificações, {{count}} para ver",
+    "profile": "Perfil",
+    "menuProfile": "Meu perfil",
+    "menuSettings": "Configurações",
+    "menuSignOut": "Sair",
+    "themeToLight": "Tema claro",
+    "themeToDark": "Tema escuro",
+    "accountMenu": "Menu da conta",
+    "brandAlt": "Hearthy",
+    "sparkName": "Spark"
   },
   "auth": {
     "imageAlt": "Um casal feliz olhando para o celular com a logo do Hearthy, com luz quente ao redor",
@@ -267,7 +282,12 @@
     "or": "ou",
     "google": "Continuar com Google",
     "showPassword": "Mostrar senha",
-    "hidePassword": "Ocultar senha"
+    "hidePassword": "Ocultar senha",
+    "nameInvalid": "Informe seu nome, com 2 a 60 caracteres.",
+    "emailInvalid": "Informe um e-mail válido.",
+    "passwordHint": "Use de 10 a 128 caracteres.",
+    "passwordInvalid": "A senha precisa ter de 10 a 128 caracteres.",
+    "googleSoon": "Em breve"
   },
   "login": {
     "title": "Entrar no Hearthy",
@@ -275,7 +295,8 @@
     "submit": "Entrar",
     "noAccount": "Ainda não tem conta?",
     "createLink": "Criar conta",
-    "back": "Voltar ao início"
+    "back": "Voltar ao início",
+    "forgotLink": "Esqueci minha senha"
   },
   "signup": {
     "title": "Crie sua conta",
@@ -286,6 +307,15 @@
     "loginLink": "Entrar",
     "back": "Voltar ao início"
   },
+  "confirmCode": {
+    "label": "Código de 6 números",
+    "hint": "Ele vale por 30 minutos. Não chegou? Veja a pasta de spam.",
+    "submit": "Confirmar e-mail",
+    "resend": "Reenviar código",
+    "emailLabel": "E-mail da conta",
+    "next": "Continuar",
+    "verifyLead": "Digite o e-mail da conta e o código de 6 números enviado para ele."
+  },
   "footer": {
     "tagline": "Um lugar acolhedor e privado para quem você ama.",
     "explore": "Explore",
@@ -293,10 +323,10 @@
     "more": "Mais",
     "terms": "Termos de uso",
     "privacy": "Privacidade",
-    "coutinhoLabs": "Site da Coutinho Lab’s",
+    "coutinhoLabs": "Site da Coutinho Labs",
     "feedback": "Enviar feedback",
     "soon": "em breve",
-    "ecosystem": "Hearthy faz parte do ecossistema da Coutinho Lab’s."
+    "ecosystem": "Hearthy faz parte do ecossistema da Coutinho Labs."
   },
   "notFound": {
     "title": "Essa fogueira apagou",
@@ -347,7 +377,15 @@
     "loadError": "Não foi possível carregar seus grupos. Tente de novo.",
     "retry": "Tentar de novo",
     "needSignIn": "Sua sessão expirou. Entre de novo para ver seus grupos.",
-    "signIn": "Entrar"
+    "signIn": "Entrar",
+    "emptyTitle": "Seu cantinho ainda está vazio",
+    "emptyLead": "Um grupo é onde vocês conversam, combinam planos e guardam lembranças juntos. Crie o primeiro ou entre com um convite de alguém.",
+    "emptyCreate": "Criar meu primeiro grupo",
+    "emptyInviteHelp": "Os convites chegam como link. Abra o link e peça para entrar.",
+    "accountMenu": "Menu da conta",
+    "menuProfile": "Meu perfil",
+    "menuSettings": "Configurações",
+    "menuSignOut": "Sair"
   },
   "terms": {
     "title": "Termos de uso",
@@ -360,18 +398,24 @@
   },
   "feedback": {
     "INVALID_CREDENTIALS": "E-mail ou senha não conferem. Confira e tente de novo.",
-    "EMAIL_NOT_VERIFIED": "Confirme seu e-mail antes de entrar. O link está na sua caixa de entrada.",
+    "EMAIL_NOT_VERIFIED": "Confirme seu e-mail antes de entrar. O código de 6 números está na sua caixa de entrada.",
     "ACCOUNT_LOCKED": "Muitas tentativas seguidas. Espere 15 minutos e tente de novo.",
     "RATE_LIMITED": "Muitas tentativas. Espere um pouco e tente de novo.",
     "VALIDATION_FAILED": "Confira os campos. A senha precisa ter de 10 a 128 caracteres.",
     "NETWORK": "Não foi possível falar com o servidor. Verifique sua conexão e tente de novo.",
     "UNKNOWN": "Algo deu errado. Tente de novo em instantes.",
-    "signupSent": "Enviamos um link de confirmação para {{email}}. Abra o e-mail para ativar sua conta.",
+    "signupSent": "Enviamos um código de 6 números para {{email}}. Digite-o abaixo para ativar sua conta.",
     "verifyTitle": "Confirmar e-mail",
-    "verifying": "Confirmando seu e-mail…",
-    "verified": "E-mail confirmado. Agora você pode entrar.",
-    "verifyFailed": "Este link não é válido ou já expirou. Entre para pedir um novo.",
-    "toLogin": "Ir para entrar"
+    "verified": "Tudo certo, sua conta está confirmada. Que bom ter você aqui!",
+    "CODE_INVALID": "Código inválido ou expirado. Confira os números ou peça um novo.",
+    "codeFormat": "O código tem 6 números.",
+    "codeResent": "Novo código enviado. Confira sua caixa de entrada.",
+    "ACCOUNT_NOT_FOUND": "Não encontramos uma conta com este e-mail. Confira o endereço ou crie uma conta.",
+    "EMAIL_TAKEN": "Este e-mail já tem uma conta. Entre ou recupere sua senha.",
+    "resetRequested": "Se este e-mail tiver uma conta, enviamos um código de 6 números para ele.",
+    "passwordChanged": "Tudo certo, sua senha foi trocada. Que bom ter você de volta!",
+    "fieldsRequired": "Preencha o e-mail e a senha para entrar.",
+    "emailFormat": "Confira o e-mail. Ele precisa ter o formato nome@exemplo.com."
   },
   "settings": {
     "title": "Configurações",
@@ -391,6 +435,13 @@
       "JOIN_APPROVED": "Pedido aprovado",
       "DELETION_WARNING": "Grupo programado para ser excluído",
       "ACCOUNT_LOCKED": "Conta bloqueada após muitas tentativas"
+    },
+    "language": {
+      "title": "Idioma",
+      "lead": "Escolha o idioma do site. Você também pode seguir o idioma do seu dispositivo.",
+      "legend": "Idioma do site",
+      "system": "Seguir o dispositivo",
+      "saved": "Idioma atualizado."
     }
   },
   "invite": {
@@ -398,15 +449,167 @@
     "loading": "Conferindo o convite…",
     "invitedTo": "Você foi convidado para entrar em",
     "expires": "Convite válido até {{date}}.",
-    "request": "Pedir para entrar",
-    "requesting": "Enviando pedido…",
-    "requested": "Pedido enviado. Quem administra o grupo vai decidir se você entra.",
-    "pending": "Você já tem um pedido em análise para este grupo.",
+    "request": "Entrar no grupo",
+    "requesting": "Entrando…",
+    "joined": "Você entrou em {{group}}.",
+    "wrongEmail": "Este convite foi enviado para outro e-mail. Entre com o endereço que recebeu o convite.",
+    "full": "Este grupo já está cheio (50 participantes).",
+    "limit": "Você atingiu o limite de grupos do seu plano.",
     "alreadyMember": "Você já participa deste grupo.",
     "notFound": "Este convite não existe. Confira o link com quem te convidou.",
     "expired": "Este convite expirou. Peça um novo a quem administra o grupo.",
     "needSignIn": "Entre na sua conta para ver este convite.",
     "signIn": "Entrar",
     "toHome": "Ir para o início"
+  },
+  "onboarding": {
+    "loading": "Preparando sua primeira vez…",
+    "firstTitle": "Crie seu primeiro grupo",
+    "firstLead": "Um espaço para ficar perto de quem importa. Leva um minuto, e você pode mudar tudo depois.",
+    "createTitle": "Novo grupo",
+    "createLead": "Escolha para que ele é e dê um nome.",
+    "groupQuestion": "Para que é este grupo?",
+    "purposeCouple": "Para nós dois",
+    "purposeCoupleHelp": "Um cantinho para duas pessoas, com calendário ligado.",
+    "purposeFriends": "Para amigos",
+    "purposeFriendsHelp": "Uma turma para combinar e conversar.",
+    "nameLabel": "Nome do grupo",
+    "skip": "Pular por agora",
+    "cancel": "Cancelar",
+    "create": "Criar grupo",
+    "saving": "Salvando…"
+  },
+  "profile": {
+    "title": "Meu perfil",
+    "lead": "É assim que você aparece para as outras pessoas.",
+    "back": "Voltar ao início",
+    "name": "Nome",
+    "email": "E-mail",
+    "verified": "E-mail confirmado",
+    "notVerified": "E-mail ainda não confirmado",
+    "memberSince": "Na Hearthy desde {{date}}",
+    "loading": "Carregando seu perfil…",
+    "error": "Não deu para carregar seu perfil. Tente de novo.",
+    "retry": "Tentar de novo"
+  },
+  "path": {
+    "label": "Caminho",
+    "home": "Início",
+    "back": "Voltar",
+    "login": "Entrar",
+    "signup": "Criar conta",
+    "welcome": "Bem-vindo",
+    "profile": "Perfil",
+    "settings": "Configurações",
+    "invite": "Convite",
+    "verify": "Verificar e-mail",
+    "terms": "Termos de uso",
+    "privacy": "Privacidade",
+    "notFound": "Página não encontrada"
+  },
+  "footerPrivate": {
+    "brand": "Hearthy",
+    "madeBy": "desenvolvido com carinho por",
+    "company": "Coutinho Labs",
+    "terms": "Termos de uso",
+    "privacy": "Privacidade"
+  },
+  "legal": {
+    "acceptLabel": "Li e aceito os",
+    "acceptAnd": "e a",
+    "acceptRequired": "Marque a caixa para aceitar os termos e a política de privacidade.",
+    "view": "Ver termos e privacidade",
+    "updated": "Última atualização: 27 de dezembro de 2026. Versão de rascunho, em revisão jurídica."
+  },
+  "toast": {
+    "close": "Fechar aviso"
+  },
+  "tour": {
+    "stepOf": "Passo {{current}} de {{total}}",
+    "next": "Próximo",
+    "back": "Voltar",
+    "skip": "Pular",
+    "finish": "Concluir",
+    "close": "Fechar",
+    "steps": {
+      "welcome": {
+        "title": "Boas-vindas ao Hearthy",
+        "body": "Este é o seu espaço. Vamos juntos em poucos passos, e você pode pular a qualquer momento."
+      },
+      "newGroup": {
+        "title": "Novo grupo",
+        "body": "Crie um espaço para casal, amigos ou família. É daqui que tudo começa.",
+        "tip": "Toque em Novo grupo para criar o primeiro."
+      },
+      "spark": {
+        "title": "Spark",
+        "body": "Aqui fica o seu saldo de Spark, a moeda do Hearthy.",
+        "tip": "Fique de olho nele por aqui."
+      },
+      "store": {
+        "title": "Loja",
+        "body": "Itens para enfeitar o seu cantinho. Ainda em breve.",
+        "tip": "Vai aparecer aqui quando abrir."
+      },
+      "notifications": {
+        "title": "Avisos",
+        "body": "Tudo o que acontece nos seus grupos aparece aqui.",
+        "tip": "Toque no sino para ver."
+      },
+      "profile": {
+        "title": "Perfil",
+        "body": "Sua conta, idioma e configurações ficam aqui.",
+        "tip": "Toque na sua foto para abrir o menu."
+      },
+      "stage": {
+        "title": "Seus grupos",
+        "body": "Gire o anel ou arraste para trocar de grupo. O do centro é o que você está vendo.",
+        "tip": "Arraste o anel para o lado."
+      },
+      "list": {
+        "title": "Lista de grupos",
+        "body": "Todos os seus grupos numa lista só.",
+        "tip": "Toque em Todos os grupos para abrir."
+      },
+      "edit": {
+        "title": "Editar ordem",
+        "body": "Fixe os grupos que mais usa e mude a ordem deles.",
+        "tip": "Toque em Editar ordem para experimentar."
+      },
+      "letters": {
+        "title": "Cartas",
+        "body": "Mensagens escritas com calma, para ler depois.",
+        "tip": "Toque em Cartas para conhecer."
+      },
+      "done": {
+        "title": "Pronto!",
+        "body": "É isso. Agora crie o seu grupo e chame quem importa."
+      }
+    },
+    "tryLabel": "Tente:"
+  },
+  "resetPassword": {
+    "title": "Redefinir senha",
+    "lead": "Informe o e-mail da conta. Se ela existir, mandamos um código de 6 números para você criar uma nova senha.",
+    "sendCode": "Enviar código",
+    "codeLead": "Digite o código de 6 números enviado para {{email}} e escolha sua nova senha.",
+    "newPassword": "Nova senha",
+    "submit": "Redefinir senha",
+    "back": "Voltar para entrar"
+  },
+  "cookieNotice": {
+    "label": "Aviso de cookies",
+    "text": "Usamos cookies necessários para manter sua sessão, o idioma e o tema. Com sua permissão, também coletamos dados de uso anônimos (páginas e cliques, sem identificar você) para melhorar o Hearthy.",
+    "necessaryOnly": "Só os necessários",
+    "acceptAll": "Aceitar todos"
+  },
+  "forms": {
+    "example": "Ex.: {{value}}",
+    "email": "ana@exemplo.com",
+    "name": "Ana Souza",
+    "group": "Família Silva",
+    "code": "123456",
+    "password": "10 caracteres ou mais",
+    "currentPassword": "sua senha da conta"
   }
 }

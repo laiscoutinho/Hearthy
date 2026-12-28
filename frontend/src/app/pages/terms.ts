@@ -3,11 +3,12 @@ import { RouterLink } from '@angular/router';
 
 import { I18n } from '../i18n/i18n.service';
 
+/** Termos de uso. Pública: quem ainda não tem conta precisa ler antes de aceitar. */
 @Component({
   selector: 'app-terms',
   imports: [RouterLink],
   templateUrl: './terms.html',
-  styleUrl: './page.css',
+  styleUrl: './legal.css',
 })
 export class Terms {
   protected readonly i18n = inject(I18n);

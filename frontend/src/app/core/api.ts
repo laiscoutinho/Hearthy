@@ -3,8 +3,17 @@
  * Requisições que alteram dados levam o cookie `hearthy_csrf` de volta no cabeçalho `X-CSRF-Token`.
  */
 
-/** Endereço do backend local. Em homologação, vira variável de build. */
-export const API_BASE = 'http://localhost:8080/v1';
+/** Hosts de desenvolvimento local. O backend local responde na mesma máquina, na porta 8080. */
+const LOCAL_HOSTS = ['localhost', '127.0.0.1'];
+
+/**
+ * Endereço do backend. Em `localhost` ou `127.0.0.1` usa o backend local, no mesmo host da página
+ * (assim a origem continua a mesma para CORS e cookies); em qualquer outro host usa a API publicada.
+ */
+const API_BASE =
+  typeof window !== 'undefined' && LOCAL_HOSTS.includes(window.location.hostname)
+    ? `http://${window.location.hostname}:8080/v1`
+    : 'https://api-hearthy.coutinholabs.com/v1';
 
 const CSRF_COOKIE = 'hearthy_csrf';
 const CSRF_HEADER = 'X-CSRF-Token';
@@ -46,7 +55,12 @@ async function ensureCsrfCookie(): Promise<string> {
  * Envia uma requisição JSON com cookies. Lança `ApiError` em qualquer resposta de erro.
  * A resposta de sucesso é devolvida sem ler o corpo, porque as rotas de autenticação respondem 202 ou 204.
  */
-export async function apiRequest(method: string, path: string, body?: unknown): Promise<Response> {
+export async function apiRequest(
+  method: string,
+  path: string,
+  body?: unknown,
+  options: { keepalive?: boolean } = {},
+): Promise<Response> {
   const headers: Record<string, string> = {};
   if (body !== undefined) {
     headers['Content-Type'] = 'application/json';
@@ -62,6 +76,8 @@ export async function apiRequest(method: string, path: string, body?: unknown): 
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
       credentials: 'include',
+      // keepalive deixa a requisição terminar mesmo quando a aba está sendo fechada.
+      keepalive: options.keepalive ?? false,
     });
   } catch {
     throw new ApiError(0, 'NETWORK');

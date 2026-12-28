@@ -1,0 +1,16 @@
+@let t = i18n.text().cookieNotice;
+
+@if (consent.choice() === null) {
+  <section class="cookie-notice" [attr.aria-label]="t.label">
+    <p>
+      {{ t.text }}
+      <a routerLink="/privacy">{{ i18n.text().footer.privacy }}</a>
+    </p>
+    <div class="cookie-notice__actions">
+      <button type="button" class="button secondary" data-no-track (click)="consent.choose('necessary')">
+        {{ t.necessaryOnly }}
+      </button>
+      <button type="button" class="button" data-no-track (click)="consent.choose('all')">{{ t.acceptAll }}</button>
+    </div>
+  </section>
+}

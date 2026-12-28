@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { Toasts } from '../core/toast';
 import { provideI18n } from '../i18n/i18n.providers';
 import { Login } from './login';
 
@@ -12,9 +13,12 @@ describe('Login', () => {
 
   const query = <T extends Element = HTMLElement>(selector: string) => page.querySelector<T>(selector)!;
 
-  function fill(email: string, password: string): void {
+  function fill(email: string, password: string, accept = true): void {
     query<HTMLInputElement>('#login-email').value = email;
     query<HTMLInputElement>('#login-password').value = password;
+    const terms = query<HTMLInputElement>('input[name="terms"]');
+    terms.checked = accept;
+    terms.dispatchEvent(new Event('change'));
   }
 
   function submitForm(): void {
@@ -35,6 +39,18 @@ describe('Login', () => {
     vi.unstubAllGlobals();
   });
 
+  it('não envia enquanto os termos não forem aceitos', async () => {
+    document.cookie = 'hearthy_csrf=t; path=/';
+    fill('ana@example.com', 'senha-forte-123', false);
+
+    submitForm();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(TestBed.inject(Toasts).items().at(-1)?.message).toContain('Tick the box');
+  });
+
   it('mostra o erro do backend com o texto do idioma atual', async () => {
     document.cookie = 'hearthy_csrf=t; path=/';
     fetchMock.mockResolvedValue(new Response(JSON.stringify({ code: 'INVALID_CREDENTIALS' }), { status: 401 }));
@@ -43,8 +59,50 @@ describe('Login', () => {
     submitForm();
     await fixture.whenStable();
 
-    const alert = query('[role="alert"]');
-    expect(alert.textContent).toContain("Email or password doesn't match");
+    expect(TestBed.inject(Toasts).items().at(-1)?.message).toContain("Email or password doesn't match");
+    expect(page.querySelector('.form-error')).toBeNull();
+  });
+
+  it('avisa quando o e-mail não tem conta', async () => {
+    document.cookie = 'hearthy_csrf=t; path=/';
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ code: 'ACCOUNT_NOT_FOUND' }), { status: 404 }));
+    fill('ninguem@example.com', 'senha-forte-123');
+
+    submitForm();
+    await fixture.whenStable();
+
+    expect(TestBed.inject(Toasts).items().at(-1)?.message).toContain("couldn't find an account");
+  });
+
+  it('avisa com toast quando e-mail ou senha estão vazios, sem enviar', async () => {
+    document.cookie = 'hearthy_csrf=t; path=/';
+    fill('', 'senha-forte-123');
+
+    submitForm();
+    await fixture.whenStable();
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(TestBed.inject(Toasts).items().at(-1)?.message).toContain('Fill in your email and password');
+  });
+
+  it('avisa com toast quando o e-mail não tem formato válido, sem enviar', async () => {
+    document.cookie = 'hearthy_csrf=t; path=/';
+    fill('ana arroba example.com', 'senha-forte-123');
+
+    submitForm();
+    await fixture.whenStable();
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(TestBed.inject(Toasts).items().at(-1)?.message).toContain('name@example.com');
+  });
+
+  it('o formulário não usa a validação nativa do navegador', () => {
+    expect(query<HTMLFormElement>('form').noValidate).toBe(true);
+  });
+
+  it('tem o link para recuperar a senha', () => {
+    const link = query<HTMLAnchorElement>('a[href="/recuperar-senha"]');
+    expect(link.textContent?.trim()).toBe('Forgot my password');
   });
 
   it('desabilita o botão enquanto envia e não reenvia', async () => {

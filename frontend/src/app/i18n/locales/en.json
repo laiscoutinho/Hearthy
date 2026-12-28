@@ -8,7 +8,7 @@
     "lead": "Hearthy is a private online space for your couple, your friends or your family. Share moments, play together, write letters and keep every memory in one warm place.",
     "cta": "Enter Hearthy",
     "secondary": "See what you will find inside",
-    "note": "There will be a free plan. Groups are closed: only people the admin invites and approves get in.",
+    "note": "There will be a free plan. Closed groups are joined only by an email invite; public groups are joined by link.",
     "imageAlt": "A campfire seen from above, shaped like the three circles of the Hearthy logo, with people gathered around it"
   },
   "feelings": {
@@ -147,7 +147,7 @@
       },
       {
         "title": "Call your people",
-        "body": "Send an invite link. The group admin approves who gets in."
+        "body": "Send an invite link or an email invite. Whoever creates the group becomes its admin."
       },
       {
         "title": "Stay around it",
@@ -176,7 +176,7 @@
   "safety": {
     "title": "A safer place to be yourself",
     "items": [
-      "You only get into a group after its admin approves you.",
+      "You join a group through the email invite or the link, depending on the group type.",
       "Your Spark balance and your items are private unless you choose to show them.",
       "You can block people and report users, groups or content.",
       "You can export your data as a ZIP file."
@@ -256,7 +256,22 @@
   },
   "header": {
     "access": "Sign in",
-    "home": "Hearthy, home page"
+    "home": "Hearthy, home page",
+    "newGroup": "New group",
+    "spark": "{{count}} Spark",
+    "sparkLabel": "Spark: {{count}}",
+    "store": "Store",
+    "notifications": "Notifications",
+    "notificationsCount": "Notifications, {{count}} to see",
+    "profile": "Profile",
+    "menuProfile": "My profile",
+    "menuSettings": "Settings",
+    "menuSignOut": "Sign out",
+    "themeToLight": "Light theme",
+    "themeToDark": "Dark theme",
+    "accountMenu": "Account menu",
+    "brandAlt": "Hearthy",
+    "sparkName": "Spark"
   },
   "auth": {
     "imageAlt": "A happy couple looking at a phone with the Hearthy logo, warm light around them",
@@ -267,7 +282,12 @@
     "or": "or",
     "google": "Continue with Google",
     "showPassword": "Show password",
-    "hidePassword": "Hide password"
+    "hidePassword": "Hide password",
+    "nameInvalid": "Enter your name, with 2 to 60 characters.",
+    "emailInvalid": "Enter a valid email.",
+    "passwordHint": "Use 10 to 128 characters.",
+    "passwordInvalid": "The password must have 10 to 128 characters.",
+    "googleSoon": "Coming soon"
   },
   "login": {
     "title": "Sign in to Hearthy",
@@ -275,7 +295,8 @@
     "submit": "Sign in",
     "noAccount": "New here?",
     "createLink": "Create an account",
-    "back": "Back to the home page"
+    "back": "Back to the home page",
+    "forgotLink": "Forgot my password"
   },
   "signup": {
     "title": "Create your account",
@@ -286,6 +307,15 @@
     "loginLink": "Sign in",
     "back": "Back to the home page"
   },
+  "confirmCode": {
+    "label": "6-digit code",
+    "hint": "It is valid for 30 minutes. Didn't get it? Check your spam folder.",
+    "submit": "Confirm email",
+    "resend": "Resend code",
+    "emailLabel": "Account email",
+    "next": "Continue",
+    "verifyLead": "Enter the account email and the 6-digit code sent to it."
+  },
   "footer": {
     "tagline": "A warm, private place for the people you love.",
     "explore": "Explore",
@@ -293,10 +323,10 @@
     "more": "More",
     "terms": "Terms of use",
     "privacy": "Privacy",
-    "coutinhoLabs": "Coutinho Lab’s website",
+    "coutinhoLabs": "Coutinho Labs website",
     "feedback": "Send feedback",
     "soon": "coming soon",
-    "ecosystem": "Hearthy is part of the Coutinho Lab’s ecosystem."
+    "ecosystem": "Hearthy is part of the Coutinho Labs ecosystem."
   },
   "notFound": {
     "title": "This fire went out",
@@ -347,7 +377,15 @@
     "loadError": "We could not load your groups. Try again.",
     "retry": "Try again",
     "needSignIn": "Your session has expired. Sign in again to see your groups.",
-    "signIn": "Sign in"
+    "signIn": "Sign in",
+    "emptyTitle": "Your little corner is still empty",
+    "emptyLead": "A group is where you talk, plan and keep memories together. Create the first one, or join with someone’s invite.",
+    "emptyCreate": "Create my first group",
+    "emptyInviteHelp": "Invites arrive as a link. Open the link and ask to join.",
+    "accountMenu": "Account menu",
+    "menuProfile": "My profile",
+    "menuSettings": "Settings",
+    "menuSignOut": "Sign out"
   },
   "terms": {
     "title": "Terms of use",
@@ -360,18 +398,24 @@
   },
   "feedback": {
     "INVALID_CREDENTIALS": "Email or password doesn't match. Check and try again.",
-    "EMAIL_NOT_VERIFIED": "Confirm your email before signing in. The link is in your inbox.",
+    "EMAIL_NOT_VERIFIED": "Confirm your email before signing in. The 6-digit code is in your inbox.",
     "ACCOUNT_LOCKED": "Too many failed attempts. Wait 15 minutes and try again.",
     "RATE_LIMITED": "Too many attempts. Wait a moment and try again.",
     "VALIDATION_FAILED": "Check the fields. The password needs 10 to 128 characters.",
     "NETWORK": "Could not reach the server. Check your connection and try again.",
     "UNKNOWN": "Something went wrong. Try again in a moment.",
-    "signupSent": "We sent a confirmation link to {{email}}. Open the email to activate your account.",
+    "signupSent": "We sent a 6-digit code to {{email}}. Type it below to activate your account.",
     "verifyTitle": "Confirm your email",
-    "verifying": "Confirming your email…",
-    "verified": "Email confirmed. You can sign in now.",
-    "verifyFailed": "This link is invalid or has expired. Sign in to request a new one.",
-    "toLogin": "Go to sign in"
+    "verified": "All set, your account is confirmed. Glad to have you here!",
+    "CODE_INVALID": "Invalid or expired code. Check the digits or ask for a new one.",
+    "codeFormat": "The code has 6 digits.",
+    "codeResent": "New code sent. Check your inbox.",
+    "ACCOUNT_NOT_FOUND": "We couldn't find an account with this email. Check the address or create an account.",
+    "EMAIL_TAKEN": "This email already has an account. Sign in or reset your password.",
+    "resetRequested": "If this email has an account, we sent a 6-digit code to it.",
+    "passwordChanged": "All set, your password was changed. Glad to have you back!",
+    "fieldsRequired": "Fill in your email and password to sign in.",
+    "emailFormat": "Check your email. It needs the format name@example.com."
   },
   "settings": {
     "title": "Settings",
@@ -391,6 +435,13 @@
       "JOIN_APPROVED": "Request approved",
       "DELETION_WARNING": "Group scheduled for deletion",
       "ACCOUNT_LOCKED": "Account locked after too many attempts"
+    },
+    "language": {
+      "title": "Language",
+      "lead": "Choose the site language. You can also follow your device's language.",
+      "legend": "Site language",
+      "system": "Follow my device",
+      "saved": "Language updated."
     }
   },
   "invite": {
@@ -398,15 +449,167 @@
     "loading": "Checking the invite…",
     "invitedTo": "You were invited to join",
     "expires": "Invite valid until {{date}}.",
-    "request": "Ask to join",
-    "requesting": "Sending request…",
-    "requested": "Request sent. Someone who manages the group will decide whether you can join.",
-    "pending": "You already have a request under review for this group.",
+    "request": "Join group",
+    "requesting": "Joining…",
+    "joined": "You joined {{group}}.",
+    "wrongEmail": "This invite was sent to another e-mail. Sign in with the address that received it.",
+    "full": "This group is already full (50 participants).",
+    "limit": "You have reached the limit of groups for your plan.",
     "alreadyMember": "You are already in this group.",
     "notFound": "This invite does not exist. Check the link with the person who invited you.",
     "expired": "This invite has expired. Ask the group's admin for a new one.",
     "needSignIn": "Sign in to your account to see this invite.",
     "signIn": "Sign in",
     "toHome": "Go to home"
+  },
+  "onboarding": {
+    "loading": "Preparing your first visit…",
+    "firstTitle": "Create your first group",
+    "firstLead": "A space to stay close to who matters. It takes a minute, and you can change everything later.",
+    "createTitle": "New group",
+    "createLead": "Choose what it is for and give it a name.",
+    "groupQuestion": "What is this group for?",
+    "purposeCouple": "For the two of us",
+    "purposeCoupleHelp": "A corner for two, with the calendar on.",
+    "purposeFriends": "For friends",
+    "purposeFriendsHelp": "A crew to plan and chat.",
+    "nameLabel": "Group name",
+    "skip": "Skip for now",
+    "cancel": "Cancel",
+    "create": "Create group",
+    "saving": "Saving…"
+  },
+  "profile": {
+    "title": "My profile",
+    "lead": "This is how you appear to other people.",
+    "back": "Back to home",
+    "name": "Name",
+    "email": "Email",
+    "verified": "Email confirmed",
+    "notVerified": "Email not confirmed yet",
+    "memberSince": "On Hearthy since {{date}}",
+    "loading": "Loading your profile…",
+    "error": "We could not load your profile. Try again.",
+    "retry": "Try again"
+  },
+  "path": {
+    "label": "Path",
+    "home": "Home",
+    "back": "Back",
+    "login": "Sign in",
+    "signup": "Create account",
+    "welcome": "Welcome",
+    "profile": "Profile",
+    "settings": "Settings",
+    "invite": "Invite",
+    "verify": "Verify email",
+    "terms": "Terms of use",
+    "privacy": "Privacy",
+    "notFound": "Page not found"
+  },
+  "footerPrivate": {
+    "brand": "Hearthy",
+    "madeBy": "made with care by",
+    "company": "Coutinho Labs",
+    "terms": "Terms of use",
+    "privacy": "Privacy"
+  },
+  "legal": {
+    "acceptLabel": "I have read and accept the",
+    "acceptAnd": "and the",
+    "acceptRequired": "Tick the box to accept the terms and the privacy policy.",
+    "view": "View terms and privacy",
+    "updated": "Last updated: December 27, 2026. Draft version, under legal review."
+  },
+  "toast": {
+    "close": "Close message"
+  },
+  "tour": {
+    "stepOf": "Step {{current}} of {{total}}",
+    "next": "Next",
+    "back": "Back",
+    "skip": "Skip",
+    "finish": "Finish",
+    "close": "Close",
+    "steps": {
+      "welcome": {
+        "title": "Welcome to Hearthy",
+        "body": "This is your space. Let's go through a few steps together, and you can skip at any time."
+      },
+      "newGroup": {
+        "title": "New group",
+        "body": "Create a space for a couple, friends or family. Everything starts here.",
+        "tip": "Tap New group to create your first one."
+      },
+      "spark": {
+        "title": "Spark",
+        "body": "This is your Spark balance, the currency of Hearthy.",
+        "tip": "Keep an eye on it here."
+      },
+      "store": {
+        "title": "Store",
+        "body": "Items to decorate your corner. Coming soon.",
+        "tip": "It will show up here when it opens."
+      },
+      "notifications": {
+        "title": "Notices",
+        "body": "Everything that happens in your groups shows up here.",
+        "tip": "Tap the bell to see them."
+      },
+      "profile": {
+        "title": "Profile",
+        "body": "Your account, language and settings live here.",
+        "tip": "Tap your profile to open the menu."
+      },
+      "stage": {
+        "title": "Your groups",
+        "body": "Spin the ring or drag it to switch groups. The one in the centre is the one you are viewing.",
+        "tip": "Drag the ring to the side."
+      },
+      "list": {
+        "title": "Group list",
+        "body": "All your groups in one list.",
+        "tip": "Tap All groups to open it."
+      },
+      "edit": {
+        "title": "Edit order",
+        "body": "Pin the groups you use most and change their order.",
+        "tip": "Tap Edit order to try it."
+      },
+      "letters": {
+        "title": "Letters",
+        "body": "Messages written calmly, to read later.",
+        "tip": "Tap Letters to take a look."
+      },
+      "done": {
+        "title": "All set!",
+        "body": "That's it. Now create your group and invite the people who matter."
+      }
+    },
+    "tryLabel": "Try:"
+  },
+  "resetPassword": {
+    "title": "Reset password",
+    "lead": "Enter the account email. If it exists, we'll send a 6-digit code so you can create a new password.",
+    "sendCode": "Send code",
+    "codeLead": "Type the 6-digit code sent to {{email}} and choose your new password.",
+    "newPassword": "New password",
+    "submit": "Reset password",
+    "back": "Back to sign in"
+  },
+  "cookieNotice": {
+    "label": "Cookie notice",
+    "text": "We use necessary cookies to keep your session, language and theme. With your permission, we also collect anonymous usage data (pages and clicks, without identifying you) to improve Hearthy.",
+    "necessaryOnly": "Only necessary",
+    "acceptAll": "Accept all"
+  },
+  "forms": {
+    "example": "E.g.: {{value}}",
+    "email": "ana@example.com",
+    "name": "Ana Souza",
+    "group": "Silva Family",
+    "code": "123456",
+    "password": "10 characters or more",
+    "currentPassword": "your account password"
   }
 }

@@ -8,16 +8,18 @@
       <h1 id="login-title">{{ t.login.title }}</h1>
       <p class="lead">{{ t.login.lead }}</p>
 
-      <form class="fields" (submit)="submit($event)" [attr.aria-busy]="pending()">
+      <form class="fields" novalidate (submit)="submit($event)" [attr.aria-busy]="pending()">
         <div class="field">
-          <label for="login-email">{{ t.auth.email }}</label>
-          <input id="login-email" type="email" name="email" autocomplete="email" required />
+          <label for="login-email">{{ t.auth.email }} <span class="req" aria-hidden="true">*</span></label>
+          <input id="login-email" type="email" name="email" autocomplete="email" required
+            [placeholder]="i18n.format('forms.example', { value: t.forms.email })" />
         </div>
         <div class="field">
-          <label for="login-password">{{ t.auth.password }}</label>
+          <label for="login-password">{{ t.auth.password }} <span class="req" aria-hidden="true">*</span></label>
           <div class="password">
             <input id="login-password" [type]="showPassword() ? 'text' : 'password'" name="password"
-              autocomplete="current-password" required />
+              autocomplete="current-password" required
+              [placeholder]="i18n.format('forms.example', { value: t.forms.currentPassword })" />
             <button type="button" class="toggle" [attr.aria-pressed]="showPassword()"
               [attr.aria-label]="showPassword() ? t.auth.hidePassword : t.auth.showPassword"
               (click)="togglePassword()">
@@ -35,9 +37,14 @@
             </button>
           </div>
         </div>
-        @if (errorCode(); as code) {
-          <p class="form-error" role="alert">{{ message(code) }}</p>
-        }
+        <p class="field-hint forgot"><a routerLink="/recuperar-senha">{{ t.login.forgotLink }}</a></p>
+        <label class="terms-check">
+          <input type="checkbox" name="terms" required [checked]="termsAccepted()" (change)="termsAccepted.set($any($event.target).checked)" />
+          <span>
+            <span class="req" aria-hidden="true">*</span> {{ t.legal.acceptLabel }} <a routerLink="/terms">{{ t.footer.terms }}</a>
+            {{ t.legal.acceptAnd }} <a routerLink="/privacy">{{ t.footer.privacy }}</a>
+          </span>
+        </label>
         <button type="submit" class="button submit" [disabled]="pending()" [attr.aria-busy]="pending()">
           {{ t.login.submit }}
         </button>
@@ -59,7 +66,6 @@
         {{ t.login.noAccount }}
         <a routerLink="/cadastro">{{ t.login.createLink }}</a>
       </p>
-      <a class="back" routerLink="/">{{ t.login.back }}</a>
     </div>
   </div>
 </section>

@@ -17,18 +17,34 @@
   transform: none;
 }
 
-/* Cabeçalho fixo com vidro: o fundo aparece por trás, como uma película leve. */
+/* Cabeçalho fixo e opaco: o conteúdo da página não aparece por trás dele. */
 .site-header {
   position: sticky;
   top: 0;
   z-index: 50;
-  background: rgb(255 255 255 / 58%);
-  backdrop-filter: blur(16px) saturate(160%);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
-  border-bottom: 1px solid rgb(255 255 255 / 55%);
-  box-shadow:
-    0 1px 0 rgb(11 11 11 / 6%),
-    0 12px 28px -22px rgb(11 11 11 / 60%);
+  background: var(--color-header-bg);
+  border-bottom: 1px solid var(--color-header-line);
+  box-shadow: 0 12px 28px -22px rgb(0 0 0 / 60%);
+}
+
+/* Landing: o cabeçalho fica fixo por cima do hero, sem faixa escura no topo. */
+.site-header.is-transparent {
+  position: fixed;
+  inset: 0 0 auto;
+  background: transparent;
+  border-bottom-color: transparent;
+  box-shadow: none;
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+/* Ao rolar a landing, o cabeçalho ganha o fundo do tema para não se misturar ao conteúdo. */
+.site-header.is-transparent.is-scrolled {
+  background: var(--color-header-bg);
+  border-bottom-color: var(--color-header-line);
+  box-shadow: 0 12px 28px -22px rgb(0 0 0 / 60%);
 }
 
 .header {
@@ -65,13 +81,13 @@
   padding-inline: var(--space-2);
   border-color: transparent;
   background: transparent;
-  color: var(--color-black);
+  color: var(--color-text);
   font-weight: 600;
 }
 
 .button.ghost:hover {
   border-color: transparent;
-  background: rgb(11 11 11 / 6%);
+  background: rgb(127 127 127 / 14%);
 }
 
 /* Tela inicial: ocupa a janela inteira, sem a margem do site. */

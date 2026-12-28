@@ -9,23 +9,23 @@
   gap: 0.35rem;
   min-height: 2.5rem;
   padding: 0.2rem 0.5rem 0.2rem 0.3rem;
-  border: 1px solid rgb(11 11 11 / 18%);
+  border: 1px solid var(--color-header-line);
   border-radius: 999px;
   background: transparent;
-  color: var(--color-black);
+  color: var(--color-text);
   font: 600 0.9rem var(--font-body);
   cursor: pointer;
   transition: background-color 0.25s ease, border-color 0.25s ease;
 }
 
 .trigger:hover {
-  border-color: rgb(11 11 11 / 35%);
-  background: rgb(255 255 255 / 60%);
+  border-color: var(--color-line);
+  background: rgb(127 127 127 / 14%);
 }
 
 .trigger[aria-expanded='true'] {
-  border-color: rgb(11 11 11 / 35%);
-  background: rgb(255 255 255 / 85%);
+  border-color: var(--color-line);
+  background: rgb(127 127 127 / 20%);
 }
 
 .chevron {
@@ -51,12 +51,11 @@
   min-width: 15rem;
   margin: 0;
   padding: 0.35rem;
-  border: 1px solid rgb(255 255 255 / 70%);
+  border: 1px solid var(--color-line);
   border-radius: 1rem;
-  background: rgb(255 255 255 / 82%);
-  backdrop-filter: blur(16px) saturate(160%);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
-  box-shadow: 0 1rem 2.5rem -0.5rem rgb(11 11 11 / 22%);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: 0 1rem 2.5rem -0.5rem rgb(0 0 0 / 35%);
   list-style: none;
 }
 
@@ -73,11 +72,11 @@
 
 .option:hover,
 .option:focus-visible {
-  background: #fff1da;
+  background: rgb(127 127 127 / 16%);
 }
 
 .option[aria-selected='true'] {
-  color: var(--color-rust);
+  color: var(--color-accent-text);
 }
 
 .check {

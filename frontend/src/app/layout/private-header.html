@@ -1,0 +1,83 @@
+@let t = i18n.text().header;
+<header class="private-header" [class.is-light]="light()">
+  <div class="container bar">
+    <a class="logo" routerLink="/inicio" [attr.aria-label]="t.brandAlt">
+      <img class="logo-dark" src="brand/hearthy-logo-escuro.png" width="682" height="253" alt="" />
+      <img class="logo-light" src="brand/hearthy-logo-claro.png" width="682" height="253" alt="" />
+    </a>
+
+    <div class="actions">
+      <a class="pill is-primary" routerLink="/bem-vindo" data-tour="new-group">{{ t.newGroup }}</a>
+
+      @if (showTheme()) {
+        <app-theme-toggle />
+      }
+
+      <button type="button" class="spark" data-tour="spark" [attr.aria-label]="i18n.format('header.sparkLabel', { count: status.sparkBalance() })" [attr.data-tip]="t.sparkName">
+        <img src="brand/hearthy-icone-chama.png" width="512" height="512" alt="" />
+        <span aria-hidden="true">{{ status.sparkBalance() }}</span>
+      </button>
+
+      <button type="button" class="icon-button" data-tour="store" [attr.aria-label]="t.store" [attr.data-tip]="t.store">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9h16l-1.2 10H5.2L4 9Z M8 9V7a4 4 0 0 1 8 0v2" /></svg>
+      </button>
+
+      <button
+        type="button"
+        class="icon-button"
+        data-tour="notifications"
+        [attr.aria-label]="status.unreadCount() === 0 ? t.notifications : i18n.format('header.notificationsCount', { count: status.unreadCount() })"
+        [attr.data-tip]="t.notifications"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16Z" />
+          <path d="M10 21h4" />
+        </svg>
+        @if (status.unreadCount() > 0) {
+          <span class="badge" aria-hidden="true">{{ status.unreadCount() }}</span>
+        }
+      </button>
+
+      <div class="account">
+        <button
+          type="button"
+          class="icon-button"
+          data-tour="profile"
+          aria-haspopup="menu"
+          [attr.aria-expanded]="accountOpen()"
+          [attr.aria-label]="t.accountMenu"
+          [attr.data-tip]="t.profile"
+          (click)="toggleAccount()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="9" r="3.5" />
+            <path d="M5 20c1.2-3.2 3.8-5 7-5s5.8 1.8 7 5" />
+          </svg>
+        </button>
+        @if (accountOpen()) {
+          <ul class="menu" role="menu" [attr.aria-label]="t.accountMenu" (keydown.escape)="closeAccount()">
+            <li role="none">
+              <a role="menuitem" class="menu-item" routerLink="/perfil" (click)="closeAccount()">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8.5" r="3.5" /><path d="M5 20c1.2-3.2 3.8-5 7-5s5.8 1.8 7 5" /></svg>
+                <span>{{ t.menuProfile }}</span>
+              </a>
+            </li>
+            <li role="none">
+              <a role="menuitem" class="menu-item" routerLink="/configuracoes" (click)="closeAccount()">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h10 M18 7h2 M4 17h2 M10 17h10 M14 5v4 M6 15v4" /></svg>
+                <span>{{ t.menuSettings }}</span>
+              </a>
+            </li>
+            <li role="none">
+              <a role="menuitem" class="menu-item" href="/entrar" (click)="signOut($event)">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 4H5v16h5 M14 8l4 4-4 4 M18 12H9" /></svg>
+                <span>{{ t.menuSignOut }}</span>
+              </a>
+            </li>
+          </ul>
+        }
+      </div>
+
+    </div>
+  </div>
+</header>

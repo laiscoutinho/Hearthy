@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { ShellStatus } from '../core/shell-status';
 import { provideI18n } from '../i18n/i18n.providers';
 import { Home } from './home';
 
@@ -69,7 +70,6 @@ describe('Home', () => {
     )!;
 
   beforeEach(() => {
-    localStorage.clear();
     TestBed.configureTestingModule({ providers: [provideI18n(), provideRouter([])] });
   });
 
@@ -108,7 +108,7 @@ describe('Home', () => {
   it('sem grupos mostra o estado vazio, sem anel nem ficha', async () => {
     await render(json({ data: [], nextCursor: null }));
 
-    expect(page.querySelector('.state')?.textContent).toContain('You are not in any group yet.');
+    expect(page.querySelector('.state')?.textContent).toContain('Your little corner is still empty');
     expect(page.querySelector('.sheet')).toBeNull();
     expect(page.querySelector('.controls')).toBeNull();
   });
@@ -126,7 +126,7 @@ describe('Home', () => {
     button('Try again').click();
     await settle();
 
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[1][0]).toContain('/v1/groups');
     expect(text()).toContain('Nós dois');
   });
 
@@ -139,10 +139,10 @@ describe('Home', () => {
     expect(page.querySelector<HTMLAnchorElement>('a[href="/entrar"]')).not.toBeNull();
   });
 
-  it('o Spark começa em zero, até existir saldo no backend', async () => {
+  it('sem grupos o dock de ações não aparece', async () => {
     await render(json({ data: [], nextCursor: null }));
 
-    expect(page.querySelector('.topbar .spark')?.getAttribute('aria-label')).toBe('0 Spark');
+    expect(page.querySelector('.dock')).toBeNull();
   });
 
   it('mostra o grupo escolhido e no máximo cinco no anel', async () => {
@@ -164,10 +164,10 @@ describe('Home', () => {
     expect(page.querySelector('.sheet .people')).toBeNull();
   });
 
-  it('o sino mostra o total de avisos de todos os grupos', async () => {
+  it('o total de avisos de todos os grupos vai para o cabeçalho do layout', async () => {
     await render(json({ data: SIX_GROUPS, nextCursor: null }));
 
-    expect(page.querySelector('.topbar .badge')?.textContent).toBe('21');
+    expect(TestBed.inject(ShellStatus).unreadCount()).toBe(21);
   });
 
   it('a listagem começa fechada; o modo Editar ordem mostra os botões de fixar', async () => {
@@ -197,19 +197,54 @@ describe('Home', () => {
     expect(page.querySelectorAll('.dock .pin')[1].getAttribute('aria-pressed')).toBe('false');
   });
 
-  it('a tela inicial não mostra o cabeçalho nem o rodapé do site', async () => {
+  it('a tela inicial não tem cabeçalho próprio nem o rodapé do site: quem traz isso é o layout privado', async () => {
     await render(json({ data: SIX_GROUPS, nextCursor: null }));
 
     expect(page.querySelector('.site-header')).toBeNull();
     expect(page.querySelector('app-footer')).toBeNull();
-    expect(page.querySelector('.topbar .icon-button')).not.toBeNull();
+    expect(page.querySelector('app-private-header')).toBeNull();
   });
 
-  it('o cabeçalho traz Spark, loja, perfil e sair junto das ações principais', async () => {
+  it('o dock tem Todos os grupos, Editar ordem e Cartas, com os marcadores do passo a passo', async () => {
     await render(json({ data: SIX_GROUPS, nextCursor: null }));
 
-    expect(page.querySelector('.topbar [aria-label="Store"]')).not.toBeNull();
-    expect(page.querySelector('.topbar [aria-label="Profile"]')).not.toBeNull();
-    expect(page.querySelector('.sheet .enter')?.textContent?.trim()).toBe('Enter group');
+    expect(page.querySelector('.dock [data-tour="list"]')).not.toBeNull();
+    expect(page.querySelector('.dock [data-tour="edit"]')).not.toBeNull();
+    expect(page.querySelector('.dock [data-tour="letters"]')).not.toBeNull();
+    expect(page.querySelector('[data-tour="stage"]')).not.toBeNull();
+  });
+
+  it('onboarding ainda não concluído abre o passo a passo sobre a tela', async () => {
+    await render(
+      json({ data: SIX_GROUPS, nextCursor: null }),
+      json({ completed: false, purpose: null }),
+    );
+
+    expect(page.querySelector('[role="dialog"]')?.textContent).toContain('Welcome to Hearthy');
+  });
+
+  it('pular o passo a passo fecha o balão e marca o onboarding como concluído', async () => {
+    document.cookie = 'hearthy_csrf=t; path=/';
+    await render(
+      json({ data: SIX_GROUPS, nextCursor: null }),
+      json({ completed: false, purpose: null }),
+      json({ onboarding: { completed: true, purpose: null }, group: null }),
+    );
+
+    button('Skip').click();
+    await settle();
+
+    expect(page.querySelector('[role="dialog"]')).toBeNull();
+    const complete = fetchMock.mock.calls.find((call) => String(call[0]).includes('/me/onboarding/complete'));
+    expect(complete?.[1]?.body).toContain('"createFirstGroup":false');
+  });
+
+  it('onboarding já concluído não abre o passo a passo', async () => {
+    await render(
+      json({ data: SIX_GROUPS, nextCursor: null }),
+      json({ completed: true, purpose: 'COUPLE' }),
+    );
+
+    expect(page.querySelector('[role="dialog"]')).toBeNull();
   });
 });

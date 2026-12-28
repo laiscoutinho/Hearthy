@@ -8,6 +8,49 @@
   min-height: 100svh;
 }
 
+/* Telas sem a arte lateral (convite, verificação): o formulário fica no centro da tela. */
+.auth.solo {
+  justify-items: center;
+}
+
+.auth.solo .auth-form {
+  width: min(36rem, 100%);
+}
+
+/* Verificação de e-mail: mensagem no centro exato da tela, sem trilha nem botão de voltar. */
+.auth.solo {
+  align-content: center;
+  min-height: 100svh;
+}
+
+.auth.solo .auth-inner {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  text-align: center;
+}
+
+.terms-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  font-size: 0.95rem;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.terms-check input {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-top: 0.3rem;
+  accent-color: var(--color-rust);
+}
+
+.terms-check a {
+  color: var(--color-accent-text);
+}
+
 .auth-art {
   position: relative;
   isolation: isolate;
@@ -87,10 +130,10 @@ h1 {
 .field input {
   min-height: 3rem;
   padding: 0.6rem 0.9rem;
-  border: 1px solid rgb(11 11 11 / 22%);
+  border: 1px solid var(--color-line);
   border-radius: 0.75rem;
-  background: var(--color-white);
-  color: var(--color-black);
+  background: var(--color-surface);
+  color: var(--color-text);
   font: 500 1rem var(--font-body);
 }
 
@@ -119,13 +162,13 @@ h1 {
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: var(--color-black);
+  color: var(--color-text);
   transform: translateY(-50%);
   cursor: pointer;
 }
 
 .toggle:hover {
-  background: #fff1da;
+  background: rgb(127 127 127 / 16%);
 }
 
 .toggle svg {
@@ -148,7 +191,7 @@ h1 {
   display: flex;
   align-items: center;
   gap: var(--space-1);
-  color: rgb(11 11 11 / 65%);
+  color: var(--color-muted);
   font-size: 0.9rem;
 }
 
@@ -157,7 +200,7 @@ h1 {
   content: '';
   flex: 1;
   height: 1px;
-  background: rgb(11 11 11 / 18%);
+  background: var(--color-line);
 }
 
 .google {
@@ -168,10 +211,10 @@ h1 {
   width: 100%;
   min-height: 3rem;
   padding-inline: 1rem;
-  border: 1px solid rgb(11 11 11 / 22%);
+  border: 1px solid var(--color-line);
   border-radius: 999px;
-  background: var(--color-white);
-  color: var(--color-black);
+  background: var(--color-surface);
+  color: var(--color-text);
   font: 600 1rem var(--font-body);
   cursor: pointer;
   transition: border-color 0.25s ease, background-color 0.25s ease;
@@ -179,7 +222,7 @@ h1 {
 
 .google:hover {
   border-color: rgb(11 11 11 / 45%);
-  background: #fff8ee;
+  background: rgb(127 127 127 / 16%);
 }
 
 .google svg {
@@ -202,13 +245,30 @@ h1 {
 /* Erro e confirmação dos formulários de entrada e cadastro. Cores do tema: texto escuro sobre o fundo claro. */
 .form-error {
   margin: 0;
-  color: var(--color-rust);
+  color: var(--color-error);
   font-weight: 600;
+}
+
+.field-hint {
+  margin: 0;
+  color: var(--color-muted, inherit);
+  font-size: 0.875rem;
+}
+
+/* Marcação de campo obrigatório: asterisco junto do rótulo e legenda no topo do formulário. */
+.req {
+  color: var(--color-accent-text);
+  font-weight: 700;
+}
+
+.field input[aria-invalid='true'] {
+  border-color: var(--color-error);
 }
 
 .sent {
   margin: 0 0 1rem;
-  color: var(--color-cool);
+  color: var(--color-success);
+  font-weight: 600;
 }
 
 /* Convite: nome do grupo e dados em destaque sobre o fundo claro da tela de autenticação. */
@@ -219,6 +279,15 @@ h1 {
 
 .meta {
   margin: 0;
-  color: rgb(11 11 11 / 65%);
+  color: var(--color-muted);
   font-size: 0.9rem;
+}
+
+/* Campo do código de 6 dígitos: números grandes e espaçados, como um cofre de confirmação. */
+.code-input {
+  font-size: 1.75rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.5em;
+  text-align: center;
+  text-indent: 0.5em;
 }

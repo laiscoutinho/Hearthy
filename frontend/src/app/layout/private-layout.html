@@ -1,0 +1,9 @@
+<app-private-header [showTheme]="!isHome()" />
+
+<main id="content" tabindex="-1" [class.fullscreen]="isHome()">
+  <router-outlet />
+</main>
+
+@if (!isHome()) {
+  <app-private-footer />
+}

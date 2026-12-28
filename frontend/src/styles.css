@@ -1,4 +1,4 @@
-/* Tokens de design: seção 2 do contexto. */
+/* Tokens de design: seção 2 do contexto. Escuro é o padrão; o claro vem de [data-theme='light']. */
 :root {
   --color-orange: #ff7a1a;
   --color-amber: #ffb62e;
@@ -6,10 +6,23 @@
   --color-black: #0b0b0b;
   --color-white: #ffffff;
 
-  /* Texto sobre fundo claro usa preto ou ferrugem: laranja e âmbar não têm contraste suficiente. */
-  --color-text: var(--color-black);
-  --color-accent-text: var(--color-rust);
-  --color-focus: var(--color-rust);
+  /* Cores de superfície e texto mudam com o tema. Marca (laranja, âmbar, ferrugem) não muda. */
+  --color-bg: #0b0b0b;
+  --color-surface: #1a1714;
+  --color-text: #f4efe9;
+  --color-muted: #c2b8ae;
+  --color-line: rgb(244 239 233 / 16%);
+  --color-header-bg: #0b0b0b;
+  --color-header-line: rgb(244 239 233 / 12%);
+  --color-tooltip-bg: #f4efe9;
+  --color-tooltip-text: #0b0b0b;
+
+  /* Texto de destaque: ferrugem em fundo claro, laranja claro em fundo escuro (contraste). */
+  --color-accent-text: #ffa15c;
+  --color-error: #ff9a7a;
+  --color-success: #7fd8a0;
+  --color-cool-text: #8fd0dd;
+  --color-focus: var(--color-amber);
 
   --font-title: 'Bricolage Grotesque Variable', system-ui, sans-serif;
   --font-body: 'Manrope Variable', system-ui, sans-serif;
@@ -31,6 +44,24 @@
   --gradient-cool: linear-gradient(135deg, var(--color-cool) 0%, #0f323b 55%, var(--color-black) 100%);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
+  color-scheme: dark;
+}
+
+[data-theme='light'] {
+  --color-bg: #ffffff;
+  --color-surface: #f6f2ed;
+  --color-text: #0b0b0b;
+  --color-muted: #4f463e;
+  --color-line: rgb(11 11 11 / 14%);
+  --color-header-bg: #ffffff;
+  --color-header-line: rgb(11 11 11 / 10%);
+  --color-tooltip-bg: #0b0b0b;
+  --color-tooltip-text: #ffffff;
+  --color-accent-text: var(--color-rust);
+  --color-error: #a8420f;
+  --color-success: #1d7a46;
+  --color-cool-text: #1d4f5c;
+  --color-focus: var(--color-rust);
   color-scheme: light;
 }
 
@@ -47,7 +78,7 @@ html {
 body {
   margin: 0;
   color: var(--color-text);
-  background: var(--color-white);
+  background: var(--color-bg);
   font-family: var(--font-body);
   font-size: 1.0625rem;
   line-height: 1.6;
@@ -89,8 +120,9 @@ p {
   }
 }
 
+/* Largura: o maior entre --content-width e 60vw, nunca acima de 80vw (e nunca mais que a janela menos o espaço). */
 .container {
-  width: min(100% - 2 * var(--space-3), var(--content-width));
+  width: min(100% - 2 * var(--space-3), max(var(--content-width), 60vw), 80vw);
   margin-inline: auto;
 }
 
@@ -137,5 +169,39 @@ section:focus {
   ::view-transition-old(*),
   ::view-transition-new(*) {
     animation: none;
+  }
+}
+
+/* Dica ao passar o mouse ou focar um ícone: o nome do botão, vindo de data-tip. */
+[data-tip] {
+  position: relative;
+}
+
+[data-tip]:hover::after,
+[data-tip]:focus-visible::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: calc(100% + 0.45rem);
+  left: 50%;
+  z-index: 60;
+  transform: translateX(-50%);
+  padding: 0.25rem 0.55rem;
+  border-radius: 0.4rem;
+  background: var(--color-tooltip-bg);
+  color: var(--color-tooltip-text);
+  font: 600 0.8rem / 1.2 var(--font-body);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-tip]:hover::after {
+    animation: tip-in 0.15s var(--ease-out);
+  }
+}
+
+@keyframes tip-in {
+  from {
+    opacity: 0;
   }
 }

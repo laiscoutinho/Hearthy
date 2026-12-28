@@ -1,0 +1,169 @@
+:host {
+  display: block;
+}
+
+/* Cabeçalho fixo no topo: continua visível ao rolar a tela inicial. */
+.private-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--color-header-bg);
+  color: var(--color-text);
+  border-bottom: 1px solid var(--color-header-line);
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  padding-block: var(--space-1);
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+}
+
+.logo img {
+  display: block;
+  height: 2.75rem;
+  width: auto;
+}
+
+/* Logo certa para o tema do cabeçalho: a escura no escuro, a clara no claro. */
+.private-header:not(.is-light) .logo-light,
+.private-header.is-light .logo-dark {
+  display: none;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 2px solid var(--color-orange);
+  border-radius: 999px;
+  background: var(--color-orange);
+  color: var(--color-black);
+  font: 700 0.95rem/1 var(--font-body);
+  text-decoration: none;
+}
+
+.pill:hover {
+  background: var(--color-amber);
+  border-color: var(--color-amber);
+}
+
+.spark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 2.75rem;
+  padding: 0 0.9rem;
+  border: 1px solid rgb(255 182 46 / 0.5);
+  border-radius: 999px;
+  background: rgb(255 182 46 / 0.12);
+  color: var(--color-accent-text);
+  font: 700 1rem/1 var(--font-body);
+  cursor: pointer;
+}
+
+.spark img {
+  width: 1.1rem;
+  height: 1.1rem;
+  object-fit: contain;
+}
+
+.icon-button {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--color-header-line);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.icon-button:hover {
+  background: rgb(127 127 127 / 0.14);
+}
+
+.icon-button svg,
+.menu-item svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.badge {
+  position: absolute;
+  top: -0.2rem;
+  right: -0.2rem;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: var(--color-amber);
+  color: var(--color-black);
+  font: 700 0.75rem/1.25rem var(--font-body);
+  text-align: center;
+}
+
+.account {
+  position: relative;
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  z-index: 70;
+  display: grid;
+  gap: 0.15rem;
+  min-width: 15rem;
+  margin: 0;
+  padding: 0.4rem;
+  list-style: none;
+  border: 1px solid var(--color-header-line);
+  border-radius: 1rem;
+  background: var(--color-surface);
+  box-shadow: 0 1rem 2.5rem rgb(0 0 0 / 0.35);
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0 0.7rem;
+  border-radius: 0.6rem;
+  color: var(--color-text);
+  font: 600 0.95rem/1 var(--font-body);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.menu-item:hover {
+  background: rgb(127 127 127 / 0.14);
+}

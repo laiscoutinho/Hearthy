@@ -1,0 +1,48 @@
+@let t = i18n.text().onboarding;
+<section class="create" aria-labelledby="create-title">
+  <div class="container">
+    <app-page-path
+      [crumbs]="[{ label: i18n.text().path.home, link: '/inicio' }, { label: completed() ? t.createTitle : i18n.text().path.welcome }]"
+      back="/inicio" />
+
+    @if (loading()) {
+      <p class="status" role="status">{{ t.loading }}</p>
+    } @else {
+      <form class="card" (submit)="submit($event)" [attr.aria-busy]="pending()">
+        <h1 id="create-title">{{ completed() ? t.createTitle : t.firstTitle }}</h1>
+        <p class="lead">{{ completed() ? t.createLead : t.firstLead }}</p>
+
+        <fieldset class="choices">
+          <legend>{{ t.groupQuestion }}</legend>
+          <div class="options" role="radiogroup" [attr.aria-label]="t.groupQuestion">
+            <button type="button" class="choice" role="radio" [attr.aria-checked]="purpose() === 'COUPLE'" [class.is-on]="purpose() === 'COUPLE'" (click)="choosePurpose('COUPLE')">
+              <strong>{{ t.purposeCouple }}</strong>
+              <span>{{ t.purposeCoupleHelp }}</span>
+            </button>
+            <button type="button" class="choice" role="radio" [attr.aria-checked]="purpose() === 'FRIENDS'" [class.is-on]="purpose() === 'FRIENDS'" (click)="choosePurpose('FRIENDS')">
+              <strong>{{ t.purposeFriends }}</strong>
+              <span>{{ t.purposeFriendsHelp }}</span>
+            </button>
+          </div>
+        </fieldset>
+
+        <label class="field">
+          <span>{{ t.nameLabel }}</span>
+          <input name="groupName" maxlength="60" autocomplete="off" [value]="name()" (input)="name.set($any($event.target).value)"
+            [placeholder]="i18n.format('forms.example', { value: i18n.text().forms.group })" />
+        </label>
+
+        <div class="actions">
+          @if (completed()) {
+            <button type="button" class="pill ghost" (click)="back()" [disabled]="pending()">{{ t.cancel }}</button>
+          } @else {
+            <button type="button" class="pill ghost" (click)="skip()" [disabled]="pending()">{{ t.skip }}</button>
+          }
+          <button type="submit" class="pill is-primary" [disabled]="!purpose() || pending()">
+            {{ pending() ? t.saving : t.create }}
+          </button>
+        </div>
+      </form>
+    }
+  </div>
+</section>

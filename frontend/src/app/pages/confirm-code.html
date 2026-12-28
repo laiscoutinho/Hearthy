@@ -1,0 +1,16 @@
+@let t = i18n.text();
+
+<form class="fields" novalidate (submit)="submit($event)" [attr.aria-busy]="pending()">
+  <div class="field">
+    <label for="confirm-code">{{ t.confirmCode.label }} <span class="req" aria-hidden="true">*</span></label>
+    <input id="confirm-code" class="code-input" type="text" name="code" inputmode="numeric"
+      autocomplete="one-time-code" maxlength="6" required
+      [placeholder]="i18n.format('forms.example', { value: t.forms.code })"
+      aria-describedby="confirm-code-hint" (input)="onInput($event)" (paste)="onPaste($event)" />
+    <p class="field-hint" id="confirm-code-hint">{{ t.confirmCode.hint }}</p>
+  </div>
+  <button type="submit" class="button submit" [disabled]="pending()">{{ t.confirmCode.submit }}</button>
+  <button type="button" class="button secondary" [disabled]="pending()" (click)="resend()">
+    {{ t.confirmCode.resend }}
+  </button>
+</form>

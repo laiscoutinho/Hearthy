@@ -1,0 +1,36 @@
+@let t = i18n.text().profile;
+<section class="profile" aria-labelledby="profile-title">
+  <div class="container">
+    <app-page-path [crumbs]="[{ label: i18n.text().path.home, link: '/inicio' }, { label: i18n.text().path.profile }]" back="/inicio" />
+    <h1 id="profile-title">{{ t.title }}</h1>
+    <p class="lead">{{ t.lead }}</p>
+
+    @if (loading()) {
+      <p class="status" role="status">{{ t.loading }}</p>
+    } @else if (errorCode() !== null) {
+      <div class="status">
+        <p role="alert">{{ t.error }}</p>
+        <button type="button" class="pill" (click)="load()">{{ t.retry }}</button>
+      </div>
+    } @else if (me(); as me) {
+      <div class="card">
+        <span class="avatar" aria-hidden="true">{{ initial(me.displayName) }}</span>
+        <dl class="facts">
+          <div>
+            <dt>{{ t.name }}</dt>
+            <dd>{{ me.displayName }}</dd>
+          </div>
+          <div>
+            <dt>{{ t.email }}</dt>
+            <dd>{{ me.email }}</dd>
+          </div>
+          <div>
+            <dt>{{ t.verified }}</dt>
+            <dd>{{ me.emailVerified ? t.verified : t.notVerified }}</dd>
+          </div>
+        </dl>
+        <p class="since">{{ i18n.format('profile.memberSince', { date: memberSince(me.createdAt) }) }}</p>
+      </div>
+    }
+  </div>
+</section>

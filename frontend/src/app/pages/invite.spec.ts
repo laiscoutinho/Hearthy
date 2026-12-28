@@ -82,14 +82,14 @@ describe('Invite', () => {
 
     expect(text()).toContain('Nós dois');
     expect(text()).toContain('2 members');
-    expect(requestButton()?.textContent?.trim()).toBe('Ask to join');
+    expect(requestButton()?.textContent?.trim()).toBe('Join group');
     expect(fetchMock.mock.calls[0][0]).toContain(`/v1/invites/${TOKEN}`);
   });
 
-  it('envia o pedido com o token CSRF e mostra a confirmação', async () => {
+  it('entra no grupo com o token CSRF e mostra a confirmação', async () => {
     respond({
       [`GET /v1/invites/${TOKEN}`]: () => json(preview),
-      [`POST /v1/invites/${TOKEN}/requests`]: () => json({ id: 'r1', status: 'PENDING' }, 202),
+      [`POST /v1/invites/${TOKEN}/join`]: () => json({ id: 'g1', name: 'Nós dois' }),
     });
     await render();
 
@@ -97,8 +97,10 @@ describe('Invite', () => {
     await settle();
 
     const post = fetchMock.mock.calls[1][1] as RequestInit;
+    expect(post.method).toBe('POST');
     expect((post.headers as Record<string, string>)['X-CSRF-Token']).toBe('token-123');
-    expect(text()).toContain('Request sent.');
+    expect(text()).toContain('You joined Nós dois.');
+    expect(page.querySelector<HTMLAnchorElement>('a[href="/inicio"]')).not.toBeNull();
     expect(requestButton()).toBeNull();
   });
 
@@ -106,7 +108,7 @@ describe('Invite', () => {
     let finish!: (response: Response) => void;
     respond({
       [`GET /v1/invites/${TOKEN}`]: () => json(preview),
-      [`POST /v1/invites/${TOKEN}/requests`]: () =>
+      [`POST /v1/invites/${TOKEN}/join`]: () =>
         new Promise<Response>((resolve) => (finish = resolve)),
     });
     await render();
@@ -115,7 +117,7 @@ describe('Invite', () => {
     await settle();
 
     expect(requestButton()!.disabled).toBe(true);
-    expect(requestButton()!.textContent?.trim()).toBe('Sending request…');
+    expect(requestButton()!.textContent?.trim()).toBe('Joining…');
 
     // Um segundo clique durante o envio não manda outro pedido.
     requestButton()!.click();
@@ -126,21 +128,21 @@ describe('Invite', () => {
       ),
     ).toHaveLength(1);
 
-    finish(json({ id: 'r1', status: 'PENDING' }, 202));
+    finish(json({ id: 'g1', name: 'Nós dois' }));
     await settle();
   });
 
-  it('pedido já em análise mostra o aviso e só deixa voltar ao início', async () => {
+  it('quem já participa do grupo vê o aviso e só pode voltar ao início', async () => {
     respond({
       [`GET /v1/invites/${TOKEN}`]: () => json(preview),
-      [`POST /v1/invites/${TOKEN}/requests`]: () => problem409(),
+      [`POST /v1/invites/${TOKEN}/join`]: () => problem(409, 'ALREADY_MEMBER'),
     });
     await render();
 
     requestButton()!.click();
     await settle();
 
-    expect(alertText()).toContain('already have a request under review');
+    expect(alertText()).toContain('You are already in this group.');
     expect(requestButton()).toBeNull();
     expect(page.querySelector<HTMLAnchorElement>('a[href="/inicio"]')).not.toBeNull();
   });
@@ -172,7 +174,30 @@ describe('Invite', () => {
     return json({ code }, status);
   }
 
-  function problem409(): Response {
-    return problem(409, 'JOIN_REQUEST_PENDING');
-  }
+  it('convite de outro e-mail explica que é preciso entrar com o endereço convidado', async () => {
+    respond({
+      [`GET /v1/invites/${TOKEN}`]: () => json(preview),
+      [`POST /v1/invites/${TOKEN}/join`]: () => problem(403, 'INVITE_OTHER_EMAIL'),
+    });
+    await render();
+
+    requestButton()!.click();
+    await settle();
+
+    expect(alertText()).toContain('sent to another e-mail');
+    expect(requestButton()).toBeNull();
+  });
+
+  it('grupo cheio mostra o aviso próprio', async () => {
+    respond({
+      [`GET /v1/invites/${TOKEN}`]: () => json(preview),
+      [`POST /v1/invites/${TOKEN}/join`]: () => problem(409, 'GROUP_FULL'),
+    });
+    await render();
+
+    requestButton()!.click();
+    await settle();
+
+    expect(alertText()).toContain('already full');
+  });
 });

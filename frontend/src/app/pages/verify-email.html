@@ -1,22 +1,24 @@
 @let t = i18n.text();
 
-<section class="auth" aria-labelledby="verify-title">
+<section class="auth solo" aria-labelledby="verify-title">
   <div class="auth-form">
     <div class="auth-inner">
       <h1 id="verify-title">{{ t.feedback.verifyTitle }}</h1>
 
-      @switch (state()) {
-        @case ('pending') {
-          <p class="lead" role="status">{{ t.feedback.verifying }}</p>
-        }
-        @case ('done') {
-          <p class="lead" role="status">{{ t.feedback.verified }}</p>
-          <a class="button submit" routerLink="/entrar">{{ t.feedback.toLogin }}</a>
-        }
-        @case ('failed') {
-          <p class="form-error" role="alert">{{ t.feedback.verifyFailed }}</p>
-          <a class="button submit" routerLink="/entrar">{{ t.feedback.toLogin }}</a>
-        }
+      @if (email(); as address) {
+        <p class="lead">{{ t.confirmCode.verifyLead }}</p>
+        <p class="sent">{{ address }}</p>
+        <app-confirm-code [email]="address" (confirmed)="onConfirmed()" />
+      } @else {
+        <p class="lead">{{ t.confirmCode.verifyLead }}</p>
+        <form class="fields" novalidate (submit)="continue($event)">
+          <div class="field">
+            <label for="verify-email-input">{{ t.confirmCode.emailLabel }} <span class="req" aria-hidden="true">*</span></label>
+            <input id="verify-email-input" type="email" name="email" autocomplete="email" required
+              [placeholder]="i18n.format('forms.example', { value: t.forms.email })" />
+          </div>
+          <button type="submit" class="button submit">{{ t.confirmCode.next }}</button>
+        </form>
       }
     </div>
   </div>

@@ -1,0 +1,39 @@
+@let t = i18n.text().tour;
+@let step = text();
+@if (step) {
+  <div class="veil" [class.is-full]="!spot()" aria-hidden="true"></div>
+  @if (spot(); as s) {
+    <div class="spot" [style.top.px]="s.top" [style.left.px]="s.left" [style.width.px]="s.width" [style.height.px]="s.height"></div>
+  }
+  <section
+    #bubble
+    class="bubble"
+    role="dialog"
+    aria-modal="false"
+    aria-labelledby="tour-title"
+    aria-describedby="tour-body"
+    [style.top.px]="position().top"
+    [style.left.px]="position().left"
+  >
+    <div class="bubble-head">
+      <p class="count">{{ i18n.format('tour.stepOf', { current: index() + 1, total: steps().length }) }}</p>
+      <button type="button" class="close" [attr.aria-label]="t.close" (click)="close()">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" /></svg>
+      </button>
+    </div>
+    <h2 id="tour-title">{{ step.title }}</h2>
+    <p id="tour-body" class="body">{{ step.body }}</p>
+    @if (step.tip) {
+      <p class="tip"><span class="tip-label">{{ t.tryLabel }}</span> {{ step.tip }}</p>
+    }
+    <div class="actions">
+      <button type="button" class="pill ghost" (click)="close()">{{ t.skip }}</button>
+      <div class="nav">
+        @if (index() > 0) {
+          <button type="button" class="pill ghost" (click)="back()">{{ t.back }}</button>
+        }
+        <button type="button" class="pill is-primary" (click)="next()">{{ isLast() ? t.finish : t.next }}</button>
+      </div>
+    </div>
+  </section>
+}

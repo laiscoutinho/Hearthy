@@ -1,0 +1,12 @@
+@let t = i18n.text().toast;
+<div class="toast-stack" aria-live="polite">
+  @for (item of toasts.items(); track item.id) {
+    <div class="toast" [class.is-error]="item.tone === 'error'" [attr.role]="item.tone === 'error' ? 'alert' : 'status'" [style.--toast-ms]="item.ms + 'ms'">
+      <p class="message">{{ item.message }}</p>
+      <button type="button" class="close" [attr.aria-label]="t.close" [attr.data-tip]="t.close" (click)="toasts.dismiss(item.id)">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+      <span class="timer" aria-hidden="true"></span>
+    </div>
+  }
+</div>

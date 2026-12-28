@@ -1,11 +1,13 @@
-import { Component, computed, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Component, computed, effect, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
-import { logout } from '../core/auth';
 import { ApiError } from '../core/api';
 import { GroupKind, GroupSummary, listGroups } from '../core/groups';
+import { completeOnboarding, getOnboarding } from '../core/onboarding';
+import { ShellStatus } from '../core/shell-status';
+import { Toasts } from '../core/toast';
 import { I18n } from '../i18n/i18n.service';
-import { LanguageSelect } from '../layout/language-select';
+import { OnboardingTour, TourStep } from './onboarding-tour';
 
 interface Person {
   name: string;
@@ -64,13 +66,14 @@ function offsetOf(index: number, selected: number, n: number): number {
 
 @Component({
   selector: 'app-home',
-  imports: [LanguageSelect, RouterLink],
+  imports: [RouterLink, OnboardingTour],
   templateUrl: './home.html',
   styleUrl: './home.css',
 })
 export class Home {
   protected readonly i18n = inject(I18n);
-  private readonly router = inject(Router);
+  private readonly shell = inject(ShellStatus);
+  private readonly toasts = inject(Toasts);
 
   /** Grupos carregados da API, na ordem em que vieram. */
   private readonly loaded = signal<readonly Group[]>([]);
@@ -84,21 +87,52 @@ export class Home {
   protected readonly editing = signal(false);
   /** Listagem de todos os grupos, aberta pelo botão à direita. */
   protected readonly listOpen = signal(false);
+  /** Menu da conta (ícone de perfil). O idioma fica nas configurações. */
   protected readonly loading = signal(true);
   /** Código do erro da última carga; `null` quando deu certo. */
   protected readonly errorCode = signal<string | null>(null);
   /** Sessão ausente ou expirada: a tela oferece entrar de novo, em vez de repetir a carga. */
   protected readonly needsSignIn = signal(false);
-  /** Saldo de Spark. Zero até existir saldo no backend. */
-  protected readonly sparkBalance = 0;
+  /** Passo a passo do primeiro acesso, sobre esta tela. Abre quando o onboarding ainda não foi concluído. */
+  protected readonly tourOpen = signal(false);
   /** A lista aparece quando estiver aberta ou em modo de editar. */
   protected readonly showList = computed(() => this.listOpen() || this.editing());
+  /** Com grupo escolhido, a fogueira vai para a esquerda e a ficha para a direita. Sem grupo, tudo centraliza. */
+  protected readonly hasSelection = computed(() => this.selected() !== null);
+  /** Sem grupos e sem erro nem carga: a tela mostra o convite para começar. */
+  protected readonly isEmpty = computed(
+    () => !this.loading() && this.errorCode() === null && !this.needsSignIn() && this.groups().length === 0,
+  );
   private dragStartX: number | null = null;
   private dragCaptured = false;
 
   constructor() {
     void this.load();
+    // O cabeçalho do layout privado mostra o total de avisos; a tela inicial é quem sabe o número.
+    effect(() => this.shell.unreadCount.set(this.totalUnread()));
   }
+
+  /** Passos do tour. Os de grupo só entram quando há pelo menos um grupo, pois o anel e o dock só existem então. */
+  protected readonly tourSteps = computed<TourStep[]>(() => {
+    const steps: TourStep[] = [
+      { key: 'welcome', target: null },
+      { key: 'newGroup', target: 'new-group' },
+      { key: 'spark', target: 'spark' },
+      { key: 'store', target: 'store' },
+      { key: 'notifications', target: 'notifications' },
+      { key: 'profile', target: 'profile' },
+    ];
+    if (this.groups().length > 0) {
+      steps.push(
+        { key: 'stage', target: 'stage' },
+        { key: 'list', target: 'list' },
+        { key: 'edit', target: 'edit' },
+        { key: 'letters', target: 'letters' },
+      );
+    }
+    steps.push({ key: 'done', target: null });
+    return steps;
+  });
 
   protected readonly groups = computed<Group[]>(() => {
     const byId = new Map(this.loaded().map((group) => [group.id, group]));
@@ -148,17 +182,6 @@ export class Home {
     return (t.feedback as Record<string, string>)[code] ?? t.home.loadError;
   });
 
-  /** Encerra a sessão no backend antes de voltar para a entrada. Sem isso o cookie continuaria válido. */
-  protected async signOut(event: Event): Promise<void> {
-    event.preventDefault();
-    try {
-      await logout();
-    } catch {
-      // Mesmo com falha de rede, a tela volta para a entrada; a sessão expira pelo próprio backend.
-    }
-    await this.router.navigateByUrl('/entrar');
-  }
-
   /** Recarrega os grupos. Usado na entrada da tela e pelo botão de tentar de novo. */
   protected async load(): Promise<void> {
     this.loading.set(true);
@@ -169,6 +192,7 @@ export class Home {
       const groups = summaries.map(toGroup);
       this.loaded.set(groups);
       this.order.set(groups.map((group) => group.id));
+      void this.loadTour();
     } catch (error) {
       this.loaded.set([]);
       this.order.set([]);
@@ -176,6 +200,28 @@ export class Home {
       this.errorCode.set(error instanceof ApiError ? error.code : 'UNKNOWN');
     } finally {
       this.loading.set(false);
+    }
+  }
+
+  /** Abre o passo a passo se o onboarding ainda não foi concluído. Falha aqui não afeta a lista de grupos. */
+  private async loadTour(): Promise<void> {
+    try {
+      this.tourOpen.set(!(await getOnboarding()).completed);
+    } catch {
+      this.tourOpen.set(false);
+    }
+  }
+
+  /**
+   * Fecha o passo a passo (até o fim, pulado ou fechado no meio) e marca o onboarding como concluído,
+   * para ele não voltar a abrir. Quem quer criar um grupo usa "Novo grupo" no cabeçalho.
+   */
+  protected async finishTour(): Promise<void> {
+    this.tourOpen.set(false);
+    try {
+      await completeOnboarding({ createFirstGroup: false });
+    } catch {
+      this.toasts.show(this.i18n.text().feedback.UNKNOWN);
     }
   }
 

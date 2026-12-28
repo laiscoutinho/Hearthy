@@ -8,7 +8,10 @@ import {
   getNotificationPreferences,
   saveNotificationPreferences,
 } from '../core/notifications';
-import { I18n } from '../i18n/i18n.service';
+import { Toasts } from '../core/toast';
+import { LanguagePreference, SYSTEM_PREFERENCE, I18n } from '../i18n/i18n.service';
+import { Language, languages } from '../i18n/translations';
+import { PagePath } from '../layout/page-path';
 
 /**
  * Avisos que o app já envia. Tipos novos entram aqui quando o backend passar a disparar.
@@ -17,17 +20,26 @@ import { I18n } from '../i18n/i18n.service';
 const SHOWN_TYPES = ['JOIN_REQUEST', 'JOIN_APPROVED', 'DELETION_WARNING', 'ACCOUNT_LOCKED'] as const;
 const MANDATORY = new Set<string>(['DELETION_WARNING', 'ACCOUNT_LOCKED']);
 const CHANNELS: readonly NotificationChannel[] = ['IN_APP', 'EMAIL'];
+/** Nomes dos idiomas ficam no próprio idioma, como em qualquer seletor. */
+const LANGUAGE_NAMES: Record<Language, string> = {
+  'pt-BR': 'Português (Brasil)',
+  en: 'English (United States)',
+  es: 'Español',
+};
 
 /** Tela de configurações: escolhe, por tipo de aviso e canal, o que a pessoa recebe. Vale para todos os grupos. */
 @Component({
   selector: 'app-settings',
-  imports: [RouterLink],
+  imports: [RouterLink, PagePath],
   templateUrl: './settings.html',
   styleUrl: './settings.css',
 })
 export class Settings {
   protected readonly i18n = inject(I18n);
+  private readonly toasts = inject(Toasts);
 
+  /** Idiomas fixos e, por último, "seguir o dispositivo". */
+  protected readonly languageOptions: readonly LanguagePreference[] = [...languages, SYSTEM_PREFERENCE];
   protected readonly types = SHOWN_TYPES;
   protected readonly channels = CHANNELS;
   protected readonly loading = signal(true);
@@ -35,7 +47,8 @@ export class Settings {
   protected readonly preferences = signal<NotificationPreferences | null>(null);
   protected readonly pending = signal(false);
   protected readonly saved = signal(false);
-  protected readonly errorCode = signal<string | null>(null);
+  /** Falha ao carregar a tela: aparece no lugar do formulário. Erro de gravação vai para toast. */
+  protected readonly loadErrorCode = signal<string | null>(null);
 
   constructor() {
     void this.load();
@@ -46,10 +59,19 @@ export class Settings {
     try {
       this.preferences.set(await getNotificationPreferences());
     } catch (error) {
-      this.errorCode.set(error instanceof ApiError ? error.code : 'UNKNOWN');
+      this.loadErrorCode.set(error instanceof ApiError ? error.code : 'UNKNOWN');
     } finally {
       this.loading.set(false);
     }
+  }
+
+  protected languageLabel(option: LanguagePreference): string {
+    return option === SYSTEM_PREFERENCE ? this.i18n.text().settings.language.system : LANGUAGE_NAMES[option];
+  }
+
+  /** Troca na hora: o cookie guarda a escolha e a tela inteira muda de idioma. */
+  protected chooseLanguage(option: LanguagePreference): void {
+    this.i18n.choose(option);
   }
 
   protected isOn(type: string, channel: NotificationChannel): boolean {
@@ -84,12 +106,11 @@ export class Settings {
 
     this.pending.set(true);
     this.saved.set(false);
-    this.errorCode.set(null);
     try {
       this.preferences.set(await saveNotificationPreferences(current));
       this.saved.set(true);
     } catch (error) {
-      this.errorCode.set(error instanceof ApiError ? error.code : 'UNKNOWN');
+      this.toasts.show(this.message(error instanceof ApiError ? error.code : 'UNKNOWN'));
     } finally {
       this.pending.set(false);
     }

@@ -10,22 +10,29 @@
 
       @if (sentTo(); as email) {
         <p class="sent" role="status">{{ i18n.format('feedback.signupSent', { email }) }}</p>
-        <a class="button submit" routerLink="/entrar">{{ t.signup.loginLink }}</a>
+        <app-confirm-code [email]="email" (confirmed)="onConfirmed()" />
       } @else {
-      <form class="fields" (submit)="submit($event)" [attr.aria-busy]="pending()">
+      <form class="fields" novalidate (submit)="submit($event)" [attr.aria-busy]="pending()">
         <div class="field">
-          <label for="signup-name">{{ t.auth.name }}</label>
-          <input id="signup-name" type="text" name="name" autocomplete="name" required />
+          <label for="signup-name">{{ t.auth.name }} <span class="req" aria-hidden="true">*</span></label>
+          <input id="signup-name" type="text" name="name" autocomplete="name" required
+            [placeholder]="i18n.format('forms.example', { value: t.forms.name })"
+            [attr.aria-invalid]="fieldErrors().name ? 'true' : null" />
         </div>
         <div class="field">
-          <label for="signup-email">{{ t.auth.email }}</label>
-          <input id="signup-email" type="email" name="email" autocomplete="email" required />
+          <label for="signup-email">{{ t.auth.email }} <span class="req" aria-hidden="true">*</span></label>
+          <input id="signup-email" type="email" name="email" autocomplete="email" required
+            [placeholder]="i18n.format('forms.example', { value: t.forms.email })"
+            [attr.aria-invalid]="fieldErrors().email ? 'true' : null" />
         </div>
         <div class="field">
-          <label for="signup-password">{{ t.auth.password }}</label>
+          <label for="signup-password">{{ t.auth.password }} <span class="req" aria-hidden="true">*</span></label>
           <div class="password">
             <input id="signup-password" [type]="showPassword() ? 'text' : 'password'" name="password"
-              autocomplete="new-password" required />
+              autocomplete="new-password" required
+              [placeholder]="i18n.format('forms.example', { value: t.forms.password })"
+              [attr.aria-invalid]="fieldErrors().password ? 'true' : null"
+              aria-describedby="signup-password-hint" />
             <button type="button" class="toggle" [attr.aria-pressed]="showPassword()"
               [attr.aria-label]="showPassword() ? t.auth.hidePassword : t.auth.showPassword"
               (click)="togglePassword()">
@@ -42,10 +49,15 @@
               }
             </button>
           </div>
+          <p class="field-hint" id="signup-password-hint">{{ t.auth.passwordHint }}</p>
         </div>
-        @if (errorCode(); as code) {
-          <p class="form-error" role="alert">{{ message(code) }}</p>
-        }
+        <label class="terms-check">
+          <input type="checkbox" name="terms" required [checked]="termsAccepted()" (change)="termsAccepted.set($any($event.target).checked)" />
+          <span>
+            <span class="req" aria-hidden="true">*</span> {{ t.legal.acceptLabel }} <a routerLink="/terms">{{ t.footer.terms }}</a>
+            {{ t.legal.acceptAnd }} <a routerLink="/privacy">{{ t.footer.privacy }}</a>
+          </span>
+        </label>
         <button type="submit" class="button submit" [disabled]="pending()" [attr.aria-busy]="pending()">
           {{ t.signup.submit }}
         </button>
@@ -54,21 +66,20 @@
 
       <div class="divider">{{ t.auth.or }}</div>
 
-      <button type="button" class="google">
+      <button type="button" class="google" disabled [attr.title]="t.auth.googleSoon">
         <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
           <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
           <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
           <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
           <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
         </svg>
-        {{ t.signup.google }}
+        {{ t.signup.google }} · {{ t.auth.googleSoon }}
       </button>
 
       <p class="switch">
         {{ t.signup.haveAccount }}
         <a routerLink="/entrar">{{ t.signup.loginLink }}</a>
       </p>
-      <a class="back" routerLink="/">{{ t.signup.back }}</a>
     </div>
   </div>
 </section>

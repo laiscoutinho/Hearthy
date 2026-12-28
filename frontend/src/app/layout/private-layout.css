@@ -1,0 +1,17 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+}
+
+main {
+  flex: 1;
+  outline: none;
+}
+
+/* A tela inicial ocupa o espaço inteiro abaixo do cabeçalho; ela cuida do próprio layout. */
+main.fullscreen {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}

@@ -1,6 +1,11 @@
 @let t = i18n.text().home;
 @let current = selected();
-<section class="home" aria-labelledby="home-title">
+<section
+  class="home"
+  aria-labelledby="home-title"
+  [class.has-selection]="hasSelection()"
+  [class.is-empty]="isEmpty()"
+>
   <!-- Fogueira atrás do grupo do centro: fixa, quase toda coberta por ele. Só aparece ao girar. -->
   <svg class="fire" viewBox="110 115 180 160" aria-hidden="true" focusable="false">
     <g stroke="var(--color-rust)" stroke-width="20" stroke-linecap="round">
@@ -23,6 +28,7 @@
   <!-- Anel em tela inteira: o grupo escolhido fica exatamente no centro. -->
   <div
     class="stage"
+    data-tour="stage"
     (pointerdown)="onPointerDown($event)"
     (pointermove)="onPointerMove($event)"
     (pointerup)="onPointerEnd()"
@@ -47,42 +53,7 @@
     </div>
   </div>
 
-  <header class="topbar">
-    <div class="container bar">
-      <img class="logo" src="brand/hearthy-logo-escuro.png" width="682" height="253" alt="Hearthy" />
-      <h1 id="home-title" class="sr-only">{{ t.title }}</h1>
-
-      <div class="top-actions">
-        <button type="button" class="spark" [attr.aria-label]="i18n.format('home.sparkLabel', { count: sparkBalance })">
-          <img src="brand/hearthy-icone-chama.png" width="512" height="512" alt="" />
-          <span aria-hidden="true">{{ sparkBalance }}</span>
-        </button>
-        <button type="button" class="icon-button" [attr.aria-label]="t.store">
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9h16l-1.2 10H5.2L4 9Z M8 9V7a4 4 0 0 1 8 0v2" /></svg>
-        </button>
-        <button type="button" class="pill is-primary">{{ t.newGroup }}</button>
-        <button type="button" class="icon-button" [attr.aria-label]="totalUnread() === 0 ? t.notifications : i18n.format('home.notificationsCount', { count: totalUnread() })">
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16Z" />
-            <path d="M10 21h4" />
-          </svg>
-          @if (totalUnread() > 0) {
-            <span class="badge" aria-hidden="true">{{ totalUnread() }}</span>
-          }
-        </button>
-        <app-language-select />
-        <button type="button" class="icon-button" [attr.aria-label]="t.profile">
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <circle cx="12" cy="9" r="3.5" />
-            <path d="M5 20c1.2-3.2 3.8-5 7-5s5.8 1.8 7 5" />
-          </svg>
-        </button>
-        <a class="pill" routerLink="/configuracoes">{{ i18n.text().settings.title }}</a>
-        <a class="pill" href="/entrar" (click)="signOut($event)">{{ t.signOut }}</a>
-      </div>
-    </div>
-  </header>
-
+  <h1 id="home-title" class="sr-only">{{ t.title }}</h1>
   <!-- Enquanto não há grupo na tela: carregando, erro, sessão expirada ou nenhum grupo ainda. -->
   @if (loading()) {
     <p class="state" role="status">{{ t.loading }}</p>
@@ -97,7 +68,12 @@
       <button type="button" class="pill is-primary" (click)="load()">{{ t.retry }}</button>
     </div>
   } @else if (groups().length === 0) {
-    <p class="state" role="status">{{ t.empty }}</p>
+    <section class="state welcome" aria-labelledby="empty-title">
+      <h2 id="empty-title">{{ t.emptyTitle }}</h2>
+      <p class="welcome-lead">{{ t.emptyLead }}</p>
+      <a class="pill is-primary" routerLink="/bem-vindo">{{ t.emptyCreate }}</a>
+      <p>{{ t.emptyInviteHelp }}</p>
+    </section>
   }
 
   <!-- Painel esquerdo flutuante: ficha técnica do grupo escolhido. -->
@@ -158,15 +134,33 @@
   }
 
   <!-- Painel direito flutuante: outras ações. A listagem e a edição ficam aqui. -->
+  @if (groups().length > 0) {
   <aside class="panel dock" [attr.aria-label]="t.actions">
     <nav class="actions" [attr.aria-label]="t.actions">
-      <button type="button" class="pill list-toggle" [attr.aria-pressed]="listOpen()" (click)="toggleList()">
-        {{ t.listTitle }}
+      <button
+        type="button"
+        class="action list-toggle"
+        data-tour="list"
+        [attr.aria-pressed]="listOpen()"
+        (click)="toggleList()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6h11 M9 12h11 M9 18h11 M4 6h.01 M4 12h.01 M4 18h.01" /></svg>
+        <span>{{ t.listTitle }}</span>
       </button>
-      <button type="button" class="pill edit-toggle" [attr.aria-pressed]="editing()" (click)="toggleEditing()">
-        {{ editing() ? t.done : t.editOrder }}
+      <button
+        type="button"
+        class="action edit-toggle"
+        data-tour="edit"
+        [attr.aria-pressed]="editing()"
+        (click)="toggleEditing()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16v4Z" /></svg>
+        <span>{{ editing() ? t.done : t.editOrder }}</span>
       </button>
-      <button type="button" class="pill">{{ t.letters }}</button>
+      <button type="button" class="action letters" data-tour="letters">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16v12H4V6Z M4 7l8 6 8-6" /></svg>
+        <span>{{ t.letters }}</span>
+      </button>
     </nav>
 
     @if (showList()) {
@@ -212,9 +206,10 @@
       </ul>
     }
   </aside>
+  }
 
   <!-- Setas para girar manualmente; o arrastar continua valendo. -->
-  @if (groups().length > 0) {
+  @if (groups().length > 0 && !showList()) {
   <div class="controls">
     <button type="button" class="icon-button" [attr.aria-label]="t.previous" (click)="step(-1)">
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6" /></svg>
@@ -224,5 +219,8 @@
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6" /></svg>
     </button>
   </div>
+  }
+  @if (tourOpen()) {
+    <app-onboarding-tour [steps]="tourSteps()" (finished)="finishTour()" (dismissed)="finishTour()" />
   }
 </section>

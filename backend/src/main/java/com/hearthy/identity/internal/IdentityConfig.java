@@ -1,5 +1,7 @@
 package com.hearthy.identity.internal;
 
+import com.hearthy.identity.internal.session.AuthenticatedUserResolver;
+
 import java.util.List;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Configuration;

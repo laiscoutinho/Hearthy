@@ -1,4 +1,4 @@
-package com.hearthy.identity.internal;
+package com.hearthy.identity.internal.password;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -13,18 +13,18 @@ import org.springframework.stereotype.Component;
  * igual ao padrão PHC, para que os parâmetros possam subir sem invalidar senhas antigas.
  */
 @Component
-class PasswordHasher {
+public class PasswordHasher {
 
-	static final int MEMORY_KIB = 19456;
-	static final int ITERATIONS = 2;
-	static final int PARALLELISM = 1;
+	public static final int MEMORY_KIB = 19456;
+	public static final int ITERATIONS = 2;
+	public static final int PARALLELISM = 1;
 	private static final int SALT_BYTES = 16;
 	private static final int HASH_BYTES = 32;
 	private static final SecureRandom RANDOM = new SecureRandom();
 	private static final Base64.Encoder ENCODER = Base64.getEncoder().withoutPadding();
 	private static final Base64.Decoder DECODER = Base64.getDecoder();
 
-	String hash(String password) {
+	public String hash(String password) {
 		byte[] salt = new byte[SALT_BYTES];
 		RANDOM.nextBytes(salt);
 		byte[] hash = derive(password, salt, MEMORY_KIB, ITERATIONS, PARALLELISM, HASH_BYTES);
@@ -32,7 +32,7 @@ class PasswordHasher {
 				+ "$" + ENCODER.encodeToString(salt) + "$" + ENCODER.encodeToString(hash);
 	}
 
-	boolean matches(String password, String encoded) {
+	public boolean matches(String password, String encoded) {
 		String[] parts = encoded.split("\\$");
 		if (parts.length != 6 || !"argon2id".equals(parts[1])) {
 			return false;

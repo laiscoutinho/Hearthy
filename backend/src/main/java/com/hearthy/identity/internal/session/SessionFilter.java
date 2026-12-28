@@ -1,4 +1,6 @@
-package com.hearthy.identity.internal;
+package com.hearthy.identity.internal.session;
+
+import com.hearthy.identity.internal.auth.AuthService;
 
 import com.hearthy.platform.Cookies;
 import jakarta.servlet.FilterChain;
@@ -13,13 +15,13 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 /** Lê o cookie de acesso e deixa o usuário na requisição. Sem cookie válido, a requisição segue anônima. */
 @Component
-class SessionFilter extends OncePerRequestFilter {
+public class SessionFilter extends OncePerRequestFilter {
 
-	static final String CURRENT_USER_ATTRIBUTE = "hearthy.currentUser";
+	public static final String CURRENT_USER_ATTRIBUTE = "hearthy.currentUser";
 
 	private final AuthService authService;
 
-	SessionFilter(AuthService authService) {
+	public SessionFilter(AuthService authService) {
 		this.authService = authService;
 	}
 
@@ -34,7 +36,7 @@ class SessionFilter extends OncePerRequestFilter {
 		chain.doFilter(request, response);
 	}
 
-	static String cookie(HttpServletRequest request, String name) {
+	public static String cookie(HttpServletRequest request, String name) {
 		Cookie[] cookies = request.getCookies();
 		if (cookies == null) {
 			return null;

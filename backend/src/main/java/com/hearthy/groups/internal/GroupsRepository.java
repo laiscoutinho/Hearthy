@@ -48,26 +48,26 @@ class GroupsRepository {
 
 	private final JdbcClient jdbc;
 
-	GroupsRepository(JdbcClient jdbc) {
+	public GroupsRepository(JdbcClient jdbc) {
 		this.jdbc = jdbc;
 	}
 
 	/** Trava a linha da pessoa para serializar limites de plano (criar grupo, entrar em grupo). */
-	void lockUser(UUID userId) {
+	public void lockUser(UUID userId) {
 		jdbc.sql("SELECT id FROM users WHERE id = :id FOR UPDATE").param("id", userId).query().singleRow();
 	}
 
 	/** Trava a linha do grupo para serializar a contagem de participantes e convites. */
-	void lockGroup(UUID groupId) {
+	public void lockGroup(UUID groupId) {
 		jdbc.sql("SELECT id FROM groups WHERE id = :id FOR UPDATE").param("id", groupId).query().singleRow();
 	}
 
-	int countCreatedGroups(UUID userId) {
+	public int countCreatedGroups(UUID userId) {
 		return jdbc.sql("SELECT count(*) FROM groups WHERE created_by = :id AND deleted_at IS NULL")
 				.param("id", userId).query(Integer.class).single();
 	}
 
-	int countMemberships(UUID userId) {
+	public int countMemberships(UUID userId) {
 		return jdbc.sql("""
 				SELECT count(*) FROM group_memberships m JOIN groups g ON g.id = m.group_id
 				WHERE m.user_id = :id AND g.deleted_at IS NULL
@@ -75,7 +75,7 @@ class GroupsRepository {
 				.param("id", userId).query(Integer.class).single();
 	}
 
-	void insertGroup(UUID id, String name, String description, String kind, String visibility, UUID createdBy,
+	public void insertGroup(UUID id, String name, String description, String kind, String visibility, UUID createdBy,
 			Instant now) {
 		jdbc.sql("""
 				INSERT INTO groups (id, name, description, kind, visibility, created_by, created_at, updated_at)
@@ -86,7 +86,7 @@ class GroupsRepository {
 				.param("now", ts(now)).update();
 	}
 
-	void insertMembership(UUID groupId, UUID userId, String role, Instant now) {
+	public void insertMembership(UUID groupId, UUID userId, String role, Instant now) {
 		jdbc.sql("""
 				INSERT INTO group_memberships (group_id, user_id, role, joined_at)
 				VALUES (:groupId, :userId, :role, :now)
@@ -95,7 +95,7 @@ class GroupsRepository {
 				.update();
 	}
 
-	Optional<GroupRow> findGroup(UUID groupId, UUID viewerId) {
+	public Optional<GroupRow> findGroup(UUID groupId, UUID viewerId) {
 		return jdbc.sql("""
 				SELECT %s, m.role AS my_role
 				FROM groups g JOIN group_memberships m ON m.group_id = g.id AND m.user_id = :viewer
@@ -106,7 +106,7 @@ class GroupsRepository {
 	}
 
 	/** Grupos em que a pessoa participa, do mais novo para o mais antigo. */
-	List<GroupRow> listGroups(UUID viewerId, Instant cursorAt, UUID cursorId, int limit) {
+	public List<GroupRow> listGroups(UUID viewerId, Instant cursorAt, UUID cursorId, int limit) {
 		return jdbc.sql("""
 				SELECT %s, m.role AS my_role
 				FROM group_memberships m JOIN groups g ON g.id = m.group_id
@@ -123,7 +123,7 @@ class GroupsRepository {
 				.query(GroupsRepository::groupRow).list();
 	}
 
-	void updateGroup(UUID groupId, String name, String description, String visibility, Instant now) {
+	public void updateGroup(UUID groupId, String name, String description, String visibility, Instant now) {
 		jdbc.sql("""
 				UPDATE groups SET name = :name, description = :description, visibility = :visibility,
 				                  updated_at = :now
@@ -134,7 +134,7 @@ class GroupsRepository {
 				.update();
 	}
 
-	void updateSettings(UUID groupId, boolean membersCanInvite, Integer inviteTtlHours, Instant now) {
+	public void updateSettings(UUID groupId, boolean membersCanInvite, Integer inviteTtlHours, Instant now) {
 		jdbc.sql("""
 				UPDATE groups SET members_can_invite = :canInvite, invite_ttl_hours = :ttl, updated_at = :now
 				WHERE id = :id
@@ -143,12 +143,12 @@ class GroupsRepository {
 				.param("now", ts(now)).update();
 	}
 
-	void softDeleteGroup(UUID groupId, Instant now) {
+	public void softDeleteGroup(UUID groupId, Instant now) {
 		jdbc.sql("UPDATE groups SET deleted_at = :now, updated_at = :now WHERE id = :id AND deleted_at IS NULL")
 				.param("id", groupId).param("now", ts(now)).update();
 	}
 
-	Optional<String> roleOf(UUID groupId, UUID userId) {
+	public Optional<String> roleOf(UUID groupId, UUID userId) {
 		return jdbc.sql("""
 				SELECT m.role FROM group_memberships m JOIN groups g ON g.id = m.group_id
 				WHERE m.group_id = :groupId AND m.user_id = :userId AND g.deleted_at IS NULL
@@ -156,16 +156,16 @@ class GroupsRepository {
 				.param("groupId", groupId).param("userId", userId).query(String.class).optional();
 	}
 
-	boolean isMember(UUID groupId, UUID userId) {
+	public boolean isMember(UUID groupId, UUID userId) {
 		return roleOf(groupId, userId).isPresent();
 	}
 
-	int memberCount(UUID groupId) {
+	public int memberCount(UUID groupId) {
 		return jdbc.sql("SELECT count(*) FROM group_memberships WHERE group_id = :groupId")
 				.param("groupId", groupId).query(Integer.class).single();
 	}
 
-	List<MembershipRow> members(UUID groupId) {
+	public List<MembershipRow> members(UUID groupId) {
 		return jdbc.sql("""
 				SELECT user_id, role, joined_at FROM group_memberships
 				WHERE group_id = :groupId ORDER BY joined_at, user_id
@@ -175,12 +175,12 @@ class GroupsRepository {
 				.list();
 	}
 
-	int adminCount(UUID groupId) {
+	public int adminCount(UUID groupId) {
 		return jdbc.sql("SELECT count(*) FROM group_memberships WHERE group_id = :groupId AND role = 'ADMIN'")
 				.param("groupId", groupId).query(Integer.class).single();
 	}
 
-	Optional<UUID> oldestOtherMember(UUID groupId, UUID exceptUserId) {
+	public Optional<UUID> oldestOtherMember(UUID groupId, UUID exceptUserId) {
 		return jdbc.sql("""
 				SELECT user_id FROM group_memberships WHERE group_id = :groupId AND user_id <> :except
 				ORDER BY joined_at, user_id LIMIT 1
@@ -188,13 +188,13 @@ class GroupsRepository {
 				.param("groupId", groupId).param("except", exceptUserId).query(UUID.class).optional();
 	}
 
-	void setRole(UUID groupId, UUID userId, String role) {
+	public void setRole(UUID groupId, UUID userId, String role) {
 		jdbc.sql("UPDATE group_memberships SET role = :role WHERE group_id = :groupId AND user_id = :userId")
 				.param("role", role).param("groupId", groupId).param("userId", userId).update();
 	}
 
 	/** Vagas ocupadas: participantes mais convites por e-mail em aberto e não vencidos. */
-	int seatsTaken(UUID groupId) {
+	public int seatsTaken(UUID groupId) {
 		return jdbc.sql("""
 				SELECT (SELECT count(*) FROM group_memberships WHERE group_id = :groupId)
 				     + (SELECT count(*) FROM group_invites WHERE group_id = :groupId AND email IS NOT NULL
@@ -204,12 +204,12 @@ class GroupsRepository {
 				.param("groupId", groupId).query(Integer.class).single();
 	}
 
-	void deleteMembership(UUID groupId, UUID userId) {
+	public void deleteMembership(UUID groupId, UUID userId) {
 		jdbc.sql("DELETE FROM group_memberships WHERE group_id = :groupId AND user_id = :userId")
 				.param("groupId", groupId).param("userId", userId).update();
 	}
 
-	void insertInvite(UUID id, UUID groupId, String token, UUID createdBy, Instant now, Instant expiresAt,
+	public void insertInvite(UUID id, UUID groupId, String token, UUID createdBy, Instant now, Instant expiresAt,
 			String email) {
 		jdbc.sql("""
 				INSERT INTO group_invites (id, group_id, token, created_by, created_at, expires_at, email)
@@ -222,7 +222,7 @@ class GroupsRepository {
 	}
 
 	/** Convites ativos (não revogados, não usados) do grupo, do mais novo para o mais antigo. */
-	List<InviteRow> activeInvites(UUID groupId) {
+	public List<InviteRow> activeInvites(UUID groupId) {
 		return jdbc.sql("""
 				SELECT %s
 				FROM group_invites i JOIN groups g ON g.id = i.group_id
@@ -233,7 +233,7 @@ class GroupsRepository {
 				.param("groupId", groupId).query(GroupsRepository::inviteRow).list();
 	}
 
-	Optional<InviteRow> findInviteByToken(String token) {
+	public Optional<InviteRow> findInviteByToken(String token) {
 		return jdbc.sql("""
 				SELECT %s
 				FROM group_invites i JOIN groups g ON g.id = i.group_id
@@ -245,7 +245,7 @@ class GroupsRepository {
 	}
 
 	/** Revoga o convite. Devolve false se não existe no grupo ou já estava revogado. */
-	boolean revokeInvite(UUID groupId, UUID inviteId, Instant now) {
+	public boolean revokeInvite(UUID groupId, UUID inviteId, Instant now) {
 		return jdbc.sql("""
 				UPDATE group_invites SET revoked_at = :now
 				WHERE id = :inviteId AND group_id = :groupId AND revoked_at IS NULL AND accepted_at IS NULL
@@ -255,7 +255,7 @@ class GroupsRepository {
 	}
 
 	/** Revoga convites por e-mail vencidos do grupo, para liberar o e-mail para um convite novo. */
-	void revokeExpiredEmailInvites(UUID groupId, Instant now) {
+	public void revokeExpiredEmailInvites(UUID groupId, Instant now) {
 		jdbc.sql("""
 				UPDATE group_invites SET revoked_at = :now
 				WHERE group_id = :groupId AND email IS NOT NULL AND revoked_at IS NULL AND accepted_at IS NULL
@@ -265,7 +265,7 @@ class GroupsRepository {
 	}
 
 	/** E-mails com convite por e-mail em aberto no grupo. */
-	Set<String> openInviteEmails(UUID groupId) {
+	public Set<String> openInviteEmails(UUID groupId) {
 		return Set.copyOf(jdbc.sql("""
 				SELECT email FROM group_invites
 				WHERE group_id = :groupId AND email IS NOT NULL AND revoked_at IS NULL AND accepted_at IS NULL
@@ -274,7 +274,7 @@ class GroupsRepository {
 	}
 
 	/** Marca o convite por e-mail como usado. Devolve false se já foi usado ou revogado. */
-	boolean acceptEmailInvite(UUID inviteId, UUID userId, Instant now) {
+	public boolean acceptEmailInvite(UUID inviteId, UUID userId, Instant now) {
 		return jdbc.sql("""
 				UPDATE group_invites SET accepted_at = :now, accepted_by = :userId
 				WHERE id = :inviteId AND accepted_at IS NULL AND revoked_at IS NULL

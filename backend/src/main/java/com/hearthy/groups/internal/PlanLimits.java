@@ -6,11 +6,11 @@ package com.hearthy.groups.internal;
  */
 import java.util.UUID;
 
-record PlanLimits(int createdGroups, int totalGroups) {
+public record PlanLimits(int createdGroups, int totalGroups) {
 
-	static final PlanLimits GRATIS = new PlanLimits(2, 5);
+	public static final PlanLimits GRATIS = new PlanLimits(2, 5);
 
-	static PlanLimits forUser(UUID userId) {
+	public static PlanLimits forUser(UUID userId) {
 		return GRATIS;
 	}
 }

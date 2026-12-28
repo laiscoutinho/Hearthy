@@ -1,4 +1,6 @@
-package com.hearthy.groups.internal;
+package com.hearthy.groups.internal.invites;
+
+import com.hearthy.groups.internal.GroupsService;
 
 import com.hearthy.groups.internal.GroupViews.Group;
 import com.hearthy.groups.internal.GroupViews.InvitePreview;
@@ -16,24 +18,24 @@ import org.springframework.web.bind.annotation.RestController;
 @Validated
 @RestController
 @RequestMapping("/v1/invites/{token}")
-class InvitesController {
+public class InvitesController {
 
 	private static final String TOKEN_PATTERN = "^[A-Za-z0-9_-]{32,64}$";
 
 	private final GroupsService groups;
 
-	InvitesController(GroupsService groups) {
+	public InvitesController(GroupsService groups) {
 		this.groups = groups;
 	}
 
 	@GetMapping
-	InvitePreview preview(@Authenticated AuthenticatedUser user, @PathVariable @Pattern(regexp = TOKEN_PATTERN) String token) {
+	public InvitePreview preview(@Authenticated AuthenticatedUser user, @PathVariable @Pattern(regexp = TOKEN_PATTERN) String token) {
 		return groups.preview(user, token);
 	}
 
 	/** Entra no grupo pelo convite (link de grupo público ou convite por e-mail). */
 	@PostMapping("/join")
-	Group join(@Authenticated AuthenticatedUser user,
+	public Group join(@Authenticated AuthenticatedUser user,
 			@PathVariable @Pattern(regexp = TOKEN_PATTERN) String token) {
 		return groups.join(user, token);
 	}

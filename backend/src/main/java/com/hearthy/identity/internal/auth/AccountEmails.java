@@ -1,4 +1,4 @@
-package com.hearthy.identity.internal;
+package com.hearthy.identity.internal.auth;
 
 import java.time.Duration;
 import org.springframework.web.util.HtmlUtils;
@@ -9,10 +9,10 @@ import org.springframework.web.util.HtmlUtils;
  * externa, para o e-mail abrir igual em qualquer cliente e não depender do site estar no ar.
  * O endereço das páginas vem da configuração do site, nunca do pedido.
  */
-final class AccountEmails {
+public final class AccountEmails {
 
-	static final String VERIFICATION_SUBJECT = "Seu código de confirmação do Hearthy";
-	static final String PASSWORD_RESET_SUBJECT = "Seu código para redefinir a senha do Hearthy";
+	public static final String VERIFICATION_SUBJECT = "Seu código de confirmação do Hearthy";
+	public static final String PASSWORD_RESET_SUBJECT = "Seu código para redefinir a senha do Hearthy";
 
 	private static final String VERIFY_PATH = "/verificar-email";
 	private static final String RESET_PATH = "/recuperar-senha";
@@ -20,21 +20,21 @@ final class AccountEmails {
 	private AccountEmails() {
 	}
 
-	static String verificationPlainText(String displayName, String code, Duration validity, String siteUrl) {
+	public static String verificationPlainText(String displayName, String code, Duration validity, String siteUrl) {
 		return plainText(displayName, code, validity,
 				"Seu código de confirmação do Hearthy é:",
 				"Digite-o em " + page(siteUrl, VERIFY_PATH) + " para ativar sua conta. ",
 				"Se você não criou uma conta, ignore este e-mail.");
 	}
 
-	static String passwordResetPlainText(String displayName, String code, Duration validity, String siteUrl) {
+	public static String passwordResetPlainText(String displayName, String code, Duration validity, String siteUrl) {
 		return plainText(displayName, code, validity,
 				"Seu código para redefinir a senha do Hearthy é:",
 				"Digite-o em " + page(siteUrl, RESET_PATH) + " para criar uma nova senha. ",
 				"Se você não pediu a troca, ignore este e-mail: sua senha continua a mesma.");
 	}
 
-	static String verificationHtml(String displayName, String code, Duration validity, String siteUrl) {
+	public static String verificationHtml(String displayName, String code, Duration validity, String siteUrl) {
 		String link = HtmlUtils.htmlEscape(page(siteUrl, VERIFY_PATH));
 		return document(
 				"Confirme seu e-mail",
@@ -48,7 +48,7 @@ final class AccountEmails {
 						+ "<p style=\"margin:0;\">Se você não criou uma conta, pode ignorar este e-mail com tranquilidade.</p>");
 	}
 
-	static String passwordResetHtml(String displayName, String code, Duration validity, String siteUrl) {
+	public static String passwordResetHtml(String displayName, String code, Duration validity, String siteUrl) {
 		String link = HtmlUtils.htmlEscape(page(siteUrl, RESET_PATH));
 		return document(
 				"Redefina sua senha",

@@ -1,4 +1,6 @@
-package com.hearthy.identity.internal;
+package com.hearthy.identity.internal.auth;
+
+import com.hearthy.identity.internal.IdentityProperties;
 
 import com.hearthy.platform.Cookies;
 import jakarta.servlet.http.HttpServletResponse;
@@ -10,24 +12,24 @@ import org.springframework.stereotype.Component;
 
 /** Cookies de sessão: HttpOnly, Secure e SameSite=Strict. O refresh só circula em /v1/auth. */
 @Component
-class AuthCookies {
+public class AuthCookies {
 
 	private final boolean secure;
 	private final Duration accessTtl;
 	private final Duration refreshTtl;
 
-	AuthCookies(@Value("${hearthy.web.cookie-secure}") boolean secure, IdentityProperties properties) {
+	public AuthCookies(@Value("${hearthy.web.cookie-secure}") boolean secure, IdentityProperties properties) {
 		this.secure = secure;
 		this.accessTtl = properties.accessTtl();
 		this.refreshTtl = properties.refreshTtl();
 	}
 
-	void write(HttpServletResponse response, AuthService.TokenPair pair) {
+	public void write(HttpServletResponse response, AuthService.TokenPair pair) {
 		add(response, session(pair.accessToken(), accessTtl));
 		add(response, refresh(pair.refreshToken(), refreshTtl));
 	}
 
-	void clear(HttpServletResponse response) {
+	public void clear(HttpServletResponse response) {
 		add(response, session("", Duration.ZERO));
 		add(response, refresh("", Duration.ZERO));
 	}

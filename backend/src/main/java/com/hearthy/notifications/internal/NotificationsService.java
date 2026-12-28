@@ -148,7 +148,7 @@ public class NotificationsService {
 					throw badRequest();
 				}
 				if (!byChannel.getValue() && NotificationPolicy.isMandatory(type, channel)) {
-					throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "PREFERENCE_NOT_CHANGEABLE",
+					throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "PREFERENCE_NOT_CHANGEABLE",
 							"Este aviso não pode ser desligado.");
 				}
 				channels.put(channel, byChannel.getValue());

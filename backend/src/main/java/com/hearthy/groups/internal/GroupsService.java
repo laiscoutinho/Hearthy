@@ -1,5 +1,7 @@
 package com.hearthy.groups.internal;
 
+import com.hearthy.groups.internal.invites.InviteTokens;
+
 import com.hearthy.groups.api.GroupEvents;
 import com.hearthy.groups.internal.GroupViews.EmailInviteList;
 import com.hearthy.groups.internal.GroupViews.EmailInviteResult;
@@ -47,14 +49,14 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class GroupsService {
 
-	static final String ADMIN = "ADMIN";
-	static final String MEMBER = "MEMBER";
-	static final String CLOSED = "CLOSED";
-	static final String PUBLIC = "PUBLIC";
-	static final int DEFAULT_INVITE_TTL_HOURS = 168;
-	static final int EMAIL_INVITE_TTL_HOURS = 168;
-	static final int MIN_ACTIVE_MEMBERS = 2;
-	static final int MAX_MEMBERS = 50;
+	public static final String ADMIN = "ADMIN";
+	public static final String MEMBER = "MEMBER";
+	public static final String CLOSED = "CLOSED";
+	public static final String PUBLIC = "PUBLIC";
+	public static final int DEFAULT_INVITE_TTL_HOURS = 168;
+	public static final int EMAIL_INVITE_TTL_HOURS = 168;
+	public static final int MIN_ACTIVE_MEMBERS = 2;
+	public static final int MAX_MEMBERS = 50;
 
 	private static final java.util.regex.Pattern EMAIL_PATTERN =
 			java.util.regex.Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
@@ -65,7 +67,7 @@ public class GroupsService {
 	private final Clock clock;
 	private final String frontendUrl;
 
-	GroupsService(GroupsRepository groups, UserDirectory users, ApplicationEventPublisher events, Clock clock,
+	public GroupsService(GroupsRepository groups, UserDirectory users, ApplicationEventPublisher events, Clock clock,
 			@Value("${hearthy.web.frontend-url}") String frontendUrl) {
 		this.groups = groups;
 		this.users = users;
@@ -76,7 +78,7 @@ public class GroupsService {
 
 	// ----- grupos -----
 
-	Group create(AuthenticatedUser user, GroupInput input) {
+	public Group create(AuthenticatedUser user, GroupInput input) {
 		if (input.kind() == null) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "Campos inválidos: kind");
 		}
@@ -96,7 +98,7 @@ public class GroupsService {
 		return view(find(user, id));
 	}
 
-	GroupPage list(AuthenticatedUser user, String cursor, int limit) {
+	public GroupPage list(AuthenticatedUser user, String cursor, int limit) {
 		Cursor after = cursor == null ? null : Cursor.decode(cursor);
 		List<GroupRow> rows = groups.listGroups(user.id(),
 				after == null ? null : after.at(), after == null ? null : after.id(), limit + 1);
@@ -106,11 +108,11 @@ public class GroupsService {
 		return new GroupPage(data, next);
 	}
 
-	Group get(AuthenticatedUser user, UUID groupId) {
+	public Group get(AuthenticatedUser user, UUID groupId) {
 		return view(find(user, groupId));
 	}
 
-	Group update(AuthenticatedUser user, UUID groupId, GroupInput input) {
+	public Group update(AuthenticatedUser user, UUID groupId, GroupInput input) {
 		GroupRow current = find(user, groupId);
 		// Descrição ausente mantém a atual; "" (ou espaços) limpa a descrição.
 		String description = input.description() == null ? current.description() : blankToNull(input.description());
@@ -119,7 +121,7 @@ public class GroupsService {
 		return view(find(user, groupId));
 	}
 
-	void delete(AuthenticatedUser user, UUID groupId) {
+	public void delete(AuthenticatedUser user, UUID groupId) {
 		requireAdmin(user, groupId);
 		groups.softDeleteGroup(groupId, clock.instant());
 	}
@@ -128,7 +130,7 @@ public class GroupsService {
 	 * Sai do grupo. Último membro: o grupo é encerrado. O criador só sai depois de haver outro administrador.
 	 * Se quem sai é o único administrador e não é o criador, o membro mais antigo vira administrador.
 	 */
-	void leave(AuthenticatedUser user, UUID groupId) {
+	public void leave(AuthenticatedUser user, UUID groupId) {
 		GroupRow group = find(user, groupId);
 		if (groups.memberCount(groupId) == 1) {
 			groups.softDeleteGroup(groupId, clock.instant());
@@ -145,7 +147,7 @@ public class GroupsService {
 	}
 
 	/** Concede administração a um membro. Quem concede continua administrador. */
-	void grantAdmin(AuthenticatedUser user, UUID groupId, UUID targetId) {
+	public void grantAdmin(AuthenticatedUser user, UUID groupId, UUID targetId) {
 		requireAdmin(user, groupId);
 		String role = groups.roleOf(groupId, targetId)
 				.orElseThrow(() -> memberNotFound());
@@ -154,7 +156,7 @@ public class GroupsService {
 		}
 	}
 
-	Settings updateSettings(AuthenticatedUser user, UUID groupId, SettingsInput input) {
+	public Settings updateSettings(AuthenticatedUser user, UUID groupId, SettingsInput input) {
 		requireAdmin(user, groupId);
 		groups.updateSettings(groupId, input.membersCanInvite(), input.inviteLinkTtlHours(), clock.instant());
 		GroupRow group = find(user, groupId);
@@ -163,7 +165,7 @@ public class GroupsService {
 
 	// ----- membros -----
 
-	MemberPage members(AuthenticatedUser user, UUID groupId) {
+	public MemberPage members(AuthenticatedUser user, UUID groupId) {
 		find(user, groupId);
 		List<MembershipRow> rows = groups.members(groupId);
 		Map<UUID, String> names = users.displayNames(rows.stream().map(MembershipRow::userId).toList());
@@ -173,7 +175,7 @@ public class GroupsService {
 		return new MemberPage(data, null);
 	}
 
-	void removeMember(AuthenticatedUser user, UUID groupId, UUID targetId) {
+	public void removeMember(AuthenticatedUser user, UUID groupId, UUID targetId) {
 		requireAdmin(user, groupId);
 		if (user.id().equals(targetId)) {
 			throw new ApiException(HttpStatus.CONFLICT, "USE_LEAVE_TO_EXIT",
@@ -188,7 +190,7 @@ public class GroupsService {
 	// ----- convites -----
 
 	/** Convite pelo link. Só existe em grupo público: grupo fechado convida por e-mail. */
-	Invite createInvite(AuthenticatedUser user, UUID groupId) {
+	public Invite createInvite(AuthenticatedUser user, UUID groupId) {
 		GroupRow group = find(user, groupId);
 		if (!ADMIN.equals(group.myRole()) && !group.membersCanInvite()) {
 			throw notAdmin();
@@ -210,7 +212,7 @@ public class GroupsService {
 	 * Convites por e-mail. E-mails inválidos e já convidados voltam com status próprio, sem erro.
 	 * Quem passa do limite de 50 (participantes mais convites em aberto) recebe 409 GROUP_FULL.
 	 */
-	EmailInviteList inviteByEmail(AuthenticatedUser user, UUID groupId, List<String> emails) {
+	public EmailInviteList inviteByEmail(AuthenticatedUser user, UUID groupId, List<String> emails) {
 		groups.lockGroup(groupId);
 		GroupRow group = find(user, groupId);
 		if (!ADMIN.equals(group.myRole()) && !group.membersCanInvite()) {
@@ -258,19 +260,19 @@ public class GroupsService {
 		return new Invite(id, token, url, now, expiresAt, user.id(), email);
 	}
 
-	List<Invite> invites(AuthenticatedUser user, UUID groupId) {
+	public List<Invite> invites(AuthenticatedUser user, UUID groupId) {
 		requireAdmin(user, groupId);
 		return groups.activeInvites(groupId).stream().map(this::inviteView).toList();
 	}
 
-	void revokeInvite(AuthenticatedUser user, UUID groupId, UUID inviteId) {
+	public void revokeInvite(AuthenticatedUser user, UUID groupId, UUID inviteId) {
 		requireAdmin(user, groupId);
 		if (!groups.revokeInvite(groupId, inviteId, clock.instant())) {
 			throw new ApiException(HttpStatus.NOT_FOUND, "INVITE_NOT_FOUND", "Convite não encontrado.");
 		}
 	}
 
-	InvitePreview preview(AuthenticatedUser user, String token) {
+	public InvitePreview preview(AuthenticatedUser user, String token) {
 		InviteRow invite = activeInvite(token);
 		return new InvitePreview(invite.groupName(), groups.memberCount(invite.groupId()), invite.kind(),
 				invite.expiresAt());
@@ -280,7 +282,7 @@ public class GroupsService {
 	 * Entra no grupo pelo convite. Convite por link: direto, em grupo público.
 	 * Convite por e-mail: só a conta com esse e-mail; o convite passa a ser usado e não serve de novo.
 	 */
-	Group join(AuthenticatedUser user, String token) {
+	public Group join(AuthenticatedUser user, String token) {
 		InviteRow invite = activeInvite(token);
 		if (groups.isMember(invite.groupId(), user.id())) {
 			throw new ApiException(HttpStatus.CONFLICT, "ALREADY_MEMBER", "Você já participa deste grupo.");

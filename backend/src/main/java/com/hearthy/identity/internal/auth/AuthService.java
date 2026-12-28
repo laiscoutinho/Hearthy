@@ -1,4 +1,11 @@
-package com.hearthy.identity.internal;
+package com.hearthy.identity.internal.auth;
+
+import com.hearthy.identity.internal.IdentityRepository;
+import com.hearthy.identity.internal.IdentityProperties;
+import com.hearthy.identity.internal.password.PasswordHasher;
+import com.hearthy.identity.internal.session.CurrentUser;
+import com.hearthy.identity.internal.session.Tokens;
+import com.hearthy.identity.internal.email.EmailSender;
 
 import com.hearthy.platform.ApiException;
 import java.time.Clock;
@@ -16,11 +23,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-class AuthService {
+public class AuthService {
 
-	static final String PURPOSE_VERIFY_EMAIL = "VERIFY_EMAIL";
-	static final String PURPOSE_PASSWORD_RESET = "PASSWORD_RESET";
-	static final int MAX_CODE_ATTEMPTS = 5;
+	public static final String PURPOSE_VERIFY_EMAIL = "VERIFY_EMAIL";
+	public static final String PURPOSE_PASSWORD_RESET = "PASSWORD_RESET";
+	public static final int MAX_CODE_ATTEMPTS = 5;
 
 	private static final Logger log = LoggerFactory.getLogger(AuthService.class);
 
@@ -32,7 +39,7 @@ class AuthService {
 	private final IdentityProperties properties;
 	private final Clock clock;
 
-	AuthService(IdentityRepository repository, PasswordHasher hasher, EmailSender emailSender,
+	public AuthService(IdentityRepository repository, PasswordHasher hasher, EmailSender emailSender,
 			IdentityProperties properties, Clock clock) {
 		this.repository = repository;
 		this.hasher = hasher;
@@ -46,7 +53,7 @@ class AuthService {
 	 * Cadastro. Com e-mail já cadastrado responde 409 EMAIL_TAKEN, para a tela avisar que a conta já existe.
 	 * Se o envio do e-mail falhar, a conta fica criada; o usuário pede reenvio.
 	 */
-	void signup(String rawEmail, String password, String displayName) {
+	public void signup(String rawEmail, String password, String displayName) {
 		String email = normalizeEmail(rawEmail);
 		Instant now = clock.instant();
 		UUID userId = UUID.randomUUID();
@@ -59,7 +66,7 @@ class AuthService {
 	}
 
 	/** Reenvio. Igual ao cadastro: sem revelar a conta, e só manda e-mail se ainda falta confirmar. */
-	void resendVerification(String rawEmail) {
+	public void resendVerification(String rawEmail) {
 		Instant now = clock.instant();
 		repository.findUserByEmail(normalizeEmail(rawEmail))
 				.filter(user -> user.emailVerifiedAt() == null)
@@ -70,7 +77,7 @@ class AuthService {
 	 * Pedido de troca de senha. Sem revelar a conta: a resposta é a mesma existindo ou não o e-mail,
 	 * e o código só é gerado para conta existente.
 	 */
-	void requestPasswordReset(String rawEmail) {
+	public void requestPasswordReset(String rawEmail) {
 		Instant now = clock.instant();
 		repository.findUserByEmail(normalizeEmail(rawEmail))
 				.ifPresent(user -> sendPasswordReset(user, now));
@@ -82,7 +89,7 @@ class AuthService {
 	 * noRollbackFor: a contagem de tentativas precisa ser gravada mesmo quando a exceção é lançada.
 	 */
 	@Transactional(noRollbackFor = ApiException.class)
-	void resetPassword(String rawEmail, String code, String newPassword) {
+	public void resetPassword(String rawEmail, String code, String newPassword) {
 		Instant now = clock.instant();
 		IdentityRepository.UserRow user = repository.findUserByEmail(normalizeEmail(rawEmail))
 				.orElseThrow(AuthService::codeInvalid);
@@ -126,7 +133,7 @@ class AuthService {
 	 * noRollbackFor: a contagem de tentativas precisa ser gravada mesmo quando a exceção é lançada.
 	 */
 	@Transactional(noRollbackFor = ApiException.class)
-	void verifyEmail(String rawEmail, String code) {
+	public void verifyEmail(String rawEmail, String code) {
 		Instant now = clock.instant();
 		IdentityRepository.UserRow user = repository.findUserByEmail(normalizeEmail(rawEmail))
 				.filter(found -> found.emailVerifiedAt() == null)
@@ -162,7 +169,7 @@ class AuthService {
 	 * Entrada. Conta inexistente responde 404 ACCOUNT_NOT_FOUND, para a tela avisar. Senha errada segue
 	 * como INVALID_CREDENTIALS, sem revelar se o e-mail existe por esse caminho.
 	 */
-	TokenPair login(String rawEmail, String password) {
+	public TokenPair login(String rawEmail, String password) {
 		String email = normalizeEmail(rawEmail);
 		Instant now = clock.instant();
 		Optional<IdentityRepository.UserRow> found = repository.findUserByEmail(email);
@@ -197,7 +204,7 @@ class AuthService {
 	 * Troca o refresh por um par novo. Reusar um refresh já trocado encerra a sessão.
 	 * Sem transação de propósito: a revogação precisa persistir mesmo quando a exceção é lançada.
 	 */
-	TokenPair refresh(String refreshToken) {
+	public TokenPair refresh(String refreshToken) {
 		Instant now = clock.instant();
 		String hash = Tokens.hash(refreshToken);
 		IdentityRepository.SessionRow session = repository.findSessionByRefreshHash(hash)
@@ -219,7 +226,7 @@ class AuthService {
 		return pair;
 	}
 
-	void logout(String accessToken, String refreshToken) {
+	public void logout(String accessToken, String refreshToken) {
 		Instant now = clock.instant();
 		if (accessToken != null) {
 			repository.revokeSessionByToken(Tokens.hash(accessToken), now);
@@ -229,18 +236,18 @@ class AuthService {
 		}
 	}
 
-	List<IdentityRepository.SessionView> listSessions(UUID userId, String accessToken) {
+	public List<IdentityRepository.SessionView> listSessions(UUID userId, String accessToken) {
 		String currentHash = accessToken == null ? "" : Tokens.hash(accessToken);
 		return repository.listActiveSessions(userId, currentHash, clock.instant());
 	}
 
-	void revokeSession(UUID userId, UUID sessionId) {
+	public void revokeSession(UUID userId, UUID sessionId) {
 		if (!repository.revokeUserSession(userId, sessionId, clock.instant())) {
 			throw new ApiException(HttpStatus.NOT_FOUND, "SESSION_NOT_FOUND", "Sessão não encontrada.");
 		}
 	}
 
-	Optional<CurrentUser> currentUser(String accessToken) {
+	public Optional<CurrentUser> currentUser(String accessToken) {
 		return repository.findCurrentUser(Tokens.hash(accessToken), clock.instant())
 				.map(user -> new CurrentUser(user.id(), user.email(), user.displayName(),
 						user.emailVerifiedAt() != null, user.createdAt()));
@@ -280,6 +287,6 @@ class AuthService {
 		return new ApiException(HttpStatus.UNAUTHORIZED, "SESSION_INVALID", "Sua sessão expirou. Entre de novo.");
 	}
 
-	record TokenPair(String accessToken, Instant accessExpiresAt, String refreshToken, Instant refreshExpiresAt) {
+	public record TokenPair(String accessToken, Instant accessExpiresAt, String refreshToken, Instant refreshExpiresAt) {
 	}
 }

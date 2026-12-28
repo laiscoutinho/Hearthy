@@ -1,4 +1,6 @@
-package com.hearthy.identity.internal;
+package com.hearthy.identity.internal.email;
+
+import com.hearthy.identity.internal.auth.AccountEmails;
 
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
@@ -10,13 +12,13 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Component;
 
 @Component
-class SmtpEmailSender implements EmailSender {
+public class SmtpEmailSender implements EmailSender {
 
 	private final JavaMailSender mailSender;
 	private final String from;
 	private final String siteUrl;
 
-	SmtpEmailSender(JavaMailSender mailSender, @Value("${hearthy.mail.from}") String from,
+	public SmtpEmailSender(JavaMailSender mailSender, @Value("${hearthy.mail.from}") String from,
 			@Value("${hearthy.web.frontend-url}") String siteUrl) {
 		this.mailSender = mailSender;
 		this.from = from;

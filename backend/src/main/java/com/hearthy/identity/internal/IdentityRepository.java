@@ -13,26 +13,26 @@ import org.springframework.stereotype.Repository;
 
 /** Consultas do módulo identity. Todas parametrizadas; nenhuma concatena valor do usuário. */
 @Repository
-class IdentityRepository {
+public class IdentityRepository {
 
-	record UserRow(UUID id, String email, String passwordHash, String displayName,
+	public record UserRow(UUID id, String email, String passwordHash, String displayName,
 			Instant emailVerifiedAt, int failedLogins, Instant lockedUntil, Instant createdAt) {
 	}
 
-	record SessionRow(UUID id, UUID userId, Instant refreshExpiresAt, String previousRefreshHash, Instant revokedAt) {
+	public record SessionRow(UUID id, UUID userId, Instant refreshExpiresAt, String previousRefreshHash, Instant revokedAt) {
 	}
 
 	private final JdbcClient jdbc;
 
-	IdentityRepository(JdbcClient jdbc) {
+	public IdentityRepository(JdbcClient jdbc) {
 		this.jdbc = jdbc;
 	}
 
-	record SessionView(UUID id, Instant createdAt, boolean current) {
+	public record SessionView(UUID id, Instant createdAt, boolean current) {
 	}
 
 	/** Sessões ativas do usuário, da mais recente à mais antiga. {@code current} marca a sessão desta requisição. */
-	List<SessionView> listActiveSessions(UUID userId, String currentAccessHash, Instant now) {
+	public List<SessionView> listActiveSessions(UUID userId, String currentAccessHash, Instant now) {
 		return jdbc.sql("""
 				SELECT id, created_at, (access_token_hash = :current) AS current
 				FROM sessions
@@ -50,7 +50,7 @@ class IdentityRepository {
 	}
 
 	/** Encerra uma sessão ativa do próprio usuário. Falso se ela não existe ou já está encerrada. */
-	boolean revokeUserSession(UUID userId, UUID sessionId, Instant now) {
+	public boolean revokeUserSession(UUID userId, UUID sessionId, Instant now) {
 		return jdbc.sql("""
 				UPDATE sessions SET revoked_at = :now
 				WHERE id = :sessionId AND user_id = :userId AND revoked_at IS NULL AND refresh_expires_at > :now
@@ -62,7 +62,7 @@ class IdentityRepository {
 	}
 
 	/** Insere a conta. Devolve false se o e-mail já existe, sem erro, para não revelar a existência. */
-	boolean insertUser(UUID id, String email, String passwordHash, String displayName, Instant now) {
+	public boolean insertUser(UUID id, String email, String passwordHash, String displayName, Instant now) {
 		int rows = jdbc.sql("""
 				INSERT INTO users (id, email, password_hash, display_name, created_at, updated_at)
 				VALUES (:id, :email, :passwordHash, :displayName, :now, :now)
@@ -77,7 +77,7 @@ class IdentityRepository {
 		return rows == 1;
 	}
 
-	Optional<UserRow> findUserByEmail(String email) {
+	public Optional<UserRow> findUserByEmail(String email) {
 		return jdbc.sql("""
 				SELECT id, email, password_hash, display_name, email_verified_at, failed_logins, locked_until, created_at
 				FROM users WHERE email = :email
@@ -87,7 +87,7 @@ class IdentityRepository {
 				.optional();
 	}
 
-	void insertEmailToken(UUID id, UUID userId, String purpose, String tokenHash, Instant expiresAt, Instant now) {
+	public void insertEmailToken(UUID id, UUID userId, String purpose, String tokenHash, Instant expiresAt, Instant now) {
 		jdbc.sql("""
 				INSERT INTO email_tokens (id, user_id, purpose, token_hash, expires_at, created_at)
 				VALUES (:id, :userId, :purpose, :tokenHash, :expiresAt, :now)
@@ -102,7 +102,7 @@ class IdentityRepository {
 	}
 
 	/** Inutiliza os tokens pendentes do mesmo propósito, usado ao reenviar o e-mail. */
-	void invalidateEmailTokens(UUID userId, String purpose, Instant now) {
+	public void invalidateEmailTokens(UUID userId, String purpose, Instant now) {
 		jdbc.sql("""
 				UPDATE email_tokens SET used_at = :now
 				WHERE user_id = :userId AND purpose = :purpose AND used_at IS NULL
@@ -114,7 +114,7 @@ class IdentityRepository {
 	}
 
 	/** Código ativo do usuário: não usado, ainda no prazo. Só existe um por vez, pois reenviar inutiliza os anteriores. */
-	Optional<EmailCodeRow> findActiveEmailCode(UUID userId, String purpose, Instant now) {
+	public Optional<EmailCodeRow> findActiveEmailCode(UUID userId, String purpose, Instant now) {
 		return jdbc.sql("""
 				SELECT id, token_hash, attempts FROM email_tokens
 				WHERE user_id = :userId AND purpose = :purpose AND used_at IS NULL AND expires_at > :now
@@ -130,7 +130,7 @@ class IdentityRepository {
 	}
 
 	/** Conta um código errado. Ao chegar ao limite, o código é inutilizado. */
-	void registerFailedEmailCode(UUID id, int maxAttempts, Instant now) {
+	public void registerFailedEmailCode(UUID id, int maxAttempts, Instant now) {
 		jdbc.sql("""
 				UPDATE email_tokens
 				SET attempts = attempts + 1,
@@ -143,17 +143,17 @@ class IdentityRepository {
 				.update();
 	}
 
-	void markEmailCodeUsed(UUID id, Instant now) {
+	public void markEmailCodeUsed(UUID id, Instant now) {
 		jdbc.sql("UPDATE email_tokens SET used_at = :now WHERE id = :id")
 				.param("id", id)
 				.param("now", ts(now))
 				.update();
 	}
 
-	record EmailCodeRow(UUID id, String tokenHash, int attempts) {
+	public record EmailCodeRow(UUID id, String tokenHash, int attempts) {
 	}
 
-	void markEmailVerified(UUID userId, Instant now) {
+	public void markEmailVerified(UUID userId, Instant now) {
 		jdbc.sql("""
 				UPDATE users SET email_verified_at = COALESCE(email_verified_at, :now), updated_at = :now
 				WHERE id = :id
@@ -163,7 +163,7 @@ class IdentityRepository {
 				.update();
 	}
 
-	void updateFailedLogins(UUID userId, int failedLogins, Instant lockedUntil, Instant now) {
+	public void updateFailedLogins(UUID userId, int failedLogins, Instant lockedUntil, Instant now) {
 		jdbc.sql("""
 				UPDATE users SET failed_logins = :failed, locked_until = :lockedUntil, updated_at = :now
 				WHERE id = :id
@@ -175,7 +175,7 @@ class IdentityRepository {
 				.update();
 	}
 
-	void insertSession(UUID id, UUID userId, String accessHash, Instant accessExpiresAt,
+	public void insertSession(UUID id, UUID userId, String accessHash, Instant accessExpiresAt,
 			String refreshHash, Instant refreshExpiresAt, Instant now) {
 		jdbc.sql("""
 				INSERT INTO sessions (id, user_id, access_token_hash, access_expires_at,
@@ -193,7 +193,7 @@ class IdentityRepository {
 	}
 
 	/** Encerra as sessões ativas mais antigas, mantendo só as {@code keep} mais recentes. */
-	void revokeAllButNewestActive(UUID userId, int keep, Instant now) {
+	public void revokeAllButNewestActive(UUID userId, int keep, Instant now) {
 		jdbc.sql("""
 				UPDATE sessions SET revoked_at = :now
 				WHERE id IN (
@@ -209,7 +209,7 @@ class IdentityRepository {
 				.update();
 	}
 
-	Optional<UserRow> findCurrentUser(String accessHash, Instant now) {
+	public Optional<UserRow> findCurrentUser(String accessHash, Instant now) {
 		return jdbc.sql("""
 				SELECT u.id, u.email, u.password_hash, u.display_name, u.email_verified_at,
 				       u.failed_logins, u.locked_until, u.created_at
@@ -223,7 +223,7 @@ class IdentityRepository {
 	}
 
 	/** Sessão cujo refresh atual ou anterior é o informado. */
-	Optional<SessionRow> findSessionByRefreshHash(String refreshHash) {
+	public Optional<SessionRow> findSessionByRefreshHash(String refreshHash) {
 		return jdbc.sql("""
 				SELECT id, user_id, refresh_expires_at, previous_refresh_token_hash, revoked_at
 				FROM sessions
@@ -240,7 +240,7 @@ class IdentityRepository {
 	}
 
 	/** Troca os tokens só se o refresh atual ainda for o informado. Falso se outra requisição ganhou. */
-	boolean rotate(UUID sessionId, String expectedRefreshHash, String accessHash, Instant accessExpiresAt,
+	public boolean rotate(UUID sessionId, String expectedRefreshHash, String accessHash, Instant accessExpiresAt,
 			String refreshHash, Instant refreshExpiresAt) {
 		int rows = jdbc.sql("""
 				UPDATE sessions
@@ -260,7 +260,7 @@ class IdentityRepository {
 	}
 
 	/** Troca o hash da senha. Quem chama é responsável por encerrar as sessões existentes. */
-	void updatePasswordHash(UUID userId, String passwordHash, Instant now) {
+	public void updatePasswordHash(UUID userId, String passwordHash, Instant now) {
 		jdbc.sql("UPDATE users SET password_hash = :hash, updated_at = :now WHERE id = :id")
 				.param("hash", passwordHash)
 				.param("now", ts(now))
@@ -269,14 +269,14 @@ class IdentityRepository {
 	}
 
 	/** Encerra todas as sessões ativas da conta, usado ao trocar a senha. */
-	void revokeAllSessions(UUID userId, Instant now) {
+	public void revokeAllSessions(UUID userId, Instant now) {
 		jdbc.sql("UPDATE sessions SET revoked_at = :now WHERE user_id = :userId AND revoked_at IS NULL")
 				.param("now", ts(now))
 				.param("userId", userId)
 				.update();
 	}
 
-	void revokeSession(UUID sessionId, Instant now) {
+	public void revokeSession(UUID sessionId, Instant now) {
 		jdbc.sql("UPDATE sessions SET revoked_at = :now WHERE id = :id AND revoked_at IS NULL")
 				.param("now", ts(now))
 				.param("id", sessionId)
@@ -284,7 +284,7 @@ class IdentityRepository {
 	}
 
 	/** Encerra a sessão que tem o token informado como acesso ou refresh (atual ou anterior). */
-	void revokeSessionByToken(String tokenHash, Instant now) {
+	public void revokeSessionByToken(String tokenHash, Instant now) {
 		jdbc.sql("""
 				UPDATE sessions SET revoked_at = :now
 				WHERE revoked_at IS NULL

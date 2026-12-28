@@ -1,5 +1,7 @@
 package com.hearthy.identity.internal;
 
+import com.hearthy.identity.internal.password.PasswordHasher;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;

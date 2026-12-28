@@ -1,4 +1,4 @@
-package com.hearthy.groups.internal;
+package com.hearthy.groups.internal.onboarding;
 
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -10,18 +10,18 @@ import org.springframework.stereotype.Repository;
 
 /** Estado do onboarding por pessoa. Consultas parametrizadas. */
 @Repository
-class OnboardingRepository {
+public class OnboardingRepository {
 
-	record OnboardingRow(String purpose, Instant completedAt) {
+	public record OnboardingRow(String purpose, Instant completedAt) {
 	}
 
 	private final JdbcClient jdbc;
 
-	OnboardingRepository(JdbcClient jdbc) {
+	public OnboardingRepository(JdbcClient jdbc) {
 		this.jdbc = jdbc;
 	}
 
-	Optional<OnboardingRow> find(UUID userId) {
+	public Optional<OnboardingRow> find(UUID userId) {
 		return jdbc.sql("SELECT purpose, completed_at FROM onboarding_states WHERE user_id = :id")
 				.param("id", userId)
 				.query((rs, n) -> new OnboardingRow(rs.getString("purpose"),
@@ -29,7 +29,7 @@ class OnboardingRepository {
 				.optional();
 	}
 
-	void saveAnswer(UUID userId, String purpose, Instant now) {
+	public void saveAnswer(UUID userId, String purpose, Instant now) {
 		jdbc.sql("""
 				INSERT INTO onboarding_states (user_id, purpose, updated_at)
 				VALUES (:id, :purpose, :now)
@@ -39,7 +39,7 @@ class OnboardingRepository {
 				.update();
 	}
 
-	void markCompleted(UUID userId, Instant now) {
+	public void markCompleted(UUID userId, Instant now) {
 		jdbc.sql("""
 				INSERT INTO onboarding_states (user_id, completed_at, updated_at)
 				VALUES (:id, :now, :now)

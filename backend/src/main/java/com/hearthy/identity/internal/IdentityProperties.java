@@ -4,7 +4,7 @@ import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties(prefix = "hearthy.auth")
-record IdentityProperties(
+public record IdentityProperties(
 		Duration accessTtl,
 		Duration refreshTtl,
 		int maxSessions,

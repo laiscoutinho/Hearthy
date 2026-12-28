@@ -1,4 +1,4 @@
-package com.hearthy.identity.internal;
+package com.hearthy.identity.internal.session;
 
 import com.hearthy.identity.api.Authenticated;
 import com.hearthy.identity.api.AuthenticatedUser;
@@ -12,7 +12,7 @@ import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.method.support.ModelAndViewContainer;
 
 /** Resolve {@link Authenticated} a partir da sessão da requisição. */
-class AuthenticatedUserResolver implements HandlerMethodArgumentResolver {
+public class AuthenticatedUserResolver implements HandlerMethodArgumentResolver {
 
 	@Override
 	public boolean supportsParameter(MethodParameter parameter) {

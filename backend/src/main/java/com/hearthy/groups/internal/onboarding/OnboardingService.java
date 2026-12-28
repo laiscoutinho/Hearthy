@@ -1,11 +1,13 @@
-package com.hearthy.groups.internal;
+package com.hearthy.groups.internal.onboarding;
+
+import com.hearthy.groups.internal.GroupsService;
 
 import com.hearthy.groups.internal.GroupViews.Group;
 import com.hearthy.groups.internal.GroupViews.GroupInput;
-import com.hearthy.groups.internal.OnboardingController.CompleteResponse;
-import com.hearthy.groups.internal.OnboardingController.OnboardingView;
-import com.hearthy.groups.internal.OnboardingController.TemplateView;
-import com.hearthy.groups.internal.OnboardingRepository.OnboardingRow;
+import com.hearthy.groups.internal.onboarding.OnboardingController.CompleteResponse;
+import com.hearthy.groups.internal.onboarding.OnboardingController.OnboardingView;
+import com.hearthy.groups.internal.onboarding.OnboardingController.TemplateView;
+import com.hearthy.groups.internal.onboarding.OnboardingRepository.OnboardingRow;
 import com.hearthy.identity.api.AuthenticatedUser;
 import com.hearthy.platform.ApiException;
 import java.time.Clock;
@@ -22,10 +24,10 @@ import org.springframework.transaction.annotation.Transactional;
  * o primeiro grupo a partir do template correspondente. Pode pular: nesse caso nenhum grupo é criado.
  */
 @Service
-class OnboardingService {
+public class OnboardingService {
 
 	/** Templates oferecidos. Casal tem tom carinhoso; amigos, neutro. */
-	static final List<TemplateView> TEMPLATES = List.of(
+	public static final List<TemplateView> TEMPLATES = List.of(
 			new TemplateView("casal", "COUPLE", "Nosso cantinho", "AFFECTIONATE", true),
 			new TemplateView("amigos", "FRIENDS", "Turma", "NEUTRAL", false));
 
@@ -33,21 +35,21 @@ class OnboardingService {
 	private final GroupsService groups;
 	private final Clock clock;
 
-	OnboardingService(OnboardingRepository onboarding, GroupsService groups, Clock clock) {
+	public OnboardingService(OnboardingRepository onboarding, GroupsService groups, Clock clock) {
 		this.onboarding = onboarding;
 		this.groups = groups;
 		this.clock = clock;
 	}
 
-	List<TemplateView> templates() {
+	public List<TemplateView> templates() {
 		return TEMPLATES;
 	}
 
-	OnboardingView get(UUID userId) {
+	public OnboardingView get(UUID userId) {
 		return view(onboarding.find(userId));
 	}
 
-	OnboardingView answer(UUID userId, String purpose) {
+	public OnboardingView answer(UUID userId, String purpose) {
 		if (isCompleted(userId)) {
 			throw alreadyCompleted();
 		}
@@ -56,7 +58,7 @@ class OnboardingService {
 	}
 
 	@Transactional
-	CompleteResponse complete(AuthenticatedUser user, Boolean createFirstGroup, String groupName) {
+	public CompleteResponse complete(AuthenticatedUser user, Boolean createFirstGroup, String groupName) {
 		Optional<OnboardingRow> row = onboarding.find(user.id());
 		if (row.map(OnboardingRow::completedAt).isPresent()) {
 			throw alreadyCompleted();

@@ -1,4 +1,4 @@
-package com.hearthy.groups.internal;
+package com.hearthy.groups.internal.onboarding;
 
 import com.hearthy.groups.internal.GroupViews.Group;
 import com.hearthy.identity.api.Authenticated;
@@ -18,51 +18,51 @@ import org.springframework.web.bind.annotation.RestController;
 /** Rotas do onboarding e dos templates de grupo (o template de grupo é público). */
 @Validated
 @RestController
-class OnboardingController {
+public class OnboardingController {
 
-	record OnboardingView(boolean completed, String purpose) {
+	public record OnboardingView(boolean completed, String purpose) {
 	}
 
-	record AnswerInput(@NotBlank @Pattern(regexp = "COUPLE|FRIENDS") String purpose) {
+	public record AnswerInput(@NotBlank @Pattern(regexp = "COUPLE|FRIENDS") String purpose) {
 	}
 
-	record CompleteInput(Boolean createFirstGroup, @Size(max = 60) String groupName) {
+	public record CompleteInput(Boolean createFirstGroup, @Size(max = 60) String groupName) {
 	}
 
-	record CompleteResponse(OnboardingView onboarding, Group group) {
+	public record CompleteResponse(OnboardingView onboarding, Group group) {
 	}
 
-	record TemplateView(String id, String kind, String name, String defaultTone, boolean calendarEnabledByDefault) {
+	public record TemplateView(String id, String kind, String name, String defaultTone, boolean calendarEnabledByDefault) {
 	}
 
-	record TemplateList(List<TemplateView> data) {
+	public record TemplateList(List<TemplateView> data) {
 	}
 
 	private final OnboardingService service;
 
-	OnboardingController(OnboardingService service) {
+	public OnboardingController(OnboardingService service) {
 		this.service = service;
 	}
 
 	@GetMapping("/v1/me/onboarding")
-	OnboardingView get(@Authenticated AuthenticatedUser user) {
+	public OnboardingView get(@Authenticated AuthenticatedUser user) {
 		return service.get(user.id());
 	}
 
 	@PutMapping("/v1/me/onboarding")
-	OnboardingView answer(@Authenticated AuthenticatedUser user, @Valid @RequestBody AnswerInput input) {
+	public OnboardingView answer(@Authenticated AuthenticatedUser user, @Valid @RequestBody AnswerInput input) {
 		return service.answer(user.id(), input.purpose());
 	}
 
 	@PostMapping("/v1/me/onboarding/complete")
-	CompleteResponse complete(@Authenticated AuthenticatedUser user,
+	public CompleteResponse complete(@Authenticated AuthenticatedUser user,
 			@Valid @RequestBody(required = false) CompleteInput input) {
 		CompleteInput body = input == null ? new CompleteInput(null, null) : input;
 		return service.complete(user, body.createFirstGroup(), body.groupName());
 	}
 
 	@GetMapping("/v1/group-templates")
-	TemplateList templates() {
+	public TemplateList templates() {
 		return new TemplateList(service.templates());
 	}
 }

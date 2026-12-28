@@ -1,5 +1,7 @@
 package com.hearthy.identity.internal;
 
+import com.hearthy.identity.internal.auth.AuthController;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.hearthy.support.IntegrationTest;

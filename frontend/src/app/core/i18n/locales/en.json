@@ -297,8 +297,7 @@
     "rulesDone": "Password meets all the rules.",
     "rulesMissing": "Rules still missing: {{count}}.",
     "rulesMet": "met",
-    "rulesPending": "pending",
-    "googleSoon": "Coming soon"
+    "rulesPending": "pending"
   },
   "login": {
     "title": "Sign in to Hearthy",

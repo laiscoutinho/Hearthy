@@ -88,9 +88,9 @@ describe('Signup', () => {
     expect(TestBed.inject(Toasts).items().at(-1)?.message).toContain('already has an account');
   });
 
-  it('o botão do Google aparece desabilitado como "em breve"', () => {
+  it('o botão do Google fica habilitado, sem o aviso "em breve"', () => {
     const google = query<HTMLButtonElement>('button.google');
-    expect(google.disabled).toBe(true);
-    expect(google.textContent).toContain('Coming soon');
+    expect(google.disabled).toBe(false);
+    expect(google.textContent).not.toContain('Coming soon');
   });
 });

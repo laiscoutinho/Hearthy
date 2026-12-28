@@ -297,8 +297,7 @@
     "rulesDone": "Senha dentro das regras.",
     "rulesMissing": "Regras que faltam: {{count}}.",
     "rulesMet": "cumprida",
-    "rulesPending": "pendente",
-    "googleSoon": "Em breve"
+    "rulesPending": "pendente"
   },
   "login": {
     "title": "Entrar no Hearthy",

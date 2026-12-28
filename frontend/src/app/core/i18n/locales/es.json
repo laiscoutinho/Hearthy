@@ -297,8 +297,7 @@
     "rulesDone": "La contraseña cumple todas las reglas.",
     "rulesMissing": "Reglas que faltan: {{count}}.",
     "rulesMet": "cumplida",
-    "rulesPending": "pendiente",
-    "googleSoon": "Próximamente"
+    "rulesPending": "pendiente"
   },
   "login": {
     "title": "Entrar a Hearthy",

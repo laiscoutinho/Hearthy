@@ -3,7 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 
 import { ConfirmCode } from '../confirm-code/confirm-code';
 
-import { ApiError } from '../../../core/api/api';
+import { ApiError, apiUrl } from '../../../core/api/api';
 import { signup } from '../auth/auth';
 import { Toasts } from '../../../core/toast/toast';
 import { I18n } from '../../../core/i18n/i18n.service/i18n.service';
@@ -18,7 +18,7 @@ interface FieldErrors {
   password?: string;
 }
 
-/** Tela de cadastro. Depois de enviar, pede o código de 6 dígitos do e-mail. Google fica para depois. */
+/** Tela de cadastro. Depois de enviar, pede o código de 6 dígitos do e-mail. O botão do Google usa o mesmo fluxo da entrada. */
 @Component({
   selector: 'app-signup',
   imports: [RouterLink, ConfirmCode, PasswordChecklist],
@@ -40,6 +40,11 @@ export class Signup {
   /** E-mail para o qual o código foi enviado. Quando preenchido, a tela mostra a confirmação no lugar do formulário. */
   protected readonly sentTo = signal<string | null>(null);
   private readonly router = inject(Router);
+
+  /** Redireciona o navegador para o início do login com Google no backend (cria a conta se ainda não existir). */
+  protected loginWithGoogle(): void {
+    window.location.href = apiUrl('/auth/google/start');
+  }
 
   protected async submit(event: Event): Promise<void> {
     event.preventDefault();

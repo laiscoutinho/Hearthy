@@ -34,11 +34,11 @@
 
         <div class="actions">
           @if (completed()) {
-            <button type="button" class="pill ghost" (click)="back()" [disabled]="pending()">{{ t.cancel }}</button>
+            <button type="button" class="button ghost" (click)="back()" [disabled]="pending()">{{ t.cancel }}</button>
           } @else {
-            <button type="button" class="pill ghost" (click)="skip()" [disabled]="pending()">{{ t.skip }}</button>
+            <button type="button" class="button ghost" (click)="skip()" [disabled]="pending()">{{ t.skip }}</button>
           }
-          <button type="submit" class="pill is-primary" [disabled]="!purpose() || pending()">
+          <button type="submit" class="button" [disabled]="!purpose() || pending()">
             {{ pending() ? t.saving : t.create }}
           </button>
         </div>

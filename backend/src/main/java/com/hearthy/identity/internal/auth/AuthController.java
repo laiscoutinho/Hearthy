@@ -34,7 +34,7 @@ public class AuthController {
 
 	public record SignupRequest(
 			@NotBlank @Email @Size(max = 254) String email,
-			@NotBlank @Size(min = 10, max = 128) String password,
+			@NotBlank @Size(min = 6, max = 64) String password,
 			@NotBlank @Size(min = 2, max = 60) String displayName) {
 	}
 
@@ -57,7 +57,7 @@ public class AuthController {
 	public record ResetPasswordRequest(
 			@NotBlank @Email @Size(max = 254) String email,
 			@NotBlank @Pattern(regexp = "\\d{6}") String code,
-			@NotBlank @Size(min = 10, max = 128) String newPassword) {
+			@NotBlank @Size(min = 6, max = 64) String newPassword) {
 	}
 
 	public record MeResponse(UUID id, String email, String displayName, boolean emailVerified, Instant createdAt) {

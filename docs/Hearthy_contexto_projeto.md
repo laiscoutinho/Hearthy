@@ -335,7 +335,7 @@ Este arquivo reúne tudo o que foi decidido sobre o Hearthy até agora. Serve co
 - Banco: PostgreSQL.
 - Hospedagem: AWS, com aplicação em contêineres Docker (ECS). Imagens no ECR.
 - Armazenamento de fotos: protocolo S3, com URL pré-assinada.
-- E-mail: SMTP, com o SES como provedor.
+- E-mail: SMTP. Provedor ainda não escolhido (a previsão inicial era o SES; a recomendação atual é o Brevo, ver decisoes.md, 27/12/2026).
 - Fila: PostgreSQL, com padrão outbox e worker. SQS só se a fila crescer.
 - Cache: Redis só quando houver gargalo medido.
 - Observabilidade: OpenTelemetry, Prometheus e Grafana.

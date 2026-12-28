@@ -285,8 +285,17 @@
     "hidePassword": "Hide password",
     "nameInvalid": "Enter your name, with 2 to 60 characters.",
     "emailInvalid": "Enter a valid email.",
-    "passwordHint": "Use 10 to 128 characters.",
-    "passwordInvalid": "The password must have 10 to 128 characters.",
+    "passwordHint": "Use at least 6 characters, with a letter, a number and a special character.",
+    "passwordInvalid": "The password does not meet the rules below yet.",
+    "ruleLength": "At least 6 characters",
+    "ruleLetter": "A letter",
+    "ruleDigit": "A number",
+    "ruleSpecial": "A special character, such as ! @ # or -",
+    "ruleSequence": "No sequences like 123 or abc",
+    "rulesDone": "Password meets all the rules.",
+    "rulesMissing": "Rules still missing: {{count}}.",
+    "rulesMet": "met",
+    "rulesPending": "pending",
     "googleSoon": "Coming soon"
   },
   "login": {
@@ -358,6 +367,9 @@
     "moveUp": "Move up",
     "moveDown": "Move down",
     "enterGroup": "Enter group",
+    "copyInvite": "Copy invite link",
+    "inviteCopied": "Link copied. Send it to anyone you want to invite.",
+    "changeBackdrop": "Change background",
     "listLabel": "Group list",
     "profile": "Profile",
     "signOut": "Sign out",
@@ -401,8 +413,9 @@
     "EMAIL_NOT_VERIFIED": "Confirm your email before signing in. The 6-digit code is in your inbox.",
     "ACCOUNT_LOCKED": "Too many failed attempts. Wait 15 minutes and try again.",
     "RATE_LIMITED": "Too many attempts. Wait a moment and try again.",
-    "VALIDATION_FAILED": "Check the fields. The password needs 10 to 128 characters.",
+    "VALIDATION_FAILED": "Check the fields. The password needs 6 to 64 characters.",
     "NETWORK": "Could not reach the server. Check your connection and try again.",
+    "PASSWORD_WEAK": "The password does not meet the security rules.",
     "UNKNOWN": "Something went wrong. Try again in a moment.",
     "signupSent": "We sent a 6-digit code to {{email}}. Type it below to activate your account.",
     "verifyTitle": "Confirm your email",
@@ -415,7 +428,8 @@
     "resetRequested": "If this email has an account, we sent a 6-digit code to it.",
     "passwordChanged": "All set, your password was changed. Glad to have you back!",
     "fieldsRequired": "Fill in your email and password to sign in.",
-    "emailFormat": "Check your email. It needs the format name@example.com."
+    "emailFormat": "Check your email. It needs the format name@example.com.",
+    "GROUP_NOT_PUBLIC": "Only public groups have invite links. For closed groups, invite by email."
   },
   "settings": {
     "title": "Settings",
@@ -609,7 +623,7 @@
     "name": "Ana Souza",
     "group": "Silva Family",
     "code": "123456",
-    "password": "10 characters or more",
+    "password": "6 characters or more",
     "currentPassword": "your account password"
   }
 }

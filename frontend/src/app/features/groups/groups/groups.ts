@@ -52,6 +52,20 @@ export async function previewInvite(token: string): Promise<InvitePreview> {
   return (await response.json()) as InvitePreview;
 }
 
+/** Convite por link criado pelo admin (ou por quem pode convidar). `url` é o que vai para a pessoa. */
+export interface GroupInvite {
+  id: string;
+  token: string;
+  url: string;
+  expiresAt: string | null;
+}
+
+/** Cria um link de convite para o grupo. Só existe em grupo público; em grupo fechado o backend responde GROUP_NOT_PUBLIC. */
+export async function createInvite(groupId: string): Promise<GroupInvite> {
+  const response = await apiRequest('POST', `/groups/${encodeURIComponent(groupId)}/invites`);
+  return (await response.json()) as GroupInvite;
+}
+
 /** Entra no grupo pelo convite (link público ou convite por e-mail). O backend responde 200 com o grupo. */
 export async function joinInvite(token: string): Promise<void> {
   await apiRequest('POST', `/invites/${encodeURIComponent(token)}/join`);

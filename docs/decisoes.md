@@ -78,7 +78,9 @@
 
 ## Arquitetura e segurança (26/12/2026)
 
-- **Login com Google:** adiado. Só depois que o banco estiver hospedado. Hospedar na AWS não impede o login com Google: basta cadastrar o domínio de retorno no console do Google.
+- **Login com Google (revisado em 27/12/2026):** não espera a AWS. Vai ser feito agora, com o banco Neon que já está no ar. Vínculo de contas: o e-mail em minúsculas é o identificador. Cadastro por e-mail e senha e entrada com Google usando o mesmo e-mail caem na mesma conta, sem duplicar. Vínculo automático só quando o Google informa e-mail verificado (`email_verified=true`). Conta local ainda não verificada não é vinculada automaticamente, para impedir que alguém pré-cadastre o e-mail de outra pessoa e tome a conta depois. Pendente para começar: credenciais do cliente OAuth do Google (criadas pela Laís no console do Google) e o domínio de retorno.
+- **Página de verificação de e-mail (27/12/2026):** fica. `/verificar-email` continua no fluxo, como a Laís pediu.
+- **Provedor de SMTP (27/12/2026):** ainda não escolhido. A recomendação é Brevo (plano gratuito, sem cartão, cerca de 300 e-mails por dia). Escolher quando for criar a conta, com aprovação da Laís. Trocar depois exige só mudar a configuração SMTP.
 - **Armazenamento de arquivos:** MinIO, também em local.
 - **Sessão por cookie:** sim. Cookies `HttpOnly`, `Secure` e `SameSite=Strict`. O token não fica em `localStorage`. Requisições que alteram dados exigem proteção contra CSRF (cabeçalho `X-CSRF-Token`, conferência de origem). Contrato atualizado em `docs/api/openapi.yaml`.
 - **Observabilidade:** faz parte da plataforma, inclusive da área de administração. Detalhes depois.
@@ -96,7 +98,7 @@
 - **Recuperação de senha:** `POST /v1/auth/forgot-password` responde sempre 202 e só envia o código se houver conta (sem revelar, ao contrário do login e do cadastro). `POST /v1/auth/reset-password` usa o mesmo mecanismo de código (6 dígitos, 30 minutos, 5 tentativas, uso único, pedido novo invalida o anterior). Ao trocar a senha: encerra todas as sessões da conta e marca o e-mail como verificado, porque quem recebeu o código provou o acesso à caixa. Limites: 20/h por IP e 3/h por e-mail no pedido; 30/15 min por IP e 10/15 min por e-mail na troca.
 - **Cadastro e reenvio:** cadastro novo responde 202 e corpo vazio, e o código sai por e-mail. Cadastro com e-mail já usado responde 409 `EMAIL_TAKEN` (ver Enumeração). O reenvio responde sempre 202. O e-mail só sai quando faz sentido. Código de 6 dígitos válido por 30 minutos (antes era link de 24 horas). Reenvio invalida os códigos anteriores. Confirmação exige e-mail + código; 5 códigos errados inutilizam o código atual. Motivo: o usuário confirma digitando na própria tela, sem depender de abrir link. Falha de SMTP é registrada no log e não aparece na resposta.
 - **E-mail:** espaços não são aceitos (400). O endereço é guardado em minúsculas.
-- **Senha:** de 10 a 128 caracteres. Argon2id com m=19456 KiB, t=2, p=1.
+- **Senha:** de 6 a 64 caracteres, com letra, número, caractere especial e sem sequência de 3 números ou letras seguidas (ex.: 123, abc). Login aceita qualquer senha até 128 para não travar contas antigas. Validação na tela mostra checklist ao vivo. Argon2id com m=19456 KiB, t=2, p=1.
 - **Cookies:** `Secure` vale também em local. Navegadores aceitam `Secure` em `localhost`. Controlado por `hearthy.web.cookie-secure`.
 - **CSRF:** duplo envio com `hearthy_csrf` (legível pelo JS) e o cabeçalho `X-CSRF-Token`, mais verificação de `Origin` contra a lista `hearthy.web.allowed-origins`.
 - **Relógio:** todo tempo vem do bean `Clock`, para os testes controlarem o tempo.
@@ -104,7 +106,7 @@
 - **Migração:** `V2__identidade.sql`. A `V1` continua vazia.
 - **Códigos de erro novos:** `INVALID_CREDENTIALS`, `EMAIL_NOT_VERIFIED`, `CODE_INVALID`, `SESSION_INVALID`, `UNAUTHENTICATED`, `CSRF_INVALID`, `ORIGIN_NOT_ALLOWED`, `VALIDATION_FAILED`, `MALFORMED_REQUEST`. `ACCOUNT_LOCKED` já estava no contrato.
 - **Limites de requisição:** janela fixa em memória (`RateLimiter`). Cadastro 20/h por IP. Entrada 30/15 min por IP e 10/15 min por e-mail. Reenvio 20/h por IP e 3/h por e-mail. Erro `RATE_LIMITED` com 429.
-- **Adiados:** login com Google (depois do banco na AWS), área de administração e observabilidade (documentados, sem detalhes).
+- **Adiados:** área de administração e observabilidade (documentados, sem detalhes). Login com Google não está mais adiado (ver acima).
 
 ### Grupos e notificações (26/12/2026, decidido sem aguardar revisão)
 

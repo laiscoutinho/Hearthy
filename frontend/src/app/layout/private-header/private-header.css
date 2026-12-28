@@ -46,24 +46,6 @@
   gap: 0.5rem;
 }
 
-.pill {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-  padding: 0 1rem;
-  border: 2px solid var(--color-orange);
-  border-radius: 999px;
-  background: var(--color-orange);
-  color: var(--color-black);
-  font: 700 0.95rem/1 var(--font-body);
-  text-decoration: none;
-}
-
-.pill:hover {
-  background: var(--color-amber);
-  border-color: var(--color-amber);
-}
-
 .spark {
   display: inline-flex;
   align-items: center;

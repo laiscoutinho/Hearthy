@@ -23,7 +23,7 @@ describe('PrivateHeader', () => {
 
   it('mostra novo grupo, spark, loja, notificações e perfil, nessa ordem', () => {
     const el = render();
-    const controls = Array.from(el.querySelectorAll<HTMLElement>('.actions > .pill, .actions > button, .actions > .account > button'));
+    const controls = Array.from(el.querySelectorAll<HTMLElement>('.actions > .button, .actions > button, .actions > .account > button'));
     const tips = controls.map((control) => control.getAttribute('data-tip') ?? control.textContent?.trim());
 
     expect(controls).toHaveLength(5);

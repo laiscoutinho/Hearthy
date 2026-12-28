@@ -6,24 +6,29 @@
   [class.has-selection]="hasSelection()"
   [class.is-empty]="isEmpty()"
 >
-  <!-- Fogueira atrás do grupo do centro: fixa, quase toda coberta por ele. Só aparece ao girar. -->
-  <svg class="fire" viewBox="110 115 180 160" aria-hidden="true" focusable="false">
-    <g stroke="var(--color-rust)" stroke-width="20" stroke-linecap="round">
-      <path d="M148 170 252 240" />
-      <path d="M252 170 148 240" />
-    </g>
+  <!-- Varanda: cenário em pixel art (public/home/veranda.svg) que desliza de lado quando a pessoa troca de grupo. -->
+  <div class="veranda" aria-hidden="true">
+    <div class="panorama">
+      <div class="strip" [style.--cam]="camera()">
+        @for (x of copies(); track x) {
+          <img class="scene" src="/home/veranda.svg" alt="" width="2800" height="600" [style.left.px]="x" />
+        }
+      </div>
+    </div>
+  </div>
+  <svg class="fire" viewBox="0 0 300 170" aria-hidden="true" focusable="false">
     <g class="flame">
-      <path fill="var(--color-orange)" d="M200 138c30 6 24 30 46 40s10 44-8 54-14 34-42 30-46-10-46-36-10-36 8-52 20-40 42-36Z" />
-      <path fill="var(--color-amber)" d="M204 165c18 6 10 20 24 32s2 36-20 40-40-6-38-26 4-20 14-28 6-22 20-18Z" />
-      <circle cx="198" cy="205" r="14" fill="var(--color-white)" />
+      <path fill="var(--color-orange)" d="M150 40c14 10 10 26 22 34s6 26-6 36-18 22-30 20-24-12-22-30 6-22 14-34 10-24 22-26Z" />
+      <path fill="var(--color-amber)" d="M150 66c8 6 4 14 12 20s2 18-8 22-16 4-18-10 2-14 6-20 2-12 8-12Z" />
     </g>
     <g class="embers" fill="var(--color-amber)">
-      <circle class="ember" cx="176" cy="230" r="2.6" style="--dx: -10px; animation-delay: 0s" />
-      <circle class="ember" cx="208" cy="226" r="2" style="--dx: 6px; animation-delay: 0.9s" />
-      <circle class="ember" cx="226" cy="236" r="2.4" style="--dx: 12px; animation-delay: 1.8s" />
-      <circle class="ember" cx="190" cy="244" r="1.8" style="--dx: -4px; animation-delay: 2.6s" />
+      <circle class="ember" cx="118" cy="52" r="2.2" style="--dx: -10px; animation-delay: 0s" />
+      <circle class="ember" cx="184" cy="46" r="1.8" style="--dx: 6px; animation-delay: 0.9s" />
+      <circle class="ember" cx="196" cy="60" r="2" style="--dx: 12px; animation-delay: 1.8s" />
+      <circle class="ember" cx="132" cy="30" r="1.6" style="--dx: -4px; animation-delay: 2.6s" />
     </g>
-  </svg>
+        <image href="/home/logs.svg" x="0" y="0" width="300" height="170" />
+    </svg>
 
   <!-- Anel em tela inteira: o grupo escolhido fica exatamente no centro. -->
   <div
@@ -41,7 +46,8 @@
           class="ring-item hot-cold"
           [class.is-selected]="item.front"
           [class.is-hidden]="!item.visible"
-          [style.--a]="item.angle + 'deg'"
+          [style.--d]="item.offset"
+          [style.--s]="item.scale"
           [style.opacity]="item.visible ? item.opacity : 0"
           [attr.aria-label]="item.group.name"
           [attr.aria-current]="item.front ? 'true' : null"
@@ -60,18 +66,18 @@
   } @else if (needsSignIn()) {
     <div class="state">
       <p role="alert">{{ t.needSignIn }}</p>
-      <a class="pill is-primary" routerLink="/entrar">{{ t.signIn }}</a>
+      <a class="button" routerLink="/entrar">{{ t.signIn }}</a>
     </div>
   } @else if (errorCode() !== null) {
     <div class="state">
       <p role="alert">{{ errorText() }}</p>
-      <button type="button" class="pill is-primary" (click)="load()">{{ t.retry }}</button>
+      <button type="button" class="button" (click)="load()">{{ t.retry }}</button>
     </div>
   } @else if (groups().length === 0) {
     <section class="state welcome" aria-labelledby="empty-title">
       <h2 id="empty-title">{{ t.emptyTitle }}</h2>
       <p class="welcome-lead">{{ t.emptyLead }}</p>
-      <a class="pill is-primary" routerLink="/bem-vindo">{{ t.emptyCreate }}</a>
+      <a class="button" routerLink="/bem-vindo">{{ t.emptyCreate }}</a>
       <p>{{ t.emptyInviteHelp }}</p>
     </section>
   }
@@ -127,7 +133,11 @@
         <p class="pinned-note">{{ t.pinned }}</p>
       }
 
-      <button type="button" class="pill is-primary enter">{{ t.enterGroup }}</button>
+      <div class="sheet-actions">
+        <button type="button" class="button enter">{{ t.enterGroup }}</button>
+        <button type="button" class="button secondary" [disabled]="copying()" (click)="copyInviteLink()">{{ t.copyInvite }}</button>
+        <button type="button" class="button ghost" (click)="cycleBackdrop()">{{ t.changeBackdrop }}</button>
+      </div>
       </div>
       }
     </aside>

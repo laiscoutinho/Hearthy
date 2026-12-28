@@ -35,7 +35,7 @@ Cada fase termina com testes passando e um contrato da Swagger que funciona de p
 - Senha com Argon2id. E-mail não revela se a conta existe.
 - Limite de requisição por usuário nas rotas autenticadas e por IP em cadastro, entrada e recuperação.
 - Sessão por cookie: `hearthy_session` (acesso, curto), `hearthy_refresh` (rotação, caminho `/v1/auth`), `hearthy_csrf` (legível, para o cabeçalho `X-CSRF-Token`). Todos `HttpOnly` exceto o CSRF, `Secure` e `SameSite=Strict`.
-- Login com Google fica adiado até o banco estar hospedado na AWS.
+- Login com Google: feito agora com o Neon, sem esperar a AWS (ver decisoes.md, 27/12/2026). Vínculo pelo e-mail em minúsculas.
 - Tabelas: `users`, `sessions`, `email_tokens`, `login_failures`.
 
 ### Fase 2: perfil e arquivos (módulos `profile`, `files`)
@@ -110,7 +110,7 @@ Em paralelo, no frontend:
 Reunidos para uma decisão só. Laís pediu que o assistente pergunte em lote.
 
 **Infraestrutura e acesso**
-- Credenciais do Google e domínio de retorno: quando o banco estiver na AWS (adiado).
+- Credenciais do Google (cliente OAuth) e domínio de retorno: a Laís cria no console do Google. Pendente para o login com Google.
 - Hospedagem do banco na AWS: qual serviço (ex.: RDS) e quando migrar.
 - Provedor de pagamento (pendência 23). O código depende só do webhook, então pode ser ligado depois.
 

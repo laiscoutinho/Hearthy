@@ -3,6 +3,7 @@ package com.hearthy.identity.internal.auth;
 import com.hearthy.identity.internal.IdentityRepository;
 import com.hearthy.identity.internal.IdentityProperties;
 import com.hearthy.identity.internal.password.PasswordHasher;
+import com.hearthy.identity.internal.password.PasswordPolicy;
 import com.hearthy.identity.internal.session.CurrentUser;
 import com.hearthy.identity.internal.session.Tokens;
 import com.hearthy.identity.internal.email.EmailSender;
@@ -54,6 +55,7 @@ public class AuthService {
 	 * Se o envio do e-mail falhar, a conta fica criada; o usuário pede reenvio.
 	 */
 	public void signup(String rawEmail, String password, String displayName) {
+		requireStrongPassword(password);
 		String email = normalizeEmail(rawEmail);
 		Instant now = clock.instant();
 		UUID userId = UUID.randomUUID();
@@ -63,6 +65,14 @@ public class AuthService {
 					"Este e-mail já tem uma conta. Entre ou recupere sua senha.");
 		}
 		sendVerification(userId, email, displayName.trim(), now);
+	}
+
+	/** Senha fraca responde 400 PASSWORD_WEAK. A tela mostra quais regras faltam (ver PasswordPolicy). */
+	private static void requireStrongPassword(String password) {
+		if (!PasswordPolicy.accepts(password)) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "PASSWORD_WEAK",
+					"A senha não atende às regras: mínimo de 6 caracteres, letras, números, caractere especial e sem sequências como 123 ou abc.");
+		}
 	}
 
 	/** Reenvio. Igual ao cadastro: sem revelar a conta, e só manda e-mail se ainda falta confirmar. */
@@ -94,6 +104,7 @@ public class AuthService {
 		IdentityRepository.UserRow user = repository.findUserByEmail(normalizeEmail(rawEmail))
 				.orElseThrow(AuthService::codeInvalid);
 		checkCode(user.id(), PURPOSE_PASSWORD_RESET, code, now);
+		requireStrongPassword(newPassword);
 		repository.updatePasswordHash(user.id(), hasher.hash(newPassword), now);
 		repository.updateFailedLogins(user.id(), 0, null, now);
 		repository.revokeAllSessions(user.id(), now);

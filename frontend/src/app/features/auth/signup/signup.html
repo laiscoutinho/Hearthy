@@ -30,6 +30,7 @@
           <div class="password">
             <input id="signup-password" [type]="showPassword() ? 'text' : 'password'" name="password"
               autocomplete="new-password" required
+              (input)="onPasswordInput($event)"
               [placeholder]="i18n.format('forms.example', { value: t.forms.password })"
               [attr.aria-invalid]="fieldErrors().password ? 'true' : null"
               aria-describedby="signup-password-hint" />
@@ -50,6 +51,7 @@
             </button>
           </div>
           <p class="field-hint" id="signup-password-hint">{{ t.auth.passwordHint }}</p>
+          <app-password-checklist [password]="password()" />
         </div>
         <label class="terms-check">
           <input type="checkbox" name="terms" required [checked]="termsAccepted()" (change)="termsAccepted.set($any($event.target).checked)" />

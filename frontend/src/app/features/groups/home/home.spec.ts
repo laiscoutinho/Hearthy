@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { Toasts } from '../../../core/toast/toast';
 import { ShellStatus } from '../../../core/shell-status/shell-status';
 import { provideI18n } from '../../../core/i18n/i18n.providers/i18n.providers';
 import { Home } from './home';
@@ -246,5 +247,50 @@ describe('Home', () => {
     );
 
     expect(page.querySelector('[role="dialog"]')).toBeNull();
+  });
+  it('copiar link de convite cria o convite do grupo escolhido e copia a URL', async () => {
+    await render(json({ data: SIX_GROUPS, nextCursor: null }));
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    fetchMock.mockResolvedValueOnce(
+      json({ id: 'i1', token: 't', url: 'https://hearthy.test/convite/t', expiresAt: null }, 201),
+    );
+
+    button('Copy invite link').click();
+    await settle();
+
+    const call = fetchMock.mock.calls.at(-1)!;
+    expect(String(call[0])).toContain('/v1/groups/');
+    expect(String(call[0])).toContain('/invites');
+    expect((call[1] as RequestInit).method).toBe('POST');
+    expect(writeText).toHaveBeenCalledWith('https://hearthy.test/convite/t');
+  });
+
+  it('grupo fechado não tem link: a API recusa e a mensagem aparece, sem copiar nada', async () => {
+    await render(json({ data: SIX_GROUPS, nextCursor: null }));
+    const writeText = vi.fn();
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const show = vi.spyOn(TestBed.inject(Toasts), 'show');
+    fetchMock.mockResolvedValueOnce(json({ code: 'GROUP_NOT_PUBLIC', message: 'x' }, 409));
+
+    button('Copy invite link').click();
+    await settle();
+
+    expect(writeText).not.toHaveBeenCalled();
+    expect(show).toHaveBeenCalledWith('Only public groups have invite links. For closed groups, invite by email.');
+  });
+
+  it('trocar fundo muda a varanda; dar a volta toda devolve o mesmo fundo', async () => {
+    await render(json({ data: SIX_GROUPS, nextCursor: null }));
+    const panorama = () => page.querySelector<HTMLElement>('.strip')!;
+    const start = panorama().style.getPropertyValue('--cam');
+
+    button('Change background').click();
+    fixture.detectChanges();
+    expect(panorama().style.getPropertyValue('--cam')).not.toBe(start);
+
+    for (let i = 0; i < 3; i++) button('Change background').click();
+    fixture.detectChanges();
+    expect(panorama().style.getPropertyValue('--cam')).toBe(start);
   });
 });

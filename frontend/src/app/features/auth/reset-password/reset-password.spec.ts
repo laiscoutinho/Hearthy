@@ -65,7 +65,7 @@ describe('ResetPassword', () => {
   it('não chama a API com código fora de 6 dígitos', async () => {
     await askForCode('ana@example.com');
     query<HTMLInputElement>('#reset-code').value = '12345';
-    query<HTMLInputElement>('#reset-password').value = 'senha-nova-123';
+    query<HTMLInputElement>('#reset-password').value = 'senha-nova-x7!';
     submit();
     await fixture.whenStable();
 
@@ -86,12 +86,12 @@ describe('ResetPassword', () => {
     await askForCode('ana@example.com');
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
     query<HTMLInputElement>('#reset-code').value = '123456';
-    query<HTMLInputElement>('#reset-password').value = 'senha-nova-123';
+    query<HTMLInputElement>('#reset-password').value = 'senha-nova-x7!';
     submit();
     await fixture.whenStable();
 
     const body = JSON.parse(fetchMock.mock.calls[1][1].body);
-    expect(body).toEqual({ email: 'ana@example.com', code: '123456', newPassword: 'senha-nova-123' });
+    expect(body).toEqual({ email: 'ana@example.com', code: '123456', newPassword: 'senha-nova-x7!' });
     expect(TestBed.inject(Router).url).toBe('/entrar');
     expect(lastToast()).toContain('Glad to have you back!');
   });
@@ -100,7 +100,7 @@ describe('ResetPassword', () => {
     await askForCode('ana@example.com');
     fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ code: 'CODE_INVALID' }), { status: 400 }));
     query<HTMLInputElement>('#reset-code').value = '000000';
-    query<HTMLInputElement>('#reset-password').value = 'senha-nova-123';
+    query<HTMLInputElement>('#reset-password').value = 'senha-nova-x7!';
     submit();
     await fixture.whenStable();
     fixture.detectChanges();

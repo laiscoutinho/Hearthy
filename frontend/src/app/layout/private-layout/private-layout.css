@@ -9,9 +9,15 @@ main {
   outline: none;
 }
 
-/* A tela inicial ocupa o espaço inteiro abaixo do cabeçalho; ela cuida do próprio layout. */
+/* A tela inicial ocupa exatamente a janela: cabeçalho + área principal, sem rolagem. */
+:host:has(main.fullscreen) {
+  height: 100svh;
+  overflow: hidden;
+}
+
 main.fullscreen {
   display: flex;
   flex-direction: column;
   position: relative;
+  min-height: 0;
 }

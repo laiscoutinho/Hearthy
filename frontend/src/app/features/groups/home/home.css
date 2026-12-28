@@ -1,11 +1,14 @@
 :host {
-  display: block;
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
-/* Tela inteira, sempre escura (sem alternador de tema aqui). Tudo flutua sobre o palco; só o fogo fica no fundo. */
+/* Tela inteira, sempre escura (sem alternador de tema aqui). A altura é a da área principal, sem rolagem. */
 .home {
   position: relative;
-  height: 100svh;
+  flex: 1 1 auto;
+  width: 100%;
   min-height: 22rem;
   overflow: hidden;
   color-scheme: dark;
@@ -37,20 +40,139 @@
   border: 0;
 }
 
-/* Fogueira fixa atrás do grupo do centro: o grupo cobre quase tudo, e o fogo aparece ao girar o anel. */
+/* Varanda: céu e floresta ao fundo, cabanas, cerca e luzes em um cenário de 360° que gira com a câmera. */
+.veranda {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(to bottom, #050d14, #0c1f26 60%);
+}
+
+.panorama {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 36%;
+  height: 600px;
+  overflow: hidden;
+}
+
+/* A faixa é que desliza; a janela (.panorama) fica parada e recorta a cena na tela inteira.
+   Ao trocar de grupo, a varanda desliza de lado: a cena anda para a esquerda, como ao arrastar. */
+.strip {
+  position: absolute;
+  inset: 0;
+  transform: translate3d(calc(var(--cam, 0) * -1px), 0, 0);
+  transition: transform 1.1s cubic-bezier(0.22, 0.7, 0.2, 1);
+}
+
+/* Cópia do cenário (2800 x 600), posicionada em x pelo HTML. */
+.scene {
+  position: absolute;
+  top: 0;
+  width: 2800px;
+  height: 600px;
+  max-width: none;
+  image-rendering: pixelated;
+}
+
+/* Chão de deck: tábuas em perspectiva e brilho quente vindo da fogueira. */
+.deck {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 36%;
+  background: linear-gradient(to bottom, #4a2c18 0%, #2d1a0f 45%, #1a0f08 100%);
+  box-shadow: inset 0 2px 0 rgb(0 0 0 / 0.5);
+}
+
+.deck::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 120px, rgb(0 0 0 / 0.32) 120px 122px),
+    repeating-linear-gradient(0deg, transparent 0 34px, rgb(255 200 140 / 0.05) 34px 36px);
+}
+
+.deck::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 45% 70% at 50% 0%, rgb(255 150 60 / 0.35), transparent 70%);
+}
+
+.fog {
+  position: absolute;
+  left: -20%;
+  width: 140%;
+  height: 20%;
+  bottom: 30%;
+  background: radial-gradient(ellipse at 50% 50%, rgb(143 208 221 / 0.14), transparent 70%);
+  filter: blur(18px);
+  animation: fog-drift 40s ease-in-out infinite alternate;
+}
+
+.fog.second {
+  bottom: 44%;
+  animation-duration: 55s;
+  animation-direction: alternate-reverse;
+  opacity: 0.7;
+}
+
+.firefly {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--color-amber);
+  box-shadow: 0 0 8px 2px rgb(255 182 46 / 0.55);
+  opacity: 0;
+  animation: firefly var(--t) ease-in-out var(--d) infinite;
+}
+
+
+@keyframes fog-drift {
+  from {
+    transform: translate3d(-6%, 0, 0);
+  }
+  to {
+    transform: translate3d(6%, 0, 0);
+  }
+}
+
+@keyframes firefly {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  30%,
+  60% {
+    opacity: 0.9;
+    transform: translate(10px, -14px);
+  }
+}
+
+/* Base de toras sob o grupo do centro: o orbe fica "sentado" sobre as toras, e as chamas aparecem ao redor dele. */
 .fire {
   position: absolute;
-  top: 50%;
+  top: calc(50% + 0.5rem);
   left: var(--cx);
   z-index: 0;
-  width: 8rem;
+  width: 15rem;
   height: auto;
   pointer-events: none;
-  transform: translate(-50%, -50%);
+  transform: translateX(-50%);
   overflow: visible;
 }
 
-/* Palco: ocupa a tela toda, então o grupo escolhido fica exatamente no centro. */
+/* Palco: ocupa a tela toda, então o grupo escolhido fica exatamente no centro. A câmera balança devagar. */
 .stage {
   position: absolute;
   inset: 0;
@@ -59,8 +181,10 @@
   perspective-origin: var(--cx) 50%;
   touch-action: pan-y;
   user-select: none;
-  --r: 19rem;
+  /* Distância entre um grupo e o vizinho na fila. */
+  --gap: 15rem;
 }
+
 
 .ring {
   /* Ponto de ancoragem do anel: zero por tamanho, fica exatamente em (--cx, 50%). */
@@ -78,7 +202,6 @@
   top: 0;
   display: grid;
   place-items: center;
-  --s: 0.78;
   width: 6.5rem;
   height: 6.5rem;
   margin: 0;
@@ -89,10 +212,8 @@
   font: 700 2rem/1 var(--font-title);
   box-shadow: 0 0.6rem 1.4rem rgb(0 0 0 / 0.55);
   cursor: pointer;
-  /* O último rotateY desfaz a rotação do anel: cada grupo continua de frente para a pessoa. */
-  transform:
-    translate(-50%, -50%) rotateY(var(--a)) translateZ(var(--r)) rotateY(calc(var(--a) * -1))
-    scale(var(--s, 1));
+  /* Fila horizontal: --d é a posição em relação ao escolhido. Nada gira em volta do fogo. */
+  transform: translate(calc(-50% + var(--d, 0) * var(--gap)), -50%) scale(var(--s, 1));
   transition:
     transform 0.7s var(--ease-out),
     opacity 0.5s ease;
@@ -106,13 +227,12 @@
 
 /* O escolhido: maior e com anel âmbar, no centro da tela. */
 .ring-item.is-selected {
-  --s: 1.3;
   box-shadow: 0 0 0 4px var(--color-amber), 0 0.8rem 2rem rgb(0 0 0 / 0.5);
 }
 
 .flame {
   transform-box: view-box;
-  transform-origin: 200px 200px;
+  transform-origin: 150px 90px;
   animation: home-flame 4s ease-in-out infinite;
 }
 
@@ -418,42 +538,6 @@
   font-weight: 600;
 }
 
-/* Botões em pílula: cabeçalho, painel de ações e botão de entrar. */
-.pill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 2.75rem;
-  padding: 0 1rem;
-  border: 1px solid rgb(255 255 255 / 0.22);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--color-white);
-  font: 600 0.95rem/1 var(--font-body);
-  text-decoration: none;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.pill:hover {
-  background: rgb(255 255 255 / 0.08);
-}
-
-.pill.is-primary {
-  border-color: transparent;
-  background: var(--color-orange);
-  color: var(--color-black);
-}
-
-.pill.is-primary:hover {
-  background: var(--color-amber);
-}
-
-.pill[aria-pressed='true'] {
-  border-color: transparent;
-  background: var(--color-amber);
-  color: var(--color-black);
-}
 
 .actions {
   display: flex;
@@ -517,6 +601,12 @@
   font: 700 1.6rem/1.2 var(--font-title);
 }
 
+
+/* Ações do card: entrar, copiar o link de convite e trocar o fundo. */
+.sheet-actions {
+  display: grid;
+  gap: 0.5rem;
+}
 
 .enter {
   justify-content: center;
@@ -638,7 +728,7 @@
 /* Celular: ações em linha no topo; ficha embaixo, acima das setas. */
 @media (max-width: 36rem) {
   .stage {
-    --r: 9rem;
+    --gap: 9rem;
   }
 
   .ring-item {
@@ -666,12 +756,6 @@
   .action {
     min-height: 2.5rem;
     padding: 0 0.7rem 0 0.6rem;
-    font-size: 0.85rem;
-  }
-
-  .pill {
-    min-height: 2.5rem;
-    padding: 0 0.5rem;
     font-size: 0.85rem;
   }
 
@@ -728,7 +812,7 @@
   }
 
   .stage {
-    --r: 19rem;
+    --gap: 15rem;
   }
 }
 
@@ -756,8 +840,14 @@
   }
 
   .flame,
-  .ember {
+  .ember,
+  .fog,
+  .firefly {
     animation: none;
+  }
+
+  .strip {
+    transition: none;
   }
 
   .ember {

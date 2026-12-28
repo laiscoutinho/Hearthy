@@ -27,12 +27,12 @@
       <p class="tip"><span class="tip-label">{{ t.tryLabel }}</span> {{ step.tip }}</p>
     }
     <div class="actions">
-      <button type="button" class="pill ghost" (click)="close()">{{ t.skip }}</button>
+      <button type="button" class="button ghost" (click)="close()">{{ t.skip }}</button>
       <div class="nav">
         @if (index() > 0) {
-          <button type="button" class="pill ghost" (click)="back()">{{ t.back }}</button>
+          <button type="button" class="button ghost" (click)="back()">{{ t.back }}</button>
         }
-        <button type="button" class="pill is-primary" (click)="next()">{{ isLast() ? t.finish : t.next }}</button>
+        <button type="button" class="button" (click)="next()">{{ isLast() ? t.finish : t.next }}</button>
       </div>
     </div>
   </section>

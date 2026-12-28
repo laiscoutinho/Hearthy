@@ -285,8 +285,17 @@
     "hidePassword": "Ocultar senha",
     "nameInvalid": "Informe seu nome, com 2 a 60 caracteres.",
     "emailInvalid": "Informe um e-mail válido.",
-    "passwordHint": "Use de 10 a 128 caracteres.",
-    "passwordInvalid": "A senha precisa ter de 10 a 128 caracteres.",
+    "passwordHint": "Use pelo menos 6 caracteres, com letra, número e caractere especial.",
+    "passwordInvalid": "A senha ainda não atende às regras abaixo.",
+    "ruleLength": "Pelo menos 6 caracteres",
+    "ruleLetter": "Uma letra",
+    "ruleDigit": "Um número",
+    "ruleSpecial": "Um caractere especial, como ! @ # ou -",
+    "ruleSequence": "Sem sequências como 123 ou abc",
+    "rulesDone": "Senha dentro das regras.",
+    "rulesMissing": "Regras que faltam: {{count}}.",
+    "rulesMet": "cumprida",
+    "rulesPending": "pendente",
     "googleSoon": "Em breve"
   },
   "login": {
@@ -358,6 +367,9 @@
     "moveUp": "Mover para cima",
     "moveDown": "Mover para baixo",
     "enterGroup": "Entrar no grupo",
+    "copyInvite": "Copiar link de convite",
+    "inviteCopied": "Link copiado. Mande para quem quiser convidar.",
+    "changeBackdrop": "Trocar fundo",
     "listLabel": "Lista de grupos",
     "profile": "Perfil",
     "signOut": "Sair",
@@ -401,8 +413,9 @@
     "EMAIL_NOT_VERIFIED": "Confirme seu e-mail antes de entrar. O código de 6 números está na sua caixa de entrada.",
     "ACCOUNT_LOCKED": "Muitas tentativas seguidas. Espere 15 minutos e tente de novo.",
     "RATE_LIMITED": "Muitas tentativas. Espere um pouco e tente de novo.",
-    "VALIDATION_FAILED": "Confira os campos. A senha precisa ter de 10 a 128 caracteres.",
+    "VALIDATION_FAILED": "Confira os campos. A senha precisa ter de 6 a 64 caracteres.",
     "NETWORK": "Não foi possível falar com o servidor. Verifique sua conexão e tente de novo.",
+    "PASSWORD_WEAK": "A senha não atende às regras de segurança.",
     "UNKNOWN": "Algo deu errado. Tente de novo em instantes.",
     "signupSent": "Enviamos um código de 6 números para {{email}}. Digite-o abaixo para ativar sua conta.",
     "verifyTitle": "Confirmar e-mail",
@@ -415,7 +428,8 @@
     "resetRequested": "Se este e-mail tiver uma conta, enviamos um código de 6 números para ele.",
     "passwordChanged": "Tudo certo, sua senha foi trocada. Que bom ter você de volta!",
     "fieldsRequired": "Preencha o e-mail e a senha para entrar.",
-    "emailFormat": "Confira o e-mail. Ele precisa ter o formato nome@exemplo.com."
+    "emailFormat": "Confira o e-mail. Ele precisa ter o formato nome@exemplo.com.",
+    "GROUP_NOT_PUBLIC": "Só grupos públicos têm link de convite. Para grupos fechados, convide por e-mail."
   },
   "settings": {
     "title": "Configurações",
@@ -609,7 +623,7 @@
     "name": "Ana Souza",
     "group": "Família Silva",
     "code": "123456",
-    "password": "10 caracteres ou mais",
+    "password": "6 caracteres ou mais",
     "currentPassword": "sua senha da conta"
   }
 }

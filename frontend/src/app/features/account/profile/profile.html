@@ -10,7 +10,7 @@
     } @else if (errorCode() !== null) {
       <div class="status">
         <p role="alert">{{ t.error }}</p>
-        <button type="button" class="pill" (click)="load()">{{ t.retry }}</button>
+        <button type="button" class="button secondary" (click)="load()">{{ t.retry }}</button>
       </div>
     } @else if (me(); as me) {
       <div class="card">

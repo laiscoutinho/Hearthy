@@ -157,8 +157,8 @@ paths:
                   pattern: "^\\d{6}$"
                 newPassword:
                   type: string
-                  minLength: 10
-                  maxLength: 128
+                  minLength: 6
+                  maxLength: 64
       responses:
         "204":
           description: Senha trocada. Entre com a nova senha.
@@ -2764,9 +2764,9 @@ components:
 
     Password:
       type: string
-      minLength: 10
-      maxLength: 128
-      description: Senha com pelo menos 10 caracteres. Armazenada com Argon2id.
+      minLength: 6
+      maxLength: 64
+      description: Senha de 6 a 64 caracteres, com letra, número, caractere especial e sem sequência de 3 caracteres. Armazenada com Argon2id.
       format: password
 
     Locale:

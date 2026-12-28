@@ -2,7 +2,7 @@ import { Component, computed, effect, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { ApiError } from '../../../core/api/api';
-import { GroupKind, GroupSummary, listGroups } from '../groups/groups';
+import { createInvite, GroupKind, GroupSummary, listGroups } from '../groups/groups';
 import { completeOnboarding, getOnboarding } from '../onboarding-state/onboarding-state';
 import { ShellStatus } from '../../../core/shell-status/shell-status';
 import { Toasts } from '../../../core/toast/toast';
@@ -31,9 +31,11 @@ interface Group {
 
 interface RingItem {
   group: Group;
-  angle: number;
+  /** Distância em posições até o escolhido: 0 é o da frente, negativo fica à esquerda. */
+  offset: number;
   front: boolean;
   visible: boolean;
+  scale: number;
   opacity: number;
 }
 
@@ -53,8 +55,17 @@ function toGroup(summary: GroupSummary): Group {
 /** Quantos grupos aparecem ao mesmo tempo no anel: o de frente, dois de cada lado. */
 const VISIBLE_SIDE = 2;
 
-/** Distância em pixels que o dedo precisa percorrer para girar o anel uma posição. */
+/** Distância em pixels que o dedo precisa percorrer para trocar de grupo uma posição. */
 const DRAG_STEP = 60;
+
+/**
+ * Fundos que cada grupo pode usar: deslocamento em px dentro do cenário (public/home/veranda.svg).
+ * Cada grupo começa num deles e guarda a escolha enquanto a pessoa está na tela.
+ */
+const BACKDROPS = [0, 700, 1400, 2100] as const;
+
+/** Largura de uma cópia do cenário (2800px, ver public/home/veranda.svg). */
+const SCENE_PX = 2800;
 
 /** Posição de `index` em relação ao escolhido, entre -n/2 e n/2: o caminho mais curto. */
 function offsetOf(index: number, selected: number, n: number): number {
@@ -81,8 +92,10 @@ export class Home {
   private readonly order = signal<readonly string[]>([]);
   private readonly pinnedIds = signal<ReadonlySet<string>>(new Set());
   private readonly chosenId = signal<string | null>(null);
-  /** Ângulo acumulado de cada grupo no anel. Guardado para o giro seguir sempre o caminho mais curto. */
-  private readonly spin = signal<Readonly<Record<string, number>>>({});
+  /** Fundo escolhido por grupo (índice em BACKDROPS). Só vale nesta visita, como a ordem e os fixados. */
+  private readonly backdropChoice = signal<Readonly<Record<string, number>>>({});
+  /** Pedido de convite em andamento: evita criar vários links com dois cliques. */
+  protected readonly copying = signal(false);
   /** Modo "Editar ordem": só nele aparecem os botões de fixar e de mover. */
   protected readonly editing = signal(false);
   /** Listagem de todos os grupos, aberta pelo botão à direita. */
@@ -154,24 +167,40 @@ export class Home {
     this.groups().reduce((sum, group) => sum + group.unread, 0),
   );
 
-  /** Posição de cada grupo no anel. Só os mais próximos do escolhido aparecem; os outros ficam atrás do fogo. */
+  /** Posição de cada grupo na fila. Só os mais próximos do escolhido aparecem; os outros ficam fora da tela. */
   protected readonly ring = computed<RingItem[]>(() => {
     const list = this.groups();
     const n = list.length;
     const selectedIndex = Math.max(0, list.findIndex((group) => group.id === this.selected()?.id));
-    const spin = this.spin();
     return list.map((group, i) => {
-      const d = offsetOf(i, selectedIndex, n);
-      const angle = spin[group.id] ?? (d * 360) / n;
-      const facing = Math.cos((angle * Math.PI) / 180);
+      const offset = offsetOf(i, selectedIndex, n);
+      const distance = Math.abs(offset);
       return {
         group,
-        angle,
-        front: d === 0,
-        visible: Math.abs(d) <= VISIBLE_SIDE,
-        opacity: 0.35 + (0.65 * (facing + 1)) / 2,
+        offset,
+        front: offset === 0,
+        visible: distance <= VISIBLE_SIDE,
+        scale: offset === 0 ? 1.3 : Math.max(0.62, 1 - 0.18 * distance),
+        opacity: offset === 0 ? 1 : Math.max(0, 1 - 0.3 * distance),
       };
     });
+  });
+
+  /** Índice do fundo do grupo escolhido. Sem escolha, usa a posição do grupo na lista. */
+  protected readonly backdropIndex = computed(() => {
+    const id = this.selected()?.id;
+    if (!id) return 0;
+    const index = this.groups().findIndex((group) => group.id === id);
+    return this.backdropChoice()[id] ?? Math.max(index, 0) % BACKDROPS.length;
+  });
+
+  /** Deslocamento da varanda em pixels: o fundo do grupo escolhido. Trocar de grupo desliza a cena até ele. */
+  protected readonly camera = computed(() => BACKDROPS[this.backdropIndex()]);
+
+  /** Cópias do cenário em volta da tela atual: o cenário é contínuo, então a varanda parece não acabar. */
+  protected readonly copies = computed(() => {
+    const base = Math.floor(this.camera() / SCENE_PX) - 1;
+    return [0, 1, 2, 3].map((k) => (base + k) * SCENE_PX);
   });
 
   /** Mensagem do erro da carga. Código sem texto próprio cai na mensagem genérica. */
@@ -256,7 +285,6 @@ export class Home {
 
   protected select(id: string): void {
     this.chosenId.set(id);
-    this.settle();
   }
 
   protected step(delta: number): void {
@@ -264,7 +292,36 @@ export class Home {
     if (list.length === 0) return;
     const index = list.findIndex((group) => group.id === this.selected()?.id);
     this.chosenId.set(list[(index + delta + list.length) % list.length].id);
-    this.settle();
+  }
+
+  /** Troca o fundo do grupo escolhido e guarda a escolha: ao voltar para ele, o fundo continua o mesmo. */
+  protected cycleBackdrop(): void {
+    const id = this.selected()?.id;
+    if (!id) return;
+    const next = (this.backdropIndex() + 1) % BACKDROPS.length;
+    this.backdropChoice.update((choice) => ({ ...choice, [id]: next }));
+  }
+
+  /** Cria um link de convite do grupo escolhido e copia para a área de transferência. */
+  protected async copyInviteLink(): Promise<void> {
+    const id = this.selected()?.id;
+    if (!id || this.copying()) return;
+    this.copying.set(true);
+    try {
+      const invite = await createInvite(id);
+      await navigator.clipboard.writeText(invite.url);
+      this.toasts.show(this.i18n.text().home.inviteCopied, 'info');
+    } catch (error) {
+      this.toasts.show(this.inviteErrorText(error));
+    } finally {
+      this.copying.set(false);
+    }
+  }
+
+  private inviteErrorText(error: unknown): string {
+    const feedback: Record<string, string> = this.i18n.text().feedback;
+    const code = error instanceof ApiError ? error.code : 'UNKNOWN';
+    return feedback[code] ?? feedback['UNKNOWN'];
   }
 
   protected togglePin(id: string): void {
@@ -274,7 +331,6 @@ export class Home {
       else next.add(id);
       return next;
     });
-    this.settle();
   }
 
   /** Troca a posição com o vizinho visível, para cima (-1) ou para baixo (1). */
@@ -290,26 +346,6 @@ export class Home {
       [next[a], next[b]] = [next[b], next[a]];
       return next;
     });
-    this.settle();
-  }
-
-  /**
-   * Recalcula o ângulo de cada grupo a partir do ângulo anterior. Assim o giro
-   * sempre vai pelo caminho mais curto, sem atravessar o fogo quando um grupo dá a volta.
-   */
-  private settle(): void {
-    const list = this.groups();
-    const n = list.length;
-    const selectedIndex = Math.max(0, list.findIndex((group) => group.id === this.selected()?.id));
-    const before = this.spin();
-    const next: Record<string, number> = {};
-    list.forEach((group, i) => {
-      const target = (offsetOf(i, selectedIndex, n) * 360) / n;
-      const start = before[group.id] ?? target;
-      const delta = ((((target - start) % 360) + 540) % 360) - 180;
-      next[group.id] = start + delta;
-    });
-    this.spin.set(next);
   }
 
   protected onPointerDown(event: PointerEvent): void {

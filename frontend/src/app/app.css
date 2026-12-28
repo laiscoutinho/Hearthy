@@ -75,22 +75,3 @@
   gap: 0.5rem;
 }
 
-/* Entrar tem menos destaque que antes: vira um botão de texto, sem preenchimento laranja. */
-.button.ghost {
-  min-height: 2.5rem;
-  padding-inline: var(--space-2);
-  border-color: transparent;
-  background: transparent;
-  color: var(--color-text);
-  font-weight: 600;
-}
-
-.button.ghost:hover {
-  border-color: transparent;
-  background: rgb(127 127 127 / 14%);
-}
-
-/* Tela inicial: ocupa a janela inteira, sem a margem do site. */
-main.fullscreen {
-  min-height: 100svh;
-}

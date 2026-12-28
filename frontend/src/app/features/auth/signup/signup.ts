@@ -7,6 +7,8 @@ import { ApiError } from '../../../core/api/api';
 import { signup } from '../auth/auth';
 import { Toasts } from '../../../core/toast/toast';
 import { I18n } from '../../../core/i18n/i18n.service/i18n.service';
+import { PASSWORD_MAX_LENGTH, isStrongPassword } from '../../../core/password/password-rules';
+import { PasswordChecklist } from '../../../shared/password-checklist/password-checklist';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -19,7 +21,7 @@ interface FieldErrors {
 /** Tela de cadastro. Depois de enviar, pede o código de 6 dígitos do e-mail. Google fica para depois. */
 @Component({
   selector: 'app-signup',
-  imports: [RouterLink, ConfirmCode],
+  imports: [RouterLink, ConfirmCode, PasswordChecklist],
   templateUrl: './signup.html',
   styleUrl: '../../../shared/auth-form/auth-form.css',
 })
@@ -28,6 +30,8 @@ export class Signup {
   private readonly toasts = inject(Toasts);
 
   protected readonly showPassword = signal(false);
+  /** Senha digitada, para o checklist de regras acompanhar a digitação. */
+  protected readonly password = signal('');
   protected readonly pending = signal(false);
   protected readonly fieldErrors = signal<FieldErrors>({});
   /** Aceite dos termos e da privacidade: obrigatório para criar a conta. */
@@ -72,7 +76,7 @@ export class Signup {
     }
   }
 
-  /** Regras iguais às do servidor (nome 2–60, e-mail válido, senha 10–128), com mensagem do Hearthy por campo. */
+  /** Regras iguais às do servidor (nome 2–60, e-mail válido, senha 6–64), com mensagem do Hearthy por campo. */
   private validate(name: string, email: string, password: string): FieldErrors {
     const text = this.i18n.text().auth as Record<string, string>;
     const errors: FieldErrors = {};
@@ -82,10 +86,14 @@ export class Signup {
     if (!EMAIL_PATTERN.test(email) || email.length > 254) {
       errors.email = text['emailInvalid'];
     }
-    if (password.length < 10 || password.length > 128) {
+    if (password.length > PASSWORD_MAX_LENGTH || !isStrongPassword(password)) {
       errors.password = text['passwordInvalid'];
     }
     return errors;
+  }
+
+  protected onPasswordInput(event: Event): void {
+    this.password.set((event.target as HTMLInputElement).value);
   }
 
   /** Conta confirmada: manda para a entrada com o aviso no topo. */

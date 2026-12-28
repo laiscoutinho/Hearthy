@@ -91,6 +91,17 @@ class AuthIntegrationTest extends IntegrationTest {
 	}
 
 	@Test
+	void signupRejectsPasswordThatBreaksThePolicyButHasSixCharacters() throws Exception {
+		MvcResult noSpecial = newClient().post("/v1/auth/signup", signup(EMAIL, "senha1"));
+		MvcResult sequence = newClient().post("/v1/auth/signup", signup(EMAIL, "abc!x1"));
+
+		assertThat(noSpecial.getResponse().getStatus()).isEqualTo(400);
+		assertThat(noSpecial.getResponse().getContentAsString()).contains("PASSWORD_WEAK");
+		assertThat(sequence.getResponse().getStatus()).isEqualTo(400);
+		assertThat(sequence.getResponse().getContentAsString()).contains("PASSWORD_WEAK");
+	}
+
+	@Test
 	void loginBeforeVerificationIsForbiddenEvenWithRightPassword() throws Exception {
 		ApiClient client = newClient();
 		client.post("/v1/auth/signup", signup(EMAIL, PASSWORD));

@@ -30,8 +30,11 @@
 20. Termos de uso e política de privacidade: texto final. Laís pediu que eu escreva a versão inicial, com o conteúdo básico e necessário, a ser revisada.
 23. Provedor de pagamento: escolha do site externo. O código depende só do webhook. Laís adiou essa decisão.
 
+**Em andamento (27/12/2026)**
+- Login com Google: feito agora com o Neon, não espera a AWS. Vínculo pelo e-mail em minúsculas (ver decisoes.md). Falta a Laís criar o cliente OAuth no console do Google e informar o domínio de retorno.
+- Provedor de SMTP: falta escolher e criar a conta. Recomendação: Brevo. Não cria conta sem aprovação. Enquanto isso, o envio de códigos não sai de verdade.
+
 **Adiadas por decisão de Laís (26/12/2026)**
-- Login com Google: depois do banco hospedado na AWS. Precisa das credenciais do Google e do domínio de retorno.
 - Área de administração: como é a tela de entrada de administrador, o que ela mostra e quem tem acesso.
 - Observabilidade: o que monitorar, onde aparece na plataforma e no painel de administração.
 
@@ -65,7 +68,7 @@ Decididas por mim e registradas em `decisoes.md`. Laís pode mudar depois.
 - Endereço do backend está fixo em `frontend/src/app/core/api.ts` (`http://localhost:8080/v1`). Em homologação precisa virar configuração de build.
 - Recuperação de senha: feita (backend e telas `/recuperar-senha`, com código de 6 dígitos). Falta testar o envio de verdade quando o provedor SMTP estiver escolhido.
 - `Account.locale` e `Account.isAdmin`: não preenchidos ainda. `isAdmin` depende da área de administração, adiada.
-- Login com Google: adiado até o banco estar na AWS, como decidido.
+- Login com Google: em andamento (ver "Em andamento" acima).
 - Cabeçalho `Idempotency-Key` e paginação por cursor: ainda não existem no código. Entram antes da fase 3 (grupos).
 
 ## Ambiguidades no contexto

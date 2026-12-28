@@ -5,6 +5,8 @@ import { ApiError } from '../../../core/api/api';
 import { requestPasswordReset, resetPassword } from '../auth/auth';
 import { Toasts } from '../../../core/toast/toast';
 import { I18n } from '../../../core/i18n/i18n.service/i18n.service';
+import { PASSWORD_MAX_LENGTH, isStrongPassword } from '../../../core/password/password-rules';
+import { PasswordChecklist } from '../../../shared/password-checklist/password-checklist';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CODE_PATTERN = /^\d{6}$/;
@@ -15,7 +17,7 @@ const CODE_PATTERN = /^\d{6}$/;
  */
 @Component({
   selector: 'app-reset-password',
-  imports: [RouterLink],
+  imports: [RouterLink, PasswordChecklist],
   templateUrl: './reset-password.html',
   styleUrl: '../../../shared/auth-form/auth-form.css',
 })
@@ -28,6 +30,12 @@ export class ResetPassword {
   protected readonly email = signal<string | null>(null);
   protected readonly pending = signal(false);
   protected readonly showPassword = signal(false);
+  /** Nova senha digitada, para o checklist de regras acompanhar a digitação. */
+  protected readonly password = signal('');
+
+  protected onPasswordInput(event: Event): void {
+    this.password.set((event.target as HTMLInputElement).value);
+  }
 
   /** Passo 1. Responde igual com ou sem conta, então o aviso é o mesmo nos dois casos. */
   protected async requestCode(event: Event): Promise<void> {
@@ -67,7 +75,7 @@ export class ResetPassword {
       this.toasts.show(this.i18n.text().feedback.codeFormat);
       return;
     }
-    if (password.length < 10 || password.length > 128) {
+    if (password.length > PASSWORD_MAX_LENGTH || !isStrongPassword(password)) {
       this.toasts.show(this.i18n.text().auth.passwordInvalid);
       return;
     }

@@ -60,13 +60,13 @@ describe('Signup', () => {
   });
 
   it('mostra a dica da senha enquanto não há erro nela', () => {
-    expect(query('#signup-password-hint').textContent).toContain('10 to 128');
+    expect(query('#signup-password-hint').textContent).toContain('at least 6');
   });
 
   it('envia para a API quando todos os campos são válidos', async () => {
     document.cookie = 'hearthy_csrf=t; path=/';
     fetchMock.mockResolvedValue(new Response(null, { status: 202 }));
-    fill('Ana Teste', 'ana@example.com', 'senha-forte-123', true);
+    fill('Ana Teste', 'ana@example.com', 'senha-forte-x7!', true);
 
     submitForm();
     await fixture.whenStable();
@@ -80,7 +80,7 @@ describe('Signup', () => {
   it('avisa quando o e-mail já tem conta', async () => {
     document.cookie = 'hearthy_csrf=t; path=/';
     fetchMock.mockResolvedValue(new Response(JSON.stringify({ code: 'EMAIL_TAKEN' }), { status: 409 }));
-    fill('Ana Teste', 'ana@example.com', 'senha-forte-123', true);
+    fill('Ana Teste', 'ana@example.com', 'senha-forte-x7!', true);
 
     submitForm();
     await fixture.whenStable();

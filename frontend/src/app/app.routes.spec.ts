@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { requireGuest, requireSession } from './core/session.guard';
+import { requireGuest, requireSession } from './core/session.guard/session.guard';
 import { routes } from './app.routes';
 
 /** Rotas privadas ficam dentro do layout privado (`path: ''`), então a busca vai também pelos filhos. */

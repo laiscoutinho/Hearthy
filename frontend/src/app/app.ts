@@ -4,14 +4,14 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, fromEvent, skip } from 'rxjs';
 
-import { Chrome, chromeOf, leafData } from './core/chrome';
-import { ThemeService } from './core/theme';
-import { I18n } from './i18n/i18n.service';
-import { CookieNotice } from './layout/cookie-notice';
-import { Footer } from './layout/footer';
-import { LanguageSelect } from './layout/language-select';
-import { ThemeToggle } from './layout/theme-toggle';
-import { ToastHost } from './layout/toast-host';
+import { Chrome, chromeOf, leafData } from './core/chrome/chrome';
+import { ThemeService } from './core/theme/theme';
+import { I18n } from './core/i18n/i18n.service/i18n.service';
+import { CookieNotice } from './features/cookies/cookie-notice/cookie-notice';
+import { Footer } from './layout/footer/footer';
+import { LanguageSelect } from './layout/language-select/language-select';
+import { ThemeToggle } from './layout/theme-toggle/theme-toggle';
+import { ToastHost } from './layout/toast-host/toast-host';
 
 @Component({
   selector: 'app-root',

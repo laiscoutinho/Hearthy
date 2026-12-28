@@ -1,20 +1,20 @@
 import { Routes } from '@angular/router';
 
-import { requireGuest, requireSession } from './core/session.guard';
-import { Landing } from './landing/landing';
-import { Home } from './pages/home';
-import { Invite } from './pages/invite';
-import { Login } from './pages/login';
-import { NotFound } from './pages/not-found';
-import { Onboarding } from './pages/onboarding';
-import { Privacy } from './pages/privacy';
-import { Profile } from './pages/profile';
-import { ResetPassword } from './pages/reset-password';
-import { Settings } from './pages/settings';
-import { Signup } from './pages/signup';
-import { Terms } from './pages/terms';
-import { VerifyEmail } from './pages/verify-email';
-import { PrivateLayout } from './layout/private-layout';
+import { requireGuest, requireSession } from './core/session.guard/session.guard';
+import { Landing } from './features/landing/landing';
+import { Home } from './features/groups/home/home';
+import { Invite } from './features/groups/invite/invite';
+import { Login } from './features/auth/login/login';
+import { NotFound } from './layout/not-found/not-found';
+import { Onboarding } from './features/groups/onboarding/onboarding';
+import { Privacy } from './features/legal/privacy/privacy';
+import { Profile } from './features/account/profile/profile';
+import { ResetPassword } from './features/auth/reset-password/reset-password';
+import { Settings } from './features/settings/settings';
+import { Signup } from './features/auth/signup/signup';
+import { Terms } from './features/legal/terms/terms';
+import { VerifyEmail } from './features/auth/verify-email/verify-email';
+import { PrivateLayout } from './layout/private-layout/private-layout';
 
 /**
  * Matriz de acesso (detalhes em docs/decisoes.md):

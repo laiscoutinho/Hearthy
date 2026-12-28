@@ -91,9 +91,10 @@
 - **Sessão:** tokens aleatórios opacos, não JWT. Só o hash SHA-256 fica no banco. Acesso em `hearthy_session` por 15 minutos. Renovação em `hearthy_refresh` por 30 dias de inatividade, caminho `/v1/auth`, com rotação a cada uso. Reuso de um refresh antigo encerra a sessão.
 - **Limite de sessões:** 5 ativas. A sexta encerra a mais antiga.
 - **Bloqueio:** 5 falhas de entrada geram 423 `ACCOUNT_LOCKED` por 15 minutos. O contador zera ao bloquear e ao entrar com sucesso.
-- **Enumeração:** e-mail desconhecido e senha errada retornam 401 `INVALID_CREDENTIALS` iguais. Um verificador Argon2 fictício iguala o tempo de resposta.
+- **Enumeração (decisão da Laís):** entrada com e-mail sem conta retorna 404 `ACCOUNT_NOT_FOUND` ("Não encontramos uma conta com este e-mail"), e cadastro com e-mail já usado retorna 409 `EMAIL_TAKEN` ("Este e-mail já tem uma conta. Entre ou recupere sua senha."). Ela pediu esses avisos. Quem tenta o e-mail de outra pessoa descobre que a conta existe. Os limites de requisição por IP e por e-mail limitam essa busca. Senha errada continua 401 `INVALID_CREDENTIALS`, sem revelar nada. Um verificador Argon2 fictício iguala o tempo de resposta quando a conta não existe.
 - **E-mail não verificado:** com a senha certa, retorna 403 `EMAIL_NOT_VERIFIED`. A senha já foi provada, então a mensagem não vaza nada novo.
-- **Cadastro e reenvio:** sempre 202 e corpo vazio. O e-mail só sai quando faz sentido. Link válido por 24 horas. Reenvio invalida os links anteriores. Falha de SMTP é registrada no log e não aparece na resposta.
+- **Recuperação de senha:** `POST /v1/auth/forgot-password` responde sempre 202 e só envia o código se houver conta (sem revelar, ao contrário do login e do cadastro). `POST /v1/auth/reset-password` usa o mesmo mecanismo de código (6 dígitos, 30 minutos, 5 tentativas, uso único, pedido novo invalida o anterior). Ao trocar a senha: encerra todas as sessões da conta e marca o e-mail como verificado, porque quem recebeu o código provou o acesso à caixa. Limites: 20/h por IP e 3/h por e-mail no pedido; 30/15 min por IP e 10/15 min por e-mail na troca.
+- **Cadastro e reenvio:** cadastro novo responde 202 e corpo vazio, e o código sai por e-mail. Cadastro com e-mail já usado responde 409 `EMAIL_TAKEN` (ver Enumeração). O reenvio responde sempre 202. O e-mail só sai quando faz sentido. Código de 6 dígitos válido por 30 minutos (antes era link de 24 horas). Reenvio invalida os códigos anteriores. Confirmação exige e-mail + código; 5 códigos errados inutilizam o código atual. Motivo: o usuário confirma digitando na própria tela, sem depender de abrir link. Falha de SMTP é registrada no log e não aparece na resposta.
 - **E-mail:** espaços não são aceitos (400). O endereço é guardado em minúsculas.
 - **Senha:** de 10 a 128 caracteres. Argon2id com m=19456 KiB, t=2, p=1.
 - **Cookies:** `Secure` vale também em local. Navegadores aceitam `Secure` em `localhost`. Controlado por `hearthy.web.cookie-secure`.
@@ -101,9 +102,9 @@
 - **Relógio:** todo tempo vem do bean `Clock`, para os testes controlarem o tempo.
 - **Configuração de módulo:** `IdentityConfig` fica dentro de `identity/internal` porque o record de propriedades é pacote-privado, e a regra de fronteira proíbe acesso de fora ao `internal`.
 - **Migração:** `V2__identidade.sql`. A `V1` continua vazia.
-- **Códigos de erro novos:** `INVALID_CREDENTIALS`, `EMAIL_NOT_VERIFIED`, `TOKEN_INVALID`, `SESSION_INVALID`, `UNAUTHENTICATED`, `CSRF_INVALID`, `ORIGIN_NOT_ALLOWED`, `VALIDATION_FAILED`, `MALFORMED_REQUEST`. `ACCOUNT_LOCKED` já estava no contrato.
+- **Códigos de erro novos:** `INVALID_CREDENTIALS`, `EMAIL_NOT_VERIFIED`, `CODE_INVALID`, `SESSION_INVALID`, `UNAUTHENTICATED`, `CSRF_INVALID`, `ORIGIN_NOT_ALLOWED`, `VALIDATION_FAILED`, `MALFORMED_REQUEST`. `ACCOUNT_LOCKED` já estava no contrato.
 - **Limites de requisição:** janela fixa em memória (`RateLimiter`). Cadastro 20/h por IP. Entrada 30/15 min por IP e 10/15 min por e-mail. Reenvio 20/h por IP e 3/h por e-mail. Erro `RATE_LIMITED` com 429.
-- **Adiados:** login com Google (depois do banco na AWS), recuperação de senha (ainda sem rota), área de administração e observabilidade (documentados, sem detalhes).
+- **Adiados:** login com Google (depois do banco na AWS), área de administração e observabilidade (documentados, sem detalhes).
 
 ### Grupos e notificações (26/12/2026, decidido sem aguardar revisão)
 
@@ -128,6 +129,31 @@
 - Spark mostra 0 até existir saldo no backend.
 - O convite exige sessão, porque o backend exige e-mail verificado. Sem sessão, a tela pede para entrar. Não há retorno ao convite depois do login (ver pendências).
 - Erros do convite com texto próprio: `INVITE_NOT_FOUND`, `INVITE_EXPIRED`, `JOIN_REQUEST_PENDING` e `ALREADY_MEMBER`. Os demais códigos usam as mensagens gerais de `feedback`.
+
+## Acesso, onboarding e tela inicial (27/12/2026, decidido sem aguardar revisão)
+
+- **Matriz de acesso.** Pública: landing, convite, verificação de e-mail, termos, privacidade e 404. Só visitante: entrar e cadastro (quem já tem sessão vai para `/inicio`). Privada: `/inicio`, `/bem-vindo`, `/perfil` e `/configuracoes` (sem sessão vai para `/entrar`). `/inicio` também exige o onboarding concluído; senão vai para `/bem-vindo`. Os guards estão em `frontend/src/app/core/session.guard.ts`.
+- **Armazenamento.** Nada no `localStorage`. O idioma fica no cookie `hearthy_lang` (um ano, `SameSite=Lax`). A sessão continua em cookies HttpOnly.
+- **Onboarding.** Três passos: apresentação das funções, finalidade (casal ou amigos) e nome do primeiro grupo. Cada passo pode ser pulado; pular encerra o onboarding sem criar grupo. Os modelos são "Nosso cantinho" (casal, calendário ligado por padrão) e "Turma" (amigos). `calendarEnabledByDefault` é só informativo até existir o módulo de calendário. Quem já concluiu vê só o formulário de criar grupo.
+- **Menu da conta.** O ícone de perfil abre: Meu perfil, Configurações, Idioma (troca de idioma no próprio menu) e Sair. Todos com ícone à esquerda.
+- **Tela inicial.** Em telas largas, o fogo e o anel ficam à esquerda (32% da largura). As ações viram ícones encostados na base, embaixo do fogo. A ficha do grupo continua à direita. No celular, o painel de ações fica abaixo do topo, centralizado.
+- **Estado sem grupos.** Texto de boas-vindas com convite a criar o primeiro grupo, e a dica de como receber um convite (link).
+
+## Cabeçalho, tema e páginas legais
+
+- **Rotas públicas.** Só a landing, entrar, cadastro, termos, privacidade e o 404 usam o cabeçalho público. Termos e privacidade ficaram públicos (antes eram privados), para o link do login funcionar antes do cadastro.
+- **Cabeçalho privado.** Ordem fixa: novo grupo, spark, loja, notificações, perfil (com menu) e tema. Vale em todas as rotas privadas, inclusive configurações. Todo ícone tem `data-tip` com o nome.
+- **Tema.** Escuro é o padrão. A escolha fica em cookie (`hearthy_theme`), não em localStorage. O cabeçalho privado é escuro por padrão e claro só quando o tema claro está escolhido. A tela inicial fica sempre escura e não mostra o alternador.
+- **Trilha e voltar.** Cada tela mostra o caminho ("Início > Configurações"). O voltar é só ícone, à esquerda. Botões de salvar e avançar ficam à direita, agrupados.
+- **Rodapé privado.** Pequeno: nome, link para a Coutinho Labs, termos e privacidade.
+- **Aceite dos termos.** Login e cadastro têm uma caixa para aceitar os termos, com link para lê-los. O aceite é só no navegador por enquanto (ver pendências).
+- **Estado sem grupos na tela inicial.** Sem o fogo, mensagem centralizada e botão "Criar primeiro grupo" em destaque. A barra inferior só aparece com 1 ou mais grupos.
+- **Princípios de design.** Não encontrei no repositório uma lista de "7 princípios do design". Usei como base clareza, hierarquia, consistência, retorno ao usuário, contraste e acessibilidade, caminho/navegação e foco no centro da tela. Se a lista existir em outro lugar, ela deve substituir esta.
+- **Aviso de cookies (LGPD).** Aparece na primeira visita, em qualquer tela, com dois botões: "Só os necessários" e "Aceitar todos". A escolha fica no cookie `hearthy_cookies` (um ano). Decidido por mim; o texto precisa de revisão jurídica junto com os termos. Na página de privacidade há um botão para mudar a escolha.
+- **Métricas de uso (analytics próprio, 27/12/2026, decidido por mim).** Só com "Aceitar todos". Guarda na nossa tabela `analytics_events` (migração V9) páginas visitadas e cliques (`data-track` ou tag e classes do controle), com posição em porcentagem e tamanho da tela. Não guarda IP, usuário, cookie, texto digitado nem valor de campo; rotas com identificadores viram `:id`. Escolhi isso no lugar de Clarity ou Hotjar para não criar conta em serviço externo nem enviar dados para fora. Para ver onde clicam: `SELECT target, count(*) FROM analytics_events WHERE path = '/inicio' AND kind = 'click' GROUP BY target ORDER BY 2 DESC;`. Precisa de revisão jurídica junto com a política de privacidade.
+- **Largura do conteúdo.** O conteúdo ocupa o maior valor entre 68rem e 60% da janela, nunca mais de 80%. Decidido por mim, a partir do pedido de 60 a 80%. Laís pode ajustar os limites em `styles.css`.
+- **Validação do login.** O formulário não usa a validação nativa do navegador. Campo vazio ou e-mail sem formato (`nome@exemplo.com`) aparecem em toast, sem enviar.
+- **Erro de gravação nas configurações** aparece em toast. Falha ao carregar a tela continua no lugar do formulário, porque bloqueia a tela inteira.
 
 ## Contradições com o repositório antigo
 

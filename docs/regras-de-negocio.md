@@ -203,7 +203,7 @@
 - Login por e-mail e senha, ou por Google.
 - E-mail verificado antes de usar a conta.
 - Sem verificação em duas etapas.
-- Recuperação de senha por link ou código no e-mail.
+- Recuperação de senha por código de 6 dígitos no e-mail. Trocar a senha encerra as sessões da conta.
 - Ao excluir a conta, ela fica arquivada. Se a pessoa era admin, a administração passa para outra.
 
 **Privacidade e criptografia**

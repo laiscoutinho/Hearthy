@@ -83,8 +83,8 @@ paths:
       operationId: signup
       summary: Cadastro por e-mail e senha
       description: |
-        Cria a conta pendente de verificação e envia o e-mail de confirmação.
-        Não revela se o e-mail já existe: a resposta é sempre a mesma.
+        Cria a conta pendente de verificação e envia o código de 6 dígitos por e-mail.
+        Se o e-mail já tem conta, responde 409 `EMAIL_TAKEN` (decisão do produto: o aviso revela que a conta existe).
       security: []
       requestBody:
         required: true
@@ -97,14 +97,20 @@ paths:
           description: Pedido aceito. Confirme o e-mail para usar a conta.
         "400":
           $ref: "#/components/responses/BadRequest"
+        "409":
+          description: Este e-mail já tem uma conta (`EMAIL_TAKEN`). Entre ou recupere a senha.
         "429":
           $ref: "#/components/responses/TooManyRequests"
 
-  /v1/auth/verify-email:
+  /v1/auth/forgot-password:
     post:
       tags: [Autenticação]
-      operationId: verifyEmail
-      summary: Confirma o e-mail com o token recebido
+      operationId: forgotPassword
+      summary: Pede o código para redefinir a senha
+      description: |
+        Envia um código de 6 dígitos para o e-mail, se houver conta. Responde 202 nos dois casos,
+        então este pedido não revela se o e-mail existe. Vale o mesmo TTL do código de confirmação.
+        Limite de 20 pedidos por IP por hora e 3 por e-mail por hora (`RATE_LIMITED`).
       security: []
       requestBody:
         required: true
@@ -112,15 +118,86 @@ paths:
           application/json:
             schema:
               type: object
-              required: [token]
+              required: [email]
               properties:
-                token:
+                email:
                   type: string
+                  format: email
+      responses:
+        "202":
+          description: Pedido aceito, sem revelar se o e-mail existe.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /v1/auth/reset-password:
+    post:
+      tags: [Autenticação]
+      operationId: resetPassword
+      summary: Troca a senha com o código enviado por e-mail
+      description: |
+        Troca a senha, encerra todas as sessões da conta e confirma o e-mail (quem recebeu o código provou o acesso à caixa).
+        Errar o código conta uma tentativa; ao chegar a 5 o código é inutilizado. Código usado não vale de novo.
+        Limite de 30 tentativas por IP e 10 por e-mail a cada 15 minutos (`RATE_LIMITED`).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, code, newPassword]
+              properties:
+                email:
+                  type: string
+                  format: email
+                code:
+                  type: string
+                  pattern: "^\\d{6}$"
+                newPassword:
+                  type: string
+                  minLength: 10
+                  maxLength: 128
+      responses:
+        "204":
+          description: Senha trocada. Entre com a nova senha.
+        "400":
+          description: Código inválido ou expirado (`CODE_INVALID`), ou senha fora do tamanho (`VALIDATION_FAILED`).
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /v1/auth/verify-email:
+    post:
+      tags: [Autenticação]
+      operationId: verifyEmail
+      summary: Confirma o e-mail com o código de 6 dígitos enviado por e-mail
+      description: |
+        Errar o código conta uma tentativa; ao chegar a 5 o código é inutilizado e é preciso reenviar.
+        Conta inexistente, já confirmada ou sem código ativo recebe o mesmo `CODE_INVALID`.
+        Limite de 30 tentativas por IP e 10 por e-mail a cada 15 minutos (`RATE_LIMITED`).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, code]
+              properties:
+                email:
+                  type: string
+                  format: email
+                code:
+                  type: string
+                  pattern: "^\\d{6}$"
       responses:
         "204":
           description: E-mail confirmado.
         "400":
           $ref: "#/components/responses/BadRequest"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
 
   /v1/auth/resend-verification:
     post:
@@ -153,6 +230,7 @@ paths:
       description: |
         Após 5 falhas seguidas a conta fica bloqueada por um período (`ACCOUNT_LOCKED`).
         Conta com e-mail não verificado não entra.
+        E-mail sem conta responde 404 `ACCOUNT_NOT_FOUND` (o aviso é pedido do produto); senha errada segue 401 `INVALID_CREDENTIALS`.
       security: []
       requestBody:
         required: true
@@ -167,6 +245,8 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Não há conta com este e-mail (`ACCOUNT_NOT_FOUND`).
         "423":
           $ref: "#/components/responses/Locked"
         "429":
@@ -2675,7 +2755,7 @@ components:
             `OFFER_COOLDOWN_ACTIVE`, `ITEM_NOT_AVAILABLE`, `INVITE_EXPIRED`, `ACCOUNT_LOCKED`,
             `ITEM_ALREADY_OWNED`, `CREATOR_MUST_TRANSFER_ADMIN`, `REFUND_NOT_ALLOWED`,
             `LETTER_NOT_REPLYABLE`, `PRICE_OUT_OF_BOUNDS`, `IDEMPOTENCY_KEY_REUSED`, `INVALID_CREDENTIALS`,
-            `EMAIL_NOT_VERIFIED`, `TOKEN_INVALID`, `SESSION_INVALID`, `UNAUTHENTICATED`, `CSRF_INVALID`,
+            `EMAIL_NOT_VERIFIED`, `CODE_INVALID`, `SESSION_INVALID`, `UNAUTHENTICATED`, `CSRF_INVALID`,
             `ORIGIN_NOT_ALLOWED`, `VALIDATION_FAILED`, `MALFORMED_REQUEST`, `RATE_LIMITED`,
             `GROUP_NOT_FOUND`, `NOT_GROUP_ADMIN`, `MEMBER_NOT_FOUND`, `INVITE_NOT_FOUND`,
             `ALREADY_MEMBER`, `JOIN_REQUEST_PENDING`, `REQUEST_NOT_PENDING`, `REQUEST_NOT_FOUND`,

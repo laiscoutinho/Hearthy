@@ -63,7 +63,7 @@ Decididas por mim e registradas em `decisoes.md`. Laís pode mudar depois.
 - Atrás de proxy, o IP vem de `getRemoteAddr()`. Falta configurar o encaminhamento de cabeçalhos (`server.forward-headers-strategy`) antes da homologação.
 - Frontend: a tela de entrada, o cadastro e `/verificar-email` já usam a API. A tela inicial também, desde a fase 3 (ver acima).
 - Endereço do backend está fixo em `frontend/src/app/core/api.ts` (`http://localhost:8080/v1`). Em homologação precisa virar configuração de build.
-- Recuperação de senha: não está no contrato. Decidi adiar até a fase de perfil, para não criar fluxo sem tela.
+- Recuperação de senha: feita (backend e telas `/recuperar-senha`, com código de 6 dígitos). Falta testar o envio de verdade quando o provedor SMTP estiver escolhido.
 - `Account.locale` e `Account.isAdmin`: não preenchidos ainda. `isAdmin` depende da área de administração, adiada.
 - Login com Google: adiado até o banco estar na AWS, como decidido.
 - Cabeçalho `Idempotency-Key` e paginação por cursor: ainda não existem no código. Entram antes da fase 3 (grupos).
@@ -83,7 +83,7 @@ Registradas sem resolver.
 ## Pendências da landing page
 
 3. Domínio e hospedagem. Laís vai ver depois.
-6. Texto final dos termos de uso e da política de privacidade (`/terms` e `/privacy` são provisórias). Laís pediu que eu escreva a versão inicial, com o conteúdo necessário, e a atualize com regularidade. Revisão jurídica final continua pendente.
+6. Termos de uso e política de privacidade: há um rascunho em `/terms` e `/privacy`, com base nas regras de negócio. Falta revisão jurídica, a razão social e o CNPJ da empresa (ainda não definidos), e a versão em inglês e espanhol (hoje só em português).
 17. Imagens das funcionalidades: os cartões usam um espaço reservado (gradiente com ícone). Os prints do site entram depois, no lugar do bloco, com `<img>`. Laís disse "por enquanto pode ser assim", mas quer rever depois.
 23. Tela inicial: estado vazio, para quando não há grupos. Os grupos de exemplo ficam por enquanto.
 26. Tela inicial: abrir o grupo ainda não tem ação (o painel só seleciona e mostra os dados). Fixar e reordenar também não são salvos.
@@ -93,3 +93,27 @@ Registradas sem resolver.
 31. Anel da tela inicial: com seis grupos, dois de cada lado ficam sobrepostos na projeção (sobretudo no celular). Na versão atual do celular, a ficha cobre o centro do anel. Confirmar se aceita ou se o anel deve ser mais aberto.
 32. Ícone do grupo na ficha da tela inicial: hoje mostra a inicial do nome em círculo colorido, porque ainda não existe upload de imagem do grupo. Confirmar se o grupo terá foto própria, e de onde ela vem (upload, avatar padrão ou inicial).
 33. Cabeçalho da tela inicial: Spark (120) é valor de exemplo. "Entrar no grupo", perfil, loja, "Novo grupo" e "Cartas" ainda não têm ação. Confirmar o texto de "Entrar no grupo" (entrar, participar ou outro) e o que cada um faz.
+34. Botão "Criar grupo" do modo de criar grupo (onboarding já concluído) ainda não cria nada, por pedido da Laís. O botão "Novo grupo" e o estado vazio levam ao `/bem-vindo`. Definir depois o fluxo de criação fora do onboarding.
+35. Estado vazio: o botão "Tenho um convite" não existe, porque não há campo para colar um código. Só o texto explica que o convite chega como link. Confirmar se falta uma tela para colar convite.
+36. Onboarding: só a finalidade é perguntada. Perguntas além dela ficam para depois.
+nao temr pergunta pro onboarding, on boarding serve para mostrar o sistema, nao deve ter tela separada
+37. Último acesso (`lastUsedAt`) não é registrado: a tabela de sessões não tem essa coluna.
+38. Idioma no menu da conta fica só nesta visita ao servidor até o usuário escolher de novo. O cookie vale um ano no navegador, mas não é salvo na conta.
+39. Diretriz visual: `PRODUCT.md` não existe no projeto. Rodar `init` do impeccable antes do próximo trabalho visual de tela nova.
+40. `frontend/src/app/core/api.ts` continua com alteração não commitada (escolha da URL da API), fora deste trabalho.
+
+---
+
+## Pendências do cabeçalho, tema e termos
+
+41. Aceite dos termos é só no navegador (caixa marcada no login e no cadastro). Decisão: o backend deve guardar a versão dos termos e a data do aceite na conta, para comprovar o aceite (LGPD).
+sim!
+42. Recuperação de senha: não existe rota no código. Quem esquece a senha não tem como voltar à conta.
+faça.
+43. Convite para quem não tem conta: o link leva a `/entrar` e o login não volta ao convite depois.
+quando a epssoa pega o link e nao tem conta, aparece tipo ops parece que voce nao tem conta, ai voce oferece para entrar ou cadastrar, apois isso, que ele logar, ja vai direto para acetiar o convite para entgra rno grupo
+44. Spark e notificações no cabeçalho são valores de exemplo (0) fora da tela inicial. Falta ligar ao saldo e às notificações reais do backend.
+45. Loja no cabeçalho ainda não tem ação.
+46. Logos: o cabeçalho escolhe a logo pelo nome dos arquivos (`hearthy-logo-escuro.png` para fundo escuro, `hearthy-logo-claro.png` para fundo claro). Conferir visualmente se as duas estão certas.
+47. Verificação visual no navegador ainda não foi feita nesta rodada. Testes e build passam (81 testes, build sem avisos).
+

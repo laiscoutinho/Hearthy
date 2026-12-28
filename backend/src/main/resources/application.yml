@@ -9,6 +9,15 @@ spring:
   mail:
     host: ${BACK_MAIL_HOST}
     port: ${BACK_MAIL_PORT}
+    # Produção (Brevo) exige login e STARTTLS; o Mailpit local aceita sem nenhum dos dois.
+    username: ${BACK_MAIL_USERNAME:}
+    password: ${BACK_MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${BACK_MAIL_AUTH:false}
+          starttls:
+            enable: ${BACK_MAIL_STARTTLS:false}
 
 hearthy:
   web:

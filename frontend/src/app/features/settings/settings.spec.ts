@@ -104,4 +104,41 @@ describe('Settings', () => {
     expect(toasts.items().map((toast) => toast.message)).toEqual(['Too many attempts. Wait a moment and try again.']);
     expect(page.querySelector('.form-error')).toBeNull();
   });
+
+  it('mostra os três fundos e marca o que está em uso', () => {
+    const scenes = Array.from(page.querySelectorAll<HTMLButtonElement>('.scene'));
+
+    expect(scenes.map((scene) => scene.querySelector('.scene-name')?.textContent)).toEqual(['Beach', 'Room', 'Forest']);
+    expect(scenes[0].getAttribute('aria-pressed')).toBe('true');
+    expect(scenes[1].getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('escolher outro fundo grava a escolha na conta', async () => {
+    Array.from(page.querySelectorAll<HTMLButtonElement>('.scene'))[1].click();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+
+    const [url, init] = fetchMock.mock.calls[fetchMock.mock.calls.length - 1];
+    expect(String(url)).toContain('/me/background');
+    expect(init.method).toBe('PUT');
+    expect(JSON.parse(init.body)).toEqual({ backgroundKey: 'CASA' });
+  });
+
+  it('mostra três planos, com o Grátis como plano atual', () => {
+    const plans = Array.from(page.querySelectorAll<HTMLElement>('.plan'));
+
+    expect(plans.map((plan) => plan.querySelector('h3')?.textContent)).toEqual(['Free', 'Flame', 'Bonfire']);
+    expect(plans[0].classList.contains('current')).toBe(true);
+    expect(plans[0].querySelector('button')).toBeNull();
+  });
+
+  it('escolher um plano pago não muda nada e não chama o servidor', async () => {
+    const toasts = TestBed.inject(Toasts);
+    const show = vi.spyOn(toasts, 'show');
+    const calls = fetchMock.mock.calls.length;
+
+    page.querySelector<HTMLButtonElement>('button[aria-label="Choose Flame"]')!.click();
+
+    expect(show).toHaveBeenCalledWith('Payment is not connected yet. Your plan did not change.', 'info');
+    expect(fetchMock.mock.calls.length).toBe(calls);
+  });
 });

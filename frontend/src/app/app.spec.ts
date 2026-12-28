@@ -84,10 +84,9 @@ describe('App', () => {
     const inputs = page.querySelectorAll('input');
 
     expect(page.querySelector('h1')?.textContent).toContain('Sign in to Hearthy');
-    expect(inputs).toHaveLength(3);
+    expect(inputs).toHaveLength(2);
     expect(inputs[0].getAttribute('type')).toBe('email');
     expect(inputs[1].getAttribute('type')).toBe('password');
-    expect(inputs[2].getAttribute('type')).toBe('checkbox');
     expect(page.querySelector('button.google')).not.toBeNull();
   });
 

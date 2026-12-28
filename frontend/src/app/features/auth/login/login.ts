@@ -1,7 +1,7 @@
-import { Component, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
-import { ApiError } from '../../../core/api/api';
+import { ApiError, apiUrl } from '../../../core/api/api';
 import { login } from '../auth/auth';
 import { Toasts } from '../../../core/toast/toast';
 import { I18n } from '../../../core/i18n/i18n.service/i18n.service';
@@ -9,33 +9,43 @@ import { I18n } from '../../../core/i18n/i18n.service/i18n.service';
 /** Formato mínimo de e-mail: algo@algo.algo, sem espaços. O backend valida o resto. */
 const EMAIL_FORMAT = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** Tela de entrada. Envia para o backend e grava a sessão nos cookies. Google fica para depois (docs/pendencias.md). */
+/**
+ * Tela de entrada. Envia para o backend e grava a sessão nos cookies. O login com Google é um redirecionamento
+ * para o backend, que devolve para cá com ?erro=CODIGO quando algo falha.
+ */
 @Component({
   selector: 'app-login',
   imports: [RouterLink],
   templateUrl: './login.html',
   styleUrl: '../../../shared/auth-form/auth-form.css',
 })
-export class Login {
+export class Login implements OnInit {
   protected readonly i18n = inject(I18n);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly toasts = inject(Toasts);
 
   protected readonly showPassword = signal(false);
   protected readonly pending = signal(false);
-  /** Aceite dos termos: exigido antes de entrar. Fica na tela, não no backend (docs/pendencias.md). */
-  protected readonly termsAccepted = signal(false);
-  protected readonly termsMissing = signal(false);
+
+  ngOnInit(): void {
+    // Volta do login com Google com erro: mostra a mensagem e tira o parâmetro da barra de endereço.
+    const erro = this.route.snapshot.queryParamMap.get('erro');
+    if (erro) {
+      this.toasts.show(this.message(erro));
+      void this.router.navigate([], { queryParams: { erro: null }, replaceUrl: true });
+    }
+  }
+
+  /** Redireciona o navegador para o início do login com Google no backend. */
+  protected loginWithGoogle(): void {
+    window.location.href = apiUrl('/auth/google/start');
+  }
 
   protected async submit(event: Event): Promise<void> {
     event.preventDefault();
     // Bloqueia reenvio enquanto a requisição anterior não terminou.
     if (this.pending()) {
-      return;
-    }
-    this.termsMissing.set(!this.termsAccepted());
-    if (this.termsMissing()) {
-      this.toasts.show(this.i18n.text().legal.acceptRequired);
       return;
     }
     const form = event.target as HTMLFormElement;

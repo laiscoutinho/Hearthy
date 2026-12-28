@@ -4,6 +4,7 @@ import { requireGuest, requireSession } from './core/session.guard/session.guard
 import { Landing } from './features/landing/landing';
 import { Home } from './features/groups/home/home';
 import { Invite } from './features/groups/invite/invite';
+import { AcceptTerms } from './features/auth/accept-terms/accept-terms';
 import { Login } from './features/auth/login/login';
 import { NotFound } from './layout/not-found/not-found';
 import { Onboarding } from './features/groups/onboarding/onboarding';
@@ -43,6 +44,7 @@ export const routes: Routes = [
       { path: 'perfil', component: Profile, data: { chrome: 'private' } },
       { path: 'configuracoes', component: Settings, data: { chrome: 'private' } },
       { path: 'convite/:token', component: Invite, data: { chrome: 'private' } },
+      { path: 'aceitar-termos', component: AcceptTerms, data: { chrome: 'private' } },
     ],
   },
   { path: '**', component: NotFound, data: { chrome: 'public' } },

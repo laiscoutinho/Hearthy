@@ -5,6 +5,7 @@ import java.sql.SQLException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -16,10 +17,18 @@ import org.springframework.stereotype.Repository;
 @Repository
 class GroupsRepository {
 
+	/** myOrder é a posição que a pessoa escolheu para o grupo; null quando nunca ordenou. */
 	record GroupRow(UUID id, String name, String description, String kind, String visibility, UUID createdBy,
 			boolean membersCanInvite, Integer inviteTtlHours, boolean calendarEnabled, Instant createdAt,
-			String myRole, int memberCount, int pendingInvites) {
+			String myRole, int memberCount, int pendingInvites, Integer myOrder) {
 	}
+
+	/** Posição de paginação: ordem do usuário (sem ordem = fim da lista), depois criação e id, nessa ordem. */
+	record ListCursor(int order, Instant createdAt, UUID id) {
+	}
+
+	/** Sem posição, o grupo vai para o fim da lista. */
+	private static final String ORDER_KEY = "COALESCE(o.position, 2147483647)";
 
 	record MembershipRow(UUID userId, String role, Instant joinedAt) {
 	}
@@ -60,6 +69,12 @@ class GroupsRepository {
 	/** Trava a linha do grupo para serializar a contagem de participantes e convites. */
 	public void lockGroup(UUID groupId) {
 		jdbc.sql("SELECT id FROM groups WHERE id = :id FOR UPDATE").param("id", groupId).query().singleRow();
+	}
+
+	/** Plano da conta (users.plan_key). Lido dentro da transação que já travou o usuário. */
+	public String planKey(UUID userId) {
+		return jdbc.sql("SELECT plan_key FROM users WHERE id = :id")
+				.param("id", userId).query(String.class).single();
 	}
 
 	public int countCreatedGroups(UUID userId) {
@@ -105,22 +120,52 @@ class GroupsRepository {
 				.query(GroupsRepository::groupRow).optional();
 	}
 
-	/** Grupos em que a pessoa participa, do mais novo para o mais antigo. */
-	public List<GroupRow> listGroups(UUID viewerId, Instant cursorAt, UUID cursorId, int limit) {
-		return jdbc.sql("""
-				SELECT %s, m.role AS my_role
-				FROM group_memberships m JOIN groups g ON g.id = m.group_id
+	/**
+	 * Grupos em que a pessoa participa: primeiro a ordem que ela escolheu, depois do mais novo para o mais antigo.
+	 * A página seguinte começa depois do cursor (ordem, criação, id), sem pular nem repetir grupos.
+	 */
+	public List<GroupRow> listGroups(UUID viewerId, ListCursor after, int limit) {
+		String keyset = after == null ? "" : """
+				AND (%1$s > :cursorOrder
+				     OR (%1$s = :cursorOrder AND g.created_at < :cursorAt)
+				     OR (%1$s = :cursorOrder AND g.created_at = :cursorAt AND g.id < :cursorId))
+				""".formatted(ORDER_KEY);
+		var query = jdbc.sql("""
+				SELECT %s, m.role AS my_role, o.position AS my_order
+				FROM group_memberships m
+				JOIN groups g ON g.id = m.group_id
+				LEFT JOIN user_group_order o ON o.user_id = m.user_id AND o.group_id = g.id
 				WHERE m.user_id = :viewer AND g.deleted_at IS NULL
-				  AND (CAST(:cursorAt AS timestamptz) IS NULL
-				       OR (g.created_at, g.id) < (CAST(:cursorAt AS timestamptz), CAST(:cursorId AS uuid)))
-				ORDER BY g.created_at DESC, g.id DESC
+				%s
+				ORDER BY %s, g.created_at DESC, g.id DESC
 				LIMIT :limit
-				""".formatted(GROUP_COLUMNS))
+				""".formatted(GROUP_COLUMNS, keyset, ORDER_KEY))
 				.param("viewer", viewerId)
-				.param("cursorAt", cursorAt == null ? null : ts(cursorAt))
-				.param("cursorId", cursorId)
-				.param("limit", limit)
-				.query(GroupsRepository::groupRow).list();
+				.param("limit", limit);
+		if (after != null) {
+			query = query.param("cursorOrder", after.order())
+					.param("cursorAt", ts(after.createdAt()))
+					.param("cursorId", after.id());
+		}
+		return query.query(GroupsRepository::listRow).list();
+	}
+
+	/** Grava a ordem da pessoa: posições 0, 1, 2... só para grupos em que ela participa. */
+	public void replaceOrder(UUID userId, List<UUID> groupIds) {
+		jdbc.sql("DELETE FROM user_group_order WHERE user_id = :user").param("user", userId).update();
+		int position = 0;
+		for (UUID groupId : new LinkedHashSet<>(groupIds)) {
+			position += jdbc.sql("""
+					INSERT INTO user_group_order (user_id, group_id, position)
+					SELECT m.user_id, m.group_id, :position
+					FROM group_memberships m JOIN groups g ON g.id = m.group_id
+					WHERE m.user_id = :user AND m.group_id = :groupId AND g.deleted_at IS NULL
+					""")
+					.param("position", position)
+					.param("user", userId)
+					.param("groupId", groupId)
+					.update();
+		}
 	}
 
 	public void updateGroup(UUID groupId, String name, String description, String visibility, Instant now) {
@@ -297,7 +342,17 @@ class GroupsRepository {
 				instant(rs, "created_at"),
 				rs.getString("my_role"),
 				rs.getInt("member_count"),
-				rs.getInt("pending_invites"));
+				rs.getInt("pending_invites"),
+				null);
+	}
+
+	/** Linha da listagem: a de groupRow mais a posição que a pessoa escolheu. */
+	private static GroupRow listRow(ResultSet rs, int n) throws SQLException {
+		GroupRow base = groupRow(rs, n);
+		return new GroupRow(base.id(), base.name(), base.description(), base.kind(), base.visibility(),
+				base.createdBy(), base.membersCanInvite(), base.inviteTtlHours(), base.calendarEnabled(),
+				base.createdAt(), base.myRole(), base.memberCount(), base.pendingInvites(),
+				rs.getObject("my_order") == null ? null : rs.getInt("my_order"));
 	}
 
 	private static InviteRow inviteRow(ResultSet rs, int n) throws SQLException {

@@ -3,7 +3,7 @@ import { apiRequest } from '../../../core/api/api';
 /** Tipos de grupo aceitos pelo backend (`GroupInput.kind`). */
 export type GroupKind = 'COUPLE' | 'FRIENDS';
 
-/** Grupo como o `GET /v1/groups` devolve. Campos ainda sem endpoint (arquivar, fixar, ordenar) entram aqui quando existirem. */
+/** Grupo como o `GET /v1/groups` devolve. `myOrder` é a posição que a pessoa escolheu (`null` = ainda não ordenado). */
 export interface GroupSummary {
   id: string;
   name: string;
@@ -16,6 +16,7 @@ export interface GroupSummary {
   memberCount: number;
   unreadCount: number;
   lastInteractionAt: string | null;
+  myOrder: number | null;
 }
 
 interface GroupPage {
@@ -44,6 +45,11 @@ export async function listGroups(): Promise<GroupSummary[]> {
     cursor = page.nextCursor;
   } while (cursor);
   return all;
+}
+
+/** Salva a ordem da lista para a pessoa (vale só para ela, em qualquer aparelho). */
+export async function saveGroupOrder(groupIds: readonly string[]): Promise<void> {
+  await apiRequest('PUT', '/groups/order', { groupIds });
 }
 
 /** Prévia do convite: nome, tamanho e validade. Não entra no grupo. */

@@ -42,3 +42,6 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# Gerado a partir do .env da raiz (npm run config).
+src/app/core/config/app-config.ts

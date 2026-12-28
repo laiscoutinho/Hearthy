@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { provideI18n } from '../../core/i18n/i18n.providers/i18n.providers';
 import { ThemeService } from '../../core/theme/theme';
 import { ShellStatus } from '../../core/shell-status/shell-status';
+import { Plan } from '../../core/plan/plan';
 import { PrivateHeader } from './private-header';
 
 describe('PrivateHeader', () => {
@@ -55,5 +56,31 @@ describe('PrivateHeader', () => {
 
     expect(el.querySelector('.private-header')?.classList).not.toContain('is-light');
     expect(el.querySelector('app-theme-toggle')).toBeNull();
+  });
+
+  it('com o limite do plano usado, o botão de novo grupo abre os planos em vez de criar', () => {
+    const fixture = TestBed.createComponent(PrivateHeader);
+    fixture.detectChanges();
+    TestBed.inject(Plan).status.set({ planKey: 'GRATIS', createdGroups: 2, createdLimit: 2, totalGroups: 2, totalLimit: 5 });
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+
+    const button = el.querySelector<HTMLButtonElement>('.new-group button');
+    expect(el.querySelector('a[href="/bem-vindo"]')).toBeNull();
+    expect(button?.getAttribute('aria-disabled')).toBe('true');
+    expect(el.querySelector('#new-group-limit')?.textContent).toContain('2');
+
+    button?.click();
+    fixture.detectChanges();
+    expect(el.querySelector('app-plans-dialog [role="dialog"]')).not.toBeNull();
+  });
+
+  it('abaixo do limite, o botão de novo grupo segue para a criação', () => {
+    const fixture = TestBed.createComponent(PrivateHeader);
+    fixture.detectChanges();
+    TestBed.inject(Plan).status.set({ planKey: 'GRATIS', createdGroups: 1, createdLimit: 2, totalGroups: 1, totalLimit: 5 });
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('a[href="/bem-vindo"]')).not.toBeNull();
   });
 });

@@ -4,11 +4,18 @@ interface SignupInput {
   email: string;
   password: string;
   displayName: string;
+  /** Obrigatório: o backend só cria a conta com o aceite dos termos. */
+  acceptTerms: true;
 }
 
 /** Cadastro. E-mail já cadastrado responde 409 EMAIL_TAKEN, e a tela avisa que a conta já existe. */
 export function signup(input: SignupInput): Promise<Response> {
   return apiRequest('POST', '/auth/signup', input);
+}
+
+/** Registra o aceite dos termos para a conta logada (ex.: entrou com Google). Responde 204. */
+export function acceptTerms(): Promise<Response> {
+  return apiRequest('POST', '/auth/terms');
 }
 
 /** Entrada. Em sucesso o backend grava os cookies de sessão e responde 204. */

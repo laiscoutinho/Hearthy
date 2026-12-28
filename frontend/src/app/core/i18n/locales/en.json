@@ -271,7 +271,9 @@
     "themeToDark": "Dark theme",
     "accountMenu": "Account menu",
     "brandAlt": "Hearthy",
-    "sparkName": "Spark"
+    "sparkName": "Spark",
+    "newGroupBlocked": "Your {{plan}} plan allows up to {{limit}} groups. See the plans to unlock more.",
+    "plansClose": "Close plans"
   },
   "auth": {
     "imageAlt": "A happy couple looking at a phone with the Hearthy logo, warm light around them",
@@ -359,17 +361,10 @@
     "previous": "Previous group",
     "next": "Next group",
     "listTitle": "All groups",
-    "editOrder": "Edit order",
-    "done": "Done",
-    "pin": "Pin group",
-    "unpin": "Unpin group",
-    "pinned": "Pinned",
-    "moveUp": "Move up",
-    "moveDown": "Move down",
-    "enterGroup": "Enter group",
+    "dragHandle": "Drag to change the order",
+    "enterGroup": "Access group",
     "copyInvite": "Copy invite link",
     "inviteCopied": "Link copied. Send it to anyone you want to invite.",
-    "changeBackdrop": "Change background",
     "listLabel": "Group list",
     "profile": "Profile",
     "signOut": "Sign out",
@@ -397,7 +392,8 @@
     "accountMenu": "Account menu",
     "menuProfile": "My profile",
     "menuSettings": "Settings",
-    "menuSignOut": "Sign out"
+    "menuSignOut": "Sign out",
+    "orderError": "We could not save the order of your groups. We went back to the previous order."
   },
   "terms": {
     "title": "Terms of use",
@@ -416,6 +412,12 @@
     "VALIDATION_FAILED": "Check the fields. The password needs 6 to 64 characters.",
     "NETWORK": "Could not reach the server. Check your connection and try again.",
     "PASSWORD_WEAK": "The password does not meet the security rules.",
+    "GOOGLE_CANCELLED": "You cancelled signing in with Google.",
+    "GOOGLE_STATE_INVALID": "We couldn't confirm the Google sign-in. Try again.",
+    "GOOGLE_EMAIL_NOT_VERIFIED": "Google hasn't verified this email. Verify it with Google and try again.",
+    "GOOGLE_ACCOUNT_UNVERIFIED": "An account with this email exists but is not verified yet. Verify your email and sign in again.",
+    "GOOGLE_UNAVAILABLE": "We can't reach Google right now. Try again.",
+    "GOOGLE_RETRY": "Try signing in with Google again.",
     "UNKNOWN": "Something went wrong. Try again in a moment.",
     "signupSent": "We sent a 6-digit code to {{email}}. Type it below to activate your account.",
     "verifyTitle": "Confirm your email",
@@ -429,7 +431,9 @@
     "passwordChanged": "All set, your password was changed. Glad to have you back!",
     "fieldsRequired": "Fill in your email and password to sign in.",
     "emailFormat": "Check your email. It needs the format name@example.com.",
-    "GROUP_NOT_PUBLIC": "Only public groups have invite links. For closed groups, invite by email."
+    "GROUP_NOT_PUBLIC": "Only public groups have invite links. For closed groups, invite by email.",
+    "AVATAR_TOO_LARGE": "The photo is over 2 MB. Choose a smaller image.",
+    "AVATAR_INVALID": "This file is not a JPEG, PNG or WebP image."
   },
   "settings": {
     "title": "Settings",
@@ -456,6 +460,27 @@
       "legend": "Site language",
       "system": "Follow my device",
       "saved": "Language updated."
+    },
+    "background": {
+      "title": "Home background",
+      "lead": "Choose the scenery behind your groups. Your choice is saved to your account and works on any device.",
+      "current": "In use",
+      "use": "Use this background",
+      "saved": "Background updated.",
+      "previewAlt": "Preview of the {{name}} background",
+      "names": {
+        "PRAIA": "Beach",
+        "CASA": "Room",
+        "FLORESTA": "Forest"
+      }
+    },
+    "plans": {
+      "title": "Your plan",
+      "lead": "Right now every account is on the Free plan. The other plans show what they include, but billing is not connected yet.",
+      "current": "Current plan",
+      "choose": "Choose",
+      "chooseNamed": "Choose {{name}}",
+      "notConnected": "Payment is not connected yet. Your plan did not change."
     }
   },
   "invite": {
@@ -504,7 +529,28 @@
     "memberSince": "On Hearthy since {{date}}",
     "loading": "Loading your profile…",
     "error": "We could not load your profile. Try again.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "dataTitle": "Details",
+    "dataLead": "Your name is shown to other people in your groups.",
+    "nameLabel": "Name",
+    "nameHint": "From 2 to 60 characters.",
+    "nameInvalid": "Use from 2 to 60 characters for the name.",
+    "save": "Save name",
+    "saving": "Saving…",
+    "saved": "Name updated.",
+    "accountTitle": "Account",
+    "accountLead": "The email you sign in with and receive notices at, and whether it is confirmed.",
+    "photoTitle": "Photo",
+    "photoLead": "It shows in place of your name initial. Use JPEG, PNG or WebP up to 2 MB.",
+    "photoAlt": "Your profile photo",
+    "photoChoose": "Change photo",
+    "photoRemove": "Remove photo",
+    "photoSaved": "Photo updated.",
+    "photoRemoved": "Photo removed.",
+    "photoBusy": "Uploading photo…",
+    "photoTypeInvalid": "Use a JPEG, PNG or WebP image.",
+    "photoTooLarge": "The photo is over 2 MB.",
+    "photoNone": "No photo yet. Without one, your name initial is shown."
   },
   "path": {
     "label": "Path",
@@ -527,6 +573,13 @@
     "company": "Coutinho Labs",
     "terms": "Terms of use",
     "privacy": "Privacy"
+  },
+  "acceptTerms": {
+    "title": "Accept the terms to continue",
+    "lead": "To use Hearthy, read and accept the",
+    "and": "and the",
+    "submit": "Accept and continue",
+    "decline": "I don't accept, sign out"
   },
   "legal": {
     "acceptLabel": "I have read and accept the",
@@ -582,13 +635,8 @@
       },
       "list": {
         "title": "Group list",
-        "body": "All your groups in one list.",
+        "body": "All your groups in one list. Drag the handle to change the order.",
         "tip": "Tap All groups to open it."
-      },
-      "edit": {
-        "title": "Edit order",
-        "body": "Pin the groups you use most and change their order.",
-        "tip": "Tap Edit order to try it."
       },
       "letters": {
         "title": "Letters",

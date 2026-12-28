@@ -1,0 +1,48 @@
+@let t = i18n.text();
+<div class="backdrop" (click)="close()">
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="plans-dialog-title" (click)="$event.stopPropagation()">
+    <header class="head">
+      <div>
+        <h2 id="plans-dialog-title">{{ t.plans.title }}</h2>
+        <p class="lead">{{ t.plans.lead }}</p>
+      </div>
+      <button #closeButton type="button" class="close" [attr.aria-label]="t.header.plansClose" (click)="close()">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+    </header>
+
+    <ul class="plans">
+      @for (plan of t.plans.items; track plan.name; let first = $first) {
+        <li class="plan" [class.current]="first">
+          <div class="plan-head">
+            <h3>{{ plan.name }}</h3>
+            <p class="price">{{ plan.price }}</p>
+          </div>
+          <p class="tagline">{{ plan.tagline }}</p>
+          <dl class="limits">
+            <div>
+              <dt>{{ t.plans.created }}</dt>
+              <dd>{{ plan.created }}</dd>
+            </div>
+            <div>
+              <dt>{{ t.plans.total }}</dt>
+              <dd>{{ plan.total }}</dd>
+            </div>
+          </dl>
+          @if (first) {
+            <p class="plan-state">{{ t.settings.plans.current }}</p>
+          } @else {
+            <button
+              type="button"
+              class="button secondary"
+              [attr.aria-label]="i18n.format('settings.plans.chooseNamed', { name: plan.name })"
+              (click)="choosePlan()"
+            >
+              {{ t.settings.plans.choose }}
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  </div>
+</div>

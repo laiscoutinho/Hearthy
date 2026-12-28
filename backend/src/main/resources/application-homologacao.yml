@@ -1,6 +1,6 @@
 # Sem valores padrão: a aplicação não sobe se faltar uma variável.
 spring:
   datasource:
-    url: ${DB_URL}
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
+    url: ${BACK_DB_URL}
+    username: ${BACK_DB_USERNAME}
+    password: ${BACK_DB_PASSWORD}

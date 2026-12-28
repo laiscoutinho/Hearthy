@@ -13,7 +13,7 @@ class RateLimitIntegrationTest extends IntegrationTest {
 	private static final String PASSWORD = "senha-forte-x7";
 
 	private static String signup(String email) {
-		return "{\"email\":\"" + email + "\",\"password\":\"" + PASSWORD + "\",\"displayName\":\"Ana Lima\"}";
+		return "{\"email\":\"" + email + "\",\"password\":\"" + PASSWORD + "\",\"displayName\":\"Ana Lima\",\"acceptTerms\":true}";
 	}
 
 	@Test

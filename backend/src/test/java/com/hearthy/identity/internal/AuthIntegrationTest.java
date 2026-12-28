@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.hearthy.identity.internal.auth.AuthService;
 import com.hearthy.platform.Cookies;
 import com.hearthy.support.ApiClient;
 import com.hearthy.support.IntegrationTest;
@@ -17,7 +18,7 @@ class AuthIntegrationTest extends IntegrationTest {
 	private static final String PASSWORD = "senha-bem-longa-1";
 
 	private static String signup(String email, String password) {
-		return "{\"email\":\"" + email + "\",\"password\":\"" + password + "\",\"displayName\":\"Ana\"}";
+		return "{\"email\":\"" + email + "\",\"password\":\"" + password + "\",\"displayName\":\"Ana\",\"acceptTerms\":true}";
 	}
 
 	private static String login(String email, String password) {
@@ -50,6 +51,39 @@ class AuthIntegrationTest extends IntegrationTest {
 		assertThat(plainTextOf(lastVerificationMail())).contains("http://localhost:8081/verificar-email");
 		assertThat(jdbc.sql("SELECT count(*) FROM users WHERE email = :e AND email_verified_at IS NULL")
 				.param("e", EMAIL).query(Integer.class).single()).isEqualTo(1);
+	}
+
+	@Test
+	void signupRecordsTermsAcceptanceAndMeReportsIt() throws Exception {
+		ApiClient client = verifiedClient(EMAIL);
+		client.post("/v1/auth/login", login(EMAIL, PASSWORD));
+
+		assertThat(jdbc.sql("SELECT terms_version FROM users WHERE email = :e").param("e", EMAIL)
+				.query(String.class).single()).isEqualTo(AuthService.TERMS_VERSION);
+		assertThat(client.get("/v1/me").getResponse().getContentAsString()).contains("\"termsAccepted\":true");
+	}
+
+	@Test
+	void signupWithoutTermsAcceptanceIsRefused() throws Exception {
+		String json = "{\"email\":\"" + EMAIL + "\",\"password\":\"" + PASSWORD + "\",\"displayName\":\"Ana\",\"acceptTerms\":false}";
+
+		MvcResult result = newClient().post("/v1/auth/signup", json);
+
+		assertThat(result.getResponse().getStatus()).isEqualTo(400);
+		assertThat(jdbc.sql("SELECT count(*) FROM users").query(Integer.class).single()).isZero();
+	}
+
+	@Test
+	void accountWithoutAcceptanceCanAcceptLater() throws Exception {
+		ApiClient client = verifiedClient(EMAIL);
+		client.post("/v1/auth/login", login(EMAIL, PASSWORD));
+		jdbc.sql("UPDATE users SET terms_accepted_at = NULL, terms_version = NULL WHERE email = :e").param("e", EMAIL).update();
+		assertThat(client.get("/v1/me").getResponse().getContentAsString()).contains("\"termsAccepted\":false");
+
+		MvcResult accept = client.post("/v1/auth/terms", "{}");
+
+		assertThat(accept.getResponse().getStatus()).isEqualTo(204);
+		assertThat(client.get("/v1/me").getResponse().getContentAsString()).contains("\"termsAccepted\":true");
 	}
 
 	@Test

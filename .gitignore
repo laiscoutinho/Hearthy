@@ -1,2 +1,7 @@
 # Saída de build do Maven/Gradle do backend
 backend/target/
+
+# Segredos locais (senhas, client secret do Google). Nunca commitar.
+.env
+.env.*
+!.env.example

@@ -1,0 +1,24 @@
+@let t = i18n.text();
+
+<section class="auth" aria-labelledby="accept-terms-title">
+  <div class="auth-art couple" role="img" [attr.aria-label]="t.auth.imageAlt"></div>
+
+  <div class="auth-form">
+    <div class="auth-inner">
+      <h1 id="accept-terms-title">{{ t.acceptTerms.title }}</h1>
+      <p class="lead">
+        {{ t.acceptTerms.lead }} <a routerLink="/terms">{{ t.footer.terms }}</a>
+        {{ t.acceptTerms.and }} <a routerLink="/privacy">{{ t.footer.privacy }}</a>.
+      </p>
+
+      <div class="fields">
+        <button type="button" class="button submit" [disabled]="pending()" [attr.aria-busy]="pending()" (click)="accept()">
+          {{ t.acceptTerms.submit }}
+        </button>
+        <button type="button" class="button secondary"[disabled]="pending()" (click)="decline()">
+          {{ t.acceptTerms.decline }}
+        </button>
+      </div>
+    </div>
+  </div>
+</section>

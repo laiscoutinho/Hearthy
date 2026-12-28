@@ -2,12 +2,13 @@ import { Component, computed, effect, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { ApiError } from '../../../core/api/api';
-import { createInvite, GroupKind, GroupSummary, listGroups } from '../groups/groups';
+import { createInvite, GroupKind, GroupSummary, listGroups, saveGroupOrder } from '../groups/groups';
 import { completeOnboarding, getOnboarding } from '../onboarding-state/onboarding-state';
 import { ShellStatus } from '../../../core/shell-status/shell-status';
 import { Toasts } from '../../../core/toast/toast';
 import { I18n } from '../../../core/i18n/i18n.service/i18n.service';
 import { OnboardingTour, TourStep } from '../onboarding-tour/onboarding-tour';
+import { Account, BACKGROUNDS, BackgroundScene } from '../../../core/account/account';
 
 interface Person {
   name: string;
@@ -59,21 +60,10 @@ const VISIBLE_SIDE = 2;
 const DRAG_STEP = 60;
 
 /**
- * Fundos que cada grupo pode usar: deslocamento em px dentro do cenário (public/home/veranda.svg).
- * Cada grupo começa num deles e guarda a escolha enquanto a pessoa está na tela.
+ * Cada grupo tem um ângulo fixo na volta do panorama, pela posição dele no anel: o da direita fica
+ * 20° à direita do de frente, e o da esquerda 20° à esquerda. Escolher um grupo gira a câmera até o ângulo dele.
  */
-const BACKDROPS = [0, 700, 1400, 2100] as const;
-
-/** Largura de uma cópia do cenário (2800px, ver public/home/veranda.svg). */
-const SCENE_PX = 2800;
-
-/** Posição de `index` em relação ao escolhido, entre -n/2 e n/2: o caminho mais curto. */
-function offsetOf(index: number, selected: number, n: number): number {
-  let d = (index - selected) % n;
-  if (d >= n / 2) d -= n;
-  if (d < -n / 2) d += n;
-  return d;
-}
+const STEP_DEG = 20;
 
 @Component({
   selector: 'app-home',
@@ -88,18 +78,17 @@ export class Home {
 
   /** Grupos carregados da API, na ordem em que vieram. */
   private readonly loaded = signal<readonly Group[]>([]);
-  /** Ordem que a pessoa escolheu. Fixados aparecem primeiro, sem mudar esta ordem. Ainda só fica nesta visita. */
+  /** Ordem da listagem: a que a conta guarda, mudada ao arrastar ou com as setas. */
   private readonly order = signal<readonly string[]>([]);
-  private readonly pinnedIds = signal<ReadonlySet<string>>(new Set());
+  /** Última ordem confirmada pelo servidor. Se o salvamento falhar, a lista volta para ela. */
+  private savedOrder: readonly string[] = [];
   private readonly chosenId = signal<string | null>(null);
-  /** Fundo escolhido por grupo (índice em BACKDROPS). Só vale nesta visita, como a ordem e os fixados. */
-  private readonly backdropChoice = signal<Readonly<Record<string, number>>>({});
   /** Pedido de convite em andamento: evita criar vários links com dois cliques. */
   protected readonly copying = signal(false);
-  /** Modo "Editar ordem": só nele aparecem os botões de fixar e de mover. */
-  protected readonly editing = signal(false);
-  /** Listagem de todos os grupos, aberta pelo botão à direita. */
+  /** Listagem de todos os grupos, aberta pelo botão à direita. Arrastar a alça de cada linha reordena. */
   protected readonly listOpen = signal(false);
+  /** Grupo que está sendo arrastado na listagem, ou `null`. */
+  protected readonly dragging = signal<string | null>(null);
   /** Menu da conta (ícone de perfil). O idioma fica nas configurações. */
   protected readonly loading = signal(true);
   /** Código do erro da última carga; `null` quando deu certo. */
@@ -108,14 +97,15 @@ export class Home {
   protected readonly needsSignIn = signal(false);
   /** Passo a passo do primeiro acesso, sobre esta tela. Abre quando o onboarding ainda não foi concluído. */
   protected readonly tourOpen = signal(false);
-  /** A lista aparece quando estiver aberta ou em modo de editar. */
-  protected readonly showList = computed(() => this.listOpen() || this.editing());
+  /** A lista aparece quando a pessoa a abre. */
+  protected readonly showList = computed(() => this.listOpen());
   /** Com grupo escolhido, a fogueira vai para a esquerda e a ficha para a direita. Sem grupo, tudo centraliza. */
   protected readonly hasSelection = computed(() => this.selected() !== null);
   /** Sem grupos e sem erro nem carga: a tela mostra o convite para começar. */
   protected readonly isEmpty = computed(
     () => !this.loading() && this.errorCode() === null && !this.needsSignIn() && this.groups().length === 0,
   );
+  private readonly account = inject(Account);
   private dragStartX: number | null = null;
   private dragCaptured = false;
 
@@ -139,7 +129,6 @@ export class Home {
       steps.push(
         { key: 'stage', target: 'stage' },
         { key: 'list', target: 'list' },
-        { key: 'edit', target: 'edit' },
         { key: 'letters', target: 'letters' },
       );
     }
@@ -149,13 +138,14 @@ export class Home {
 
   protected readonly groups = computed<Group[]>(() => {
     const byId = new Map(this.loaded().map((group) => [group.id, group]));
-    const pinned = this.pinnedIds();
-    const list = this.order().flatMap((id): Group[] => {
+    return this.order().flatMap((id): Group[] => {
       const group = byId.get(id);
       return group ? [group] : [];
     });
-    return list.sort((a, b) => Number(pinned.has(b.id)) - Number(pinned.has(a.id)));
   });
+
+  /** Fundo escolhido nas configurações. */
+  protected readonly scene = computed<BackgroundScene>(() => BACKGROUNDS[this.account.backgroundKey()]);
 
   protected readonly selected = computed<Group | null>(() => {
     const list = this.groups();
@@ -170,10 +160,9 @@ export class Home {
   /** Posição de cada grupo na fila. Só os mais próximos do escolhido aparecem; os outros ficam fora da tela. */
   protected readonly ring = computed<RingItem[]>(() => {
     const list = this.groups();
-    const n = list.length;
-    const selectedIndex = Math.max(0, list.findIndex((group) => group.id === this.selected()?.id));
+    const selectedIndex = this.selectedIndex();
     return list.map((group, i) => {
-      const offset = offsetOf(i, selectedIndex, n);
+      const offset = i - selectedIndex;
       const distance = Math.abs(offset);
       return {
         group,
@@ -186,21 +175,23 @@ export class Home {
     });
   });
 
-  /** Índice do fundo do grupo escolhido. Sem escolha, usa a posição do grupo na lista. */
-  protected readonly backdropIndex = computed(() => {
+  /** Posição do grupo escolhido na lista (0 quando não há escolha). */
+  protected readonly selectedIndex = computed(() => {
     const id = this.selected()?.id;
-    if (!id) return 0;
-    const index = this.groups().findIndex((group) => group.id === id);
-    return this.backdropChoice()[id] ?? Math.max(index, 0) % BACKDROPS.length;
+    return Math.max(0, this.groups().findIndex((group) => group.id === id));
   });
 
-  /** Deslocamento da varanda em pixels: o fundo do grupo escolhido. Trocar de grupo desliza a cena até ele. */
-  protected readonly camera = computed(() => BACKDROPS[this.backdropIndex()]);
-
-  /** Cópias do cenário em volta da tela atual: o cenário é contínuo, então a varanda parece não acabar. */
-  protected readonly copies = computed(() => {
-    const base = Math.floor(this.camera() / SCENE_PX) - 1;
-    return [0, 1, 2, 3].map((k) => (base + k) * SCENE_PX);
+  /**
+   * Posição do fundo. Panorama: o ângulo do grupo escolhido fica no centro da tela (ele é o mesmo
+   * sempre que a pessoa volta ao grupo). Fundo que não gira: centralizado.
+   */
+  protected readonly camera = computed(() => {
+    const { widthVh } = this.scene();
+    if (widthVh === null) return 'center';
+    // Uma volta de 360° ocupa `widthVh`; o centro da imagem é o ângulo de frente.
+    const vhPerDeg = widthVh / 360;
+    const offsetVh = widthVh / 2 + this.selectedIndex() * STEP_DEG * vhPerDeg;
+    return `calc(50vw - ${offsetVh.toFixed(4)}vh)`;
   });
 
   /** Mensagem do erro da carga. Código sem texto próprio cai na mensagem genérica. */
@@ -220,7 +211,9 @@ export class Home {
       const summaries = await listGroups();
       const groups = summaries.map(toGroup);
       this.loaded.set(groups);
-      this.order.set(groups.map((group) => group.id));
+      // A API já devolve os grupos na ordem salva da pessoa.
+      this.savedOrder = groups.map((group) => group.id);
+      this.order.set(this.savedOrder);
       void this.loadTour();
     } catch (error) {
       this.loaded.set([]);
@@ -254,10 +247,6 @@ export class Home {
     }
   }
 
-  protected isPinned(id: string): boolean {
-    return this.pinnedIds().has(id);
-  }
-
   protected initial(name: string): string {
     return name.charAt(0).toUpperCase();
   }
@@ -275,10 +264,6 @@ export class Home {
     return new Intl.DateTimeFormat(this.i18n.language(), { dateStyle: 'long' }).format(new Date(createdAt));
   }
 
-  protected toggleEditing(): void {
-    this.editing.update((on) => !on);
-  }
-
   protected toggleList(): void {
     this.listOpen.update((on) => !on);
   }
@@ -287,19 +272,12 @@ export class Home {
     this.chosenId.set(id);
   }
 
+  /** Anda uma posição no anel. Não dá a volta: o fundo é uma sequência de ângulos, então o fim é o fim. */
   protected step(delta: number): void {
     const list = this.groups();
     if (list.length === 0) return;
-    const index = list.findIndex((group) => group.id === this.selected()?.id);
-    this.chosenId.set(list[(index + delta + list.length) % list.length].id);
-  }
-
-  /** Troca o fundo do grupo escolhido e guarda a escolha: ao voltar para ele, o fundo continua o mesmo. */
-  protected cycleBackdrop(): void {
-    const id = this.selected()?.id;
-    if (!id) return;
-    const next = (this.backdropIndex() + 1) % BACKDROPS.length;
-    this.backdropChoice.update((choice) => ({ ...choice, [id]: next }));
+    const target = Math.min(list.length - 1, Math.max(0, this.selectedIndex() + delta));
+    this.chosenId.set(list[target].id);
   }
 
   /** Cria um link de convite do grupo escolhido e copia para a área de transferência. */
@@ -324,26 +302,71 @@ export class Home {
     return feedback[code] ?? feedback['UNKNOWN'];
   }
 
-  protected togglePin(id: string): void {
-    this.pinnedIds.update((pinned) => {
-      const next = new Set(pinned);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
+  /** Pegou a alça de um grupo: a partir daqui o movimento do ponteiro reordena a lista. */
+  protected startDrag(id: string, event: PointerEvent): void {
+    this.dragging.set(id);
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+  }
+
+  /** Enquanto arrasta, o grupo vai para a linha que está embaixo do ponteiro. */
+  protected dragOver(event: PointerEvent): void {
+    const id = this.dragging();
+    if (id === null) return;
+    const list = (event.currentTarget as HTMLElement).closest('.list');
+    const rows = list ? Array.from(list.querySelectorAll<HTMLElement>('.row')) : [];
+    const row = rows.find((el) => {
+      const box = el.getBoundingClientRect();
+      return event.clientY >= box.top && event.clientY < box.bottom;
+    });
+    const targetId = row?.dataset['groupId'];
+    if (targetId && targetId !== id) this.reorder(id, targetId);
+  }
+
+  protected endDrag(): void {
+    this.dragging.set(null);
+    this.commitOrder();
+  }
+
+  /** Alternativa ao arrastar pelo teclado: setas para cima e para baixo na alça focada. */
+  protected onGripKey(id: string, event: KeyboardEvent): void {
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+    event.preventDefault();
+    this.move(id, event.key === 'ArrowUp' ? -1 : 1);
+    this.commitOrder();
+  }
+
+  /**
+   * Grava a ordem na conta quando ela muda. Chamado ao soltar o arraste e a cada seta.
+   * Se o servidor recusar, a lista volta à última ordem salva e um aviso aparece.
+   */
+  private commitOrder(): void {
+    const ids = this.order();
+    if (ids.length === this.savedOrder.length && ids.every((id, i) => id === this.savedOrder[i])) return;
+    const previous = this.savedOrder;
+    this.savedOrder = [...ids];
+    saveGroupOrder(ids).catch(() => {
+      this.savedOrder = previous;
+      this.order.set(previous);
+      this.toasts.show(this.i18n.text().home.orderError);
     });
   }
 
-  /** Troca a posição com o vizinho visível, para cima (-1) ou para baixo (1). */
-  protected move(id: string, delta: number): void {
+  /** Troca o grupo com o vizinho, para cima (-1) ou para baixo (1). */
+  private move(id: string, delta: number): void {
     const list = this.groups();
     const index = list.findIndex((group) => group.id === id);
-    const target = index >= 0 ? list[index + delta] : undefined;
-    if (!target) return;
+    const target = list[index + delta];
+    if (index < 0 || !target) return;
+    this.reorder(id, target.id);
+  }
+
+  /** Põe `id` na posição de `targetId`: depois dele se desceu, antes dele se subiu. */
+  private reorder(id: string, targetId: string): void {
     this.order.update((order) => {
-      const next = [...order];
-      const a = next.indexOf(id);
-      const b = next.indexOf(target.id);
-      [next[a], next[b]] = [next[b], next[a]];
+      const from = order.indexOf(id);
+      const to = order.indexOf(targetId);
+      const next = order.filter((item) => item !== id);
+      next.splice(next.indexOf(targetId) + (from < to ? 1 : 0), 0, id);
       return next;
     });
   }

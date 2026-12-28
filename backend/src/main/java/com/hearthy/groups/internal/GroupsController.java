@@ -16,6 +16,8 @@ import com.hearthy.identity.api.AuthenticatedUser;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -49,6 +51,11 @@ class GroupsController {
 		return groups.create(user, input);
 	}
 
+	@GetMapping("/plan")
+	GroupViews.PlanStatus plan(@Authenticated AuthenticatedUser user) {
+		return groups.planStatus(user);
+	}
+
 	@GetMapping
 	GroupPage list(@Authenticated AuthenticatedUser user,
 			@RequestParam(required = false) String cursor,
@@ -72,6 +79,16 @@ class GroupsController {
 	@ResponseStatus(HttpStatus.ACCEPTED)
 	void delete(@Authenticated AuthenticatedUser user, @PathVariable UUID groupId) {
 		groups.delete(user, groupId);
+	}
+
+	/** Ordem que a pessoa escolheu na listagem. Vale só para ela: não muda a ordem de ninguém mais. */
+	record OrderInput(@NotNull @Size(max = 100) List<UUID> groupIds) {
+	}
+
+	@PutMapping("/order")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void saveOrder(@Authenticated AuthenticatedUser user, @Valid @RequestBody OrderInput input) {
+		groups.saveOrder(user, input.groupIds());
 	}
 
 	@PostMapping("/{groupId}/leave")

@@ -43,6 +43,10 @@ public final class GroupViews {
 	public record GroupPage(List<Group> data, String nextCursor) {
 	}
 
+	/** Plano da conta e quanto ela já usou: grupos que criou e grupos em que participa, com os limites. */
+	public record PlanStatus(String planKey, int createdGroups, int createdLimit, int totalGroups, int totalLimit) {
+	}
+
 	public record Settings(boolean membersCanInvite, Integer inviteLinkTtlHours) {
 	}
 

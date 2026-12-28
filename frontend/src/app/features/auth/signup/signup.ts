@@ -67,7 +67,7 @@ export class Signup {
 
     this.pending.set(true);
     try {
-      await signup({ email, password, displayName });
+      await signup({ email, password, displayName, acceptTerms: true });
       this.sentTo.set(email);
     } catch (error) {
       this.toasts.show(this.message(error instanceof ApiError ? error.code : 'UNKNOWN'));

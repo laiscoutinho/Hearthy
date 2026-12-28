@@ -132,6 +132,14 @@
 - O convite exige sessão, porque o backend exige e-mail verificado. Sem sessão, a tela pede para entrar. Não há retorno ao convite depois do login (ver pendências).
 - Erros do convite com texto próprio: `INVITE_NOT_FOUND`, `INVITE_EXPIRED`, `JOIN_REQUEST_PENDING` e `ALREADY_MEMBER`. Os demais códigos usam as mensagens gerais de `feedback`.
 
+## Conta: fundo, ordem, nome e foto (28/12/2026, decidido por Laís)
+
+- **Armazenamento:** tudo fica no banco de dados (Postgres: Neon em produção, local em desenvolvimento). Não há armazenamento de arquivos externo. Foto: até 2 MB, JPEG, PNG ou WebP, guardada como bytes em `user_avatars`.
+- **Por conta:** fundo da tela inicial (`PRAIA`, `CASA`, `FLORESTA`; padrão `PRAIA`), nome, foto e ordem dos grupos (`user_group_order`). Valem até a pessoa mudar de novo, em qualquer aparelho.
+- **Onde se muda:** o fundo e os planos ficam em Configurações; nome e foto ficam em Meu perfil.
+- **Fundos:** `CASA` usa `quarto-360.jpeg` e gira como a praia; `FLORESTA` usa `camping-01.jpeg` e não gira.
+- **Planos:** mostram o atual (Grátis) e os outros três com limites e preços da landing. Escolher um plano pago não muda nada e não cobra: mostra "pagamento ainda não conectado".
+
 ## Acesso, onboarding e tela inicial (27/12/2026, decidido sem aguardar revisão)
 
 - **Matriz de acesso.** Pública: landing, convite, verificação de e-mail, termos, privacidade e 404. Só visitante: entrar e cadastro (quem já tem sessão vai para `/inicio`). Privada: `/inicio`, `/bem-vindo`, `/perfil` e `/configuracoes` (sem sessão vai para `/entrar`). `/inicio` também exige o onboarding concluído; senão vai para `/bem-vindo`. Os guards estão em `frontend/src/app/core/session.guard.ts`.

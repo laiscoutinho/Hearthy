@@ -4,9 +4,12 @@ import jakarta.servlet.http.Cookie;
 import java.util.HashMap;
 import java.util.Map;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
@@ -41,6 +44,12 @@ public final class ApiClient {
 		return perform(MockMvcRequestBuilders.patch(path).contentType(MediaType.APPLICATION_JSON).content(json));
 	}
 
+	/** Envia um arquivo como multipart no campo "file" (PUT), como o formulário de foto de perfil. */
+	public MvcResult putFile(String path, String fileName, String contentType, byte[] bytes) throws Exception {
+		MockMultipartFile file = new MockMultipartFile("file", fileName, contentType, bytes);
+		return perform(MockMvcRequestBuilders.multipart(HttpMethod.PUT, path).file(file));
+	}
+
 	public MvcResult delete(String path) throws Exception {
 		return perform(MockMvcRequestBuilders.delete(path));
 	}
@@ -68,7 +77,7 @@ public final class ApiClient {
 		return cookies.containsKey(name);
 	}
 
-	private MvcResult perform(MockHttpServletRequestBuilder request) throws Exception {
+	private MvcResult perform(AbstractMockHttpServletRequestBuilder<?> request) throws Exception {
 		cookies.forEach((name, value) -> request.cookie(new Cookie(name, value)));
 		if (cookies.containsKey(CSRF)) {
 			request.header("X-CSRF-Token", cookies.get(CSRF));

@@ -1,5 +1,6 @@
 spring:
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/hearthy}
-    username: ${DB_USERNAME:hearthy}
-    password: ${DB_PASSWORD:hearthy}
+    url: ${BACK_DB_URL}
+    username: ${BACK_DB_USERNAME}
+    password: ${BACK_DB_PASSWORD}
+# Sem valores padrão: a aplicação não sobe se faltar uma variável do .env (seção [BACK]).

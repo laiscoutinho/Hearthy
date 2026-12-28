@@ -16,6 +16,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
 import com.hearthy.platform.RateLimiter;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
@@ -30,6 +31,7 @@ import org.springframework.test.web.servlet.MockMvc;
  * capturado no lugar do SMTP. Cada teste começa com o banco vazio.
  */
 @SpringBootTest
+@ActiveProfiles("test")
 @AutoConfigureMockMvc
 @Import(PostgresContainerConfig.class)
 public abstract class IntegrationTest {
@@ -65,7 +67,7 @@ public abstract class IntegrationTest {
 	protected ApiClient verifiedClient(String email, String displayName) throws Exception {
 		ApiClient client = newClient();
 		client.post("/v1/auth/signup", "{\"email\":\"" + email + "\",\"password\":\"" + PASSWORD
-				+ "\",\"displayName\":\"" + displayName + "\"}");
+				+ "\",\"displayName\":\"" + displayName + "\",\"acceptTerms\":true}");
 		String code = codeFrom(lastVerificationMail());
 		client.post("/v1/auth/verify-email", "{\"email\":\"" + email + "\",\"code\":\"" + code + "\"}");
 		client.post("/v1/auth/login", "{\"email\":\"" + email + "\",\"password\":\"" + PASSWORD + "\"}");

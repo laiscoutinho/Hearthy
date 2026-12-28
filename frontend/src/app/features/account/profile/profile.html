@@ -13,24 +13,84 @@
         <button type="button" class="button secondary" (click)="load()">{{ t.retry }}</button>
       </div>
     } @else if (me(); as me) {
-      <div class="card">
-        <span class="avatar" aria-hidden="true">{{ initial(me.displayName) }}</span>
-        <dl class="facts">
-          <div>
-            <dt>{{ t.name }}</dt>
-            <dd>{{ me.displayName }}</dd>
+      <section class="block identity" aria-labelledby="account-title">
+        <h2 id="account-title">{{ t.accountTitle }}</h2>
+        <p class="lead">{{ t.accountLead }}</p>
+
+        <div class="identity-row">
+          <div class="photo-col">
+            @if (avatarUrl(); as url) {
+              <img class="avatar" [src]="url" [alt]="t.photoAlt" width="128" height="128" />
+            } @else {
+              <span class="avatar initial" aria-hidden="true">{{ initial(me.displayName) }}</span>
+            }
+            <div class="photo-actions">
+              <label class="button secondary file" [class.is-busy]="photoBusy()">
+                {{ t.photoChoose }}
+                <input
+                  class="file-input"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  [disabled]="photoBusy()"
+                  (change)="onPhoto($event)"
+                />
+              </label>
+              @if (avatarUrl()) {
+                <button type="button" class="button ghost" [disabled]="photoBusy()" (click)="removePhoto()">
+                  {{ t.photoRemove }}
+                </button>
+              }
+              @if (photoBusy()) {
+                <p class="hint" role="status">{{ t.photoBusy }}</p>
+              } @else if (!avatarUrl()) {
+                <p class="hint">{{ t.photoNone }}</p>
+              }
+            </div>
           </div>
-          <div>
-            <dt>{{ t.email }}</dt>
-            <dd>{{ me.email }}</dd>
+
+          <div class="info-col">
+            <form class="name-form" novalidate (submit)="saveName($event)" [attr.aria-busy]="nameSaving()">
+              <label class="field-label" for="profile-name">{{ t.nameLabel }}</label>
+              <input
+                id="profile-name"
+                name="displayName"
+                type="text"
+                autocomplete="name"
+                [minLength]="nameMin"
+                [maxLength]="nameMax"
+                [value]="name()"
+                (input)="onName($event)"
+                [attr.aria-invalid]="nameError() ? 'true' : null"
+                aria-describedby="profile-name-hint"
+              />
+              <p id="profile-name-hint" class="hint">{{ t.nameHint }}</p>
+              @if (nameError(); as message) {
+                <p class="form-error" role="alert">{{ message }}</p>
+              }
+              @if (nameSaved()) {
+                <p class="form-ok" role="status">{{ t.saved }}</p>
+              }
+              <div class="form-actions">
+                <button type="submit" class="button submit" [disabled]="nameSaving()">
+                  {{ nameSaving() ? t.saving : t.save }}
+                </button>
+              </div>
+            </form>
+
+            <dl class="facts">
+              <div>
+                <dt>{{ t.email }}</dt>
+                <dd>{{ me.email }}</dd>
+              </div>
+              <div>
+                <dt>{{ t.verified }}</dt>
+                <dd>{{ me.emailVerified ? t.verified : t.notVerified }}</dd>
+              </div>
+            </dl>
+            <p class="since">{{ i18n.format('profile.memberSince', { date: memberSince(me.createdAt) }) }}</p>
           </div>
-          <div>
-            <dt>{{ t.verified }}</dt>
-            <dd>{{ me.emailVerified ? t.verified : t.notVerified }}</dd>
-          </div>
-        </dl>
-        <p class="since">{{ i18n.format('profile.memberSince', { date: memberSince(me.createdAt) }) }}</p>
-      </div>
+        </div>
+      </section>
     }
   </div>
 </section>

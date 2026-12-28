@@ -271,7 +271,9 @@
     "themeToDark": "Tema escuro",
     "accountMenu": "Menu da conta",
     "brandAlt": "Hearthy",
-    "sparkName": "Spark"
+    "sparkName": "Spark",
+    "newGroupBlocked": "Seu plano {{plan}} permite criar até {{limit}} grupos. Veja os planos para liberar mais.",
+    "plansClose": "Fechar planos"
   },
   "auth": {
     "imageAlt": "Um casal feliz olhando para o celular com a logo do Hearthy, com luz quente ao redor",
@@ -359,17 +361,10 @@
     "previous": "Grupo anterior",
     "next": "Próximo grupo",
     "listTitle": "Todos os grupos",
-    "editOrder": "Editar ordem",
-    "done": "Concluir",
-    "pin": "Fixar grupo",
-    "unpin": "Desafixar grupo",
-    "pinned": "Fixado",
-    "moveUp": "Mover para cima",
-    "moveDown": "Mover para baixo",
-    "enterGroup": "Entrar no grupo",
+    "dragHandle": "Arrastar para mudar a ordem",
+    "enterGroup": "Acessar grupo",
     "copyInvite": "Copiar link de convite",
     "inviteCopied": "Link copiado. Mande para quem quiser convidar.",
-    "changeBackdrop": "Trocar fundo",
     "listLabel": "Lista de grupos",
     "profile": "Perfil",
     "signOut": "Sair",
@@ -397,7 +392,8 @@
     "accountMenu": "Menu da conta",
     "menuProfile": "Meu perfil",
     "menuSettings": "Configurações",
-    "menuSignOut": "Sair"
+    "menuSignOut": "Sair",
+    "orderError": "Não deu para salvar a ordem dos grupos. Voltamos para a ordem anterior."
   },
   "terms": {
     "title": "Termos de uso",
@@ -416,6 +412,12 @@
     "VALIDATION_FAILED": "Confira os campos. A senha precisa ter de 6 a 64 caracteres.",
     "NETWORK": "Não foi possível falar com o servidor. Verifique sua conexão e tente de novo.",
     "PASSWORD_WEAK": "A senha não atende às regras de segurança.",
+    "GOOGLE_CANCELLED": "Você cancelou o login com Google.",
+    "GOOGLE_STATE_INVALID": "Não foi possível confirmar o login com Google. Tente de novo.",
+    "GOOGLE_EMAIL_NOT_VERIFIED": "O Google não confirmou este e-mail. Confirme no Google e tente de novo.",
+    "GOOGLE_ACCOUNT_UNVERIFIED": "Já existe uma conta com este e-mail, ainda não confirmada. Confirme o e-mail e entre de novo.",
+    "GOOGLE_UNAVAILABLE": "Não conseguimos falar com o Google agora. Tente de novo.",
+    "GOOGLE_RETRY": "Tente entrar com o Google de novo.",
     "UNKNOWN": "Algo deu errado. Tente de novo em instantes.",
     "signupSent": "Enviamos um código de 6 números para {{email}}. Digite-o abaixo para ativar sua conta.",
     "verifyTitle": "Confirmar e-mail",
@@ -429,7 +431,9 @@
     "passwordChanged": "Tudo certo, sua senha foi trocada. Que bom ter você de volta!",
     "fieldsRequired": "Preencha o e-mail e a senha para entrar.",
     "emailFormat": "Confira o e-mail. Ele precisa ter o formato nome@exemplo.com.",
-    "GROUP_NOT_PUBLIC": "Só grupos públicos têm link de convite. Para grupos fechados, convide por e-mail."
+    "GROUP_NOT_PUBLIC": "Só grupos públicos têm link de convite. Para grupos fechados, convide por e-mail.",
+    "AVATAR_TOO_LARGE": "A foto passa de 2 MB. Escolha uma imagem menor.",
+    "AVATAR_INVALID": "Esse arquivo não é uma imagem JPEG, PNG ou WebP."
   },
   "settings": {
     "title": "Configurações",
@@ -456,6 +460,27 @@
       "legend": "Idioma do site",
       "system": "Seguir o dispositivo",
       "saved": "Idioma atualizado."
+    },
+    "background": {
+      "title": "Fundo da tela inicial",
+      "lead": "Escolha a paisagem que aparece atrás dos seus grupos. A escolha fica salva na sua conta e vale em qualquer aparelho.",
+      "current": "Em uso",
+      "use": "Usar este fundo",
+      "saved": "Fundo atualizado.",
+      "previewAlt": "Prévia do fundo {{name}}",
+      "names": {
+        "PRAIA": "Praia",
+        "CASA": "Quarto",
+        "FLORESTA": "Floresta"
+      }
+    },
+    "plans": {
+      "title": "Seu plano",
+      "lead": "Hoje todas as contas estão no plano Grátis. Os outros planos mostram o que incluem, mas a cobrança ainda não está ligada.",
+      "current": "Plano atual",
+      "choose": "Escolher",
+      "chooseNamed": "Escolher {{name}}",
+      "notConnected": "Pagamento ainda não conectado. Seu plano não mudou."
     }
   },
   "invite": {
@@ -504,7 +529,28 @@
     "memberSince": "Na Hearthy desde {{date}}",
     "loading": "Carregando seu perfil…",
     "error": "Não deu para carregar seu perfil. Tente de novo.",
-    "retry": "Tentar de novo"
+    "retry": "Tentar de novo",
+    "dataTitle": "Dados",
+    "dataLead": "Seu nome aparece para as outras pessoas nos grupos.",
+    "nameLabel": "Nome",
+    "nameHint": "De 2 a 60 caracteres.",
+    "nameInvalid": "Use de 2 a 60 caracteres no nome.",
+    "save": "Salvar nome",
+    "saving": "Salvando…",
+    "saved": "Nome atualizado.",
+    "accountTitle": "Conta",
+    "accountLead": "E-mail usado para entrar e receber avisos, e o estado da confirmação.",
+    "photoTitle": "Foto",
+    "photoLead": "Aparece no lugar da inicial do seu nome. Use JPEG, PNG ou WebP de até 2 MB.",
+    "photoAlt": "Sua foto de perfil",
+    "photoChoose": "Trocar foto",
+    "photoRemove": "Remover foto",
+    "photoSaved": "Foto atualizada.",
+    "photoRemoved": "Foto removida.",
+    "photoBusy": "Enviando foto…",
+    "photoTypeInvalid": "Use uma imagem JPEG, PNG ou WebP.",
+    "photoTooLarge": "A foto passa de 2 MB.",
+    "photoNone": "Nenhuma foto ainda. Sem foto, aparece a inicial do seu nome."
   },
   "path": {
     "label": "Caminho",
@@ -527,6 +573,13 @@
     "company": "Coutinho Labs",
     "terms": "Termos de uso",
     "privacy": "Privacidade"
+  },
+  "acceptTerms": {
+    "title": "Aceite os termos para continuar",
+    "lead": "Para usar o Hearthy, leia e aceite os",
+    "and": "e a",
+    "submit": "Aceitar e continuar",
+    "decline": "Não aceito, sair"
   },
   "legal": {
     "acceptLabel": "Li e aceito os",
@@ -582,13 +635,8 @@
       },
       "list": {
         "title": "Lista de grupos",
-        "body": "Todos os seus grupos numa lista só.",
+        "body": "Todos os seus grupos numa lista só. Arraste a alça para mudar a ordem.",
         "tip": "Toque em Todos os grupos para abrir."
-      },
-      "edit": {
-        "title": "Editar ordem",
-        "body": "Fixe os grupos que mais usa e mude a ordem deles.",
-        "tip": "Toque em Editar ordem para experimentar."
       },
       "letters": {
         "title": "Cartas",

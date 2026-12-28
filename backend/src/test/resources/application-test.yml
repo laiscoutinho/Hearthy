@@ -1,0 +1,16 @@
+# Valores dos testes de integração. Não são os do .env: os testes rodam sem depender dele.
+hearthy:
+  web:
+    frontend-url: http://localhost:8081
+    allowed-origins: http://localhost:8081
+    cookie-secure: true
+  mail:
+    from: Hearthy <nao-responder@hearthy.local>
+  google:
+    client-id: test-client-id
+    client-secret: test-client-secret
+    redirect-uri: http://localhost:8080/v1/auth/google/callback
+spring:
+  mail:
+    host: localhost
+    port: 1025

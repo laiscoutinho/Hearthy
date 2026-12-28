@@ -16,14 +16,17 @@ import com.hearthy.groups.internal.GroupViews.Settings;
 import com.hearthy.groups.internal.GroupViews.SettingsInput;
 import com.hearthy.groups.internal.GroupsRepository.GroupRow;
 import com.hearthy.groups.internal.GroupsRepository.InviteRow;
+import com.hearthy.groups.internal.GroupsRepository.ListCursor;
 import com.hearthy.groups.internal.GroupsRepository.MembershipRow;
 import com.hearthy.identity.api.AuthenticatedUser;
 import com.hearthy.identity.api.UserDirectory;
 import com.hearthy.platform.ApiException;
-import com.hearthy.platform.Cursor;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -48,6 +51,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional
 public class GroupsService {
+
+	/** Posição de grupo sem ordem escolhida: vai para o fim (mesmo valor usado no SQL). */
+	private static final int NO_ORDER = Integer.MAX_VALUE;
 
 	public static final String ADMIN = "ADMIN";
 	public static final String MEMBER = "MEMBER";
@@ -83,7 +89,7 @@ public class GroupsService {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "Campos inválidos: kind");
 		}
 		groups.lockUser(user.id());
-		PlanLimits limits = PlanLimits.forUser(user.id());
+		PlanLimits limits = PlanLimits.of(groups.planKey(user.id()));
 		if (groups.countCreatedGroups(user.id()) >= limits.createdGroups()
 				|| groups.countMemberships(user.id()) >= limits.totalGroups()) {
 			throw new ApiException(HttpStatus.CONFLICT, "GROUP_LIMIT_REACHED",
@@ -98,14 +104,24 @@ public class GroupsService {
 		return view(find(user, id));
 	}
 
+	public GroupViews.PlanStatus planStatus(AuthenticatedUser user) {
+		PlanLimits limits = PlanLimits.of(groups.planKey(user.id()));
+		return new GroupViews.PlanStatus(limits.key(), groups.countCreatedGroups(user.id()), limits.createdGroups(),
+				groups.countMemberships(user.id()), limits.totalGroups());
+	}
+
 	public GroupPage list(AuthenticatedUser user, String cursor, int limit) {
-		Cursor after = cursor == null ? null : Cursor.decode(cursor);
-		List<GroupRow> rows = groups.listGroups(user.id(),
-				after == null ? null : after.at(), after == null ? null : after.id(), limit + 1);
+		ListCursor after = cursor == null ? null : decodeCursor(cursor);
+		List<GroupRow> rows = groups.listGroups(user.id(), after, limit + 1);
 		boolean more = rows.size() > limit;
 		List<Group> data = rows.stream().limit(limit).map(GroupsService::view).toList();
 		String next = more ? cursorOf(rows.get(limit - 1)) : null;
 		return new GroupPage(data, next);
+	}
+
+	/** Guarda a ordem escolhida na listagem. Ids de grupos de que a pessoa não participa são ignorados. */
+	public void saveOrder(AuthenticatedUser user, List<UUID> groupIds) {
+		groups.replaceOrder(user.id(), groupIds);
 	}
 
 	public Group get(AuthenticatedUser user, UUID groupId) {
@@ -295,7 +311,7 @@ public class GroupsService {
 			throw new ApiException(HttpStatus.FORBIDDEN, "INVITE_OTHER_EMAIL",
 					"Este convite foi enviado para outro e-mail.");
 		}
-		if (groups.countMemberships(user.id()) >= PlanLimits.forUser(user.id()).totalGroups()) {
+		if (groups.countMemberships(user.id()) >= PlanLimits.of(groups.planKey(user.id())).totalGroups()) {
 			throw new ApiException(HttpStatus.CONFLICT, "GROUP_LIMIT_REACHED",
 					"Seu plano atual não permite entrar em mais grupos.");
 		}
@@ -359,12 +375,27 @@ public class GroupsService {
 	private static Group view(GroupRow row) {
 		String status = row.memberCount() >= MIN_ACTIVE_MEMBERS ? "ACTIVE" : "WAITING_MEMBERS";
 		return new Group(row.id(), row.name(), row.description(), null, row.kind(), row.createdAt(),
-				row.myRole(), false, false, null, row.calendarEnabled(), row.memberCount(), 0, null,
+				row.myRole(), false, false, row.myOrder(), row.calendarEnabled(), row.memberCount(), 0, null,
 				row.visibility(), status, MAX_MEMBERS, row.memberCount() + row.pendingInvites());
 	}
 
 	private static String cursorOf(GroupRow row) {
-		return new Cursor(row.createdAt(), row.id()).encode();
+		return encodeCursor(new ListCursor(row.myOrder() == null ? NO_ORDER : row.myOrder(), row.createdAt(), row.id()));
+	}
+
+	/** Cursor opaco da listagem: ordem, criação e id, em base64. Não concede acesso, só marca onde a página seguinte começa. */
+	static String encodeCursor(ListCursor cursor) {
+		String raw = cursor.order() + "|" + cursor.createdAt() + "|" + cursor.id();
+		return Base64.getUrlEncoder().withoutPadding().encodeToString(raw.getBytes(StandardCharsets.UTF_8));
+	}
+
+	static ListCursor decodeCursor(String value) {
+		try {
+			String[] parts = new String(Base64.getUrlDecoder().decode(value), StandardCharsets.UTF_8).split("\\|");
+			return new ListCursor(Integer.parseInt(parts[0]), Instant.parse(parts[1]), UUID.fromString(parts[2]));
+		} catch (IllegalArgumentException | ArrayIndexOutOfBoundsException | DateTimeParseException e) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "Cursor inválido.");
+		}
 	}
 
 	private static String blankToNull(String value) {

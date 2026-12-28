@@ -1,9 +1,11 @@
+import { appConfig } from '../config/app-config';
+
 /**
  * Cliente HTTP do backend. A sessão vai em cookies HttpOnly, então o JavaScript nunca lê o token.
  * Requisições que alteram dados levam o cookie `hearthy_csrf` de volta no cabeçalho `X-CSRF-Token`.
  */
 
-/** Hosts de desenvolvimento local. O backend local responde na mesma máquina, na porta 8080. */
+/** Hosts de desenvolvimento local. O backend local responde na mesma máquina, na porta de FRONT_API_LOCAL_PORT. */
 const LOCAL_HOSTS = ['localhost', '127.0.0.1'];
 
 /**
@@ -12,8 +14,13 @@ const LOCAL_HOSTS = ['localhost', '127.0.0.1'];
  */
 const API_BASE =
   typeof window !== 'undefined' && LOCAL_HOSTS.includes(window.location.hostname)
-    ? `http://${window.location.hostname}:8080/v1`
-    : 'https://api-hearthy.coutinholabs.com/v1';
+    ? `http://${window.location.hostname}:${appConfig.apiLocalPort}/v1`
+    : appConfig.apiProdUrl;
+
+/** Endereço absoluto de um caminho da API (para `<img src>` e links). */
+export function apiUrl(path: string): string {
+  return `${API_BASE}${path}`;
+}
 
 const CSRF_COOKIE = 'hearthy_csrf';
 const CSRF_HEADER = 'X-CSRF-Token';
@@ -52,7 +59,8 @@ async function ensureCsrfCookie(): Promise<string> {
 }
 
 /**
- * Envia uma requisição JSON com cookies. Lança `ApiError` em qualquer resposta de erro.
+ * Envia uma requisição com cookies: JSON por padrão, ou `FormData` (upload) quando o corpo é um `FormData`.
+ * Lança `ApiError` em qualquer resposta de erro.
  * A resposta de sucesso é devolvida sem ler o corpo, porque as rotas de autenticação respondem 202 ou 204.
  */
 export async function apiRequest(
@@ -62,7 +70,9 @@ export async function apiRequest(
   options: { keepalive?: boolean } = {},
 ): Promise<Response> {
   const headers: Record<string, string> = {};
-  if (body !== undefined) {
+  // Com FormData o navegador põe o Content-Type (com o boundary do multipart).
+  const isForm = body instanceof FormData;
+  if (body !== undefined && !isForm) {
     headers['Content-Type'] = 'application/json';
   }
   if (UNSAFE_METHODS.has(method)) {
@@ -74,7 +84,7 @@ export async function apiRequest(
     response = await fetch(`${API_BASE}${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
       credentials: 'include',
       // keepalive deixa a requisição terminar mesmo quando a aba está sendo fechada.
       keepalive: options.keepalive ?? false,

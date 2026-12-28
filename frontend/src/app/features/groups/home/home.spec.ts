@@ -67,7 +67,7 @@ describe('Home', () => {
   const text = () => page.textContent ?? '';
   const button = (label: string) =>
     [...page.querySelectorAll<HTMLButtonElement>('button')].find(
-      (el) => el.textContent?.trim() === label,
+      (el) => el.textContent?.trim() === label || el.getAttribute('aria-label') === label,
     )!;
 
   beforeEach(() => {
@@ -146,12 +146,13 @@ describe('Home', () => {
     expect(page.querySelector('.dock')).toBeNull();
   });
 
-  it('mostra o grupo escolhido e no máximo cinco no anel', async () => {
+  it('mostra o grupo escolhido e só os vizinhos próximos no anel (sem dar a volta)', async () => {
     await render(json({ data: SIX_GROUPS, nextCursor: null }));
 
     expect(page.querySelector('h1')?.textContent).toContain('Your groups');
     expect(page.querySelectorAll('.ring-item')).toHaveLength(6);
-    expect(page.querySelectorAll('.ring-item:not(.is-hidden)')).toHaveLength(5);
+    // Primeiro grupo: nada à esquerda, então só ele e os dois da direita aparecem.
+    expect(page.querySelectorAll('.ring-item:not(.is-hidden)')).toHaveLength(3);
     expect(page.querySelector('.ring-item.is-selected')?.getAttribute('aria-label')).toBe('Us two');
   });
 
@@ -171,31 +172,62 @@ describe('Home', () => {
     expect(TestBed.inject(ShellStatus).unreadCount()).toBe(21);
   });
 
-  it('a listagem começa fechada; o modo Editar ordem mostra os botões de fixar', async () => {
+  it('a listagem começa fechada e, aberta, cada grupo tem alça de arrastar, sem pino nem setas', async () => {
     await render(json({ data: SIX_GROUPS, nextCursor: null }));
     expect(page.querySelectorAll('.dock .row')).toHaveLength(0);
 
     page.querySelector<HTMLButtonElement>('.dock .list-toggle')!.click();
     fixture.detectChanges();
     expect(page.querySelectorAll('.dock .row')).toHaveLength(6);
-    expect(page.querySelectorAll('.dock .pin')).toHaveLength(0);
-
-    page.querySelector<HTMLButtonElement>('.dock .edit-toggle')!.click();
-    fixture.detectChanges();
-    expect(page.querySelectorAll('.dock .pin')).toHaveLength(6);
+    expect(page.querySelectorAll('.dock .grip')).toHaveLength(6);
+    expect(page.querySelector('.dock .pin')).toBeNull();
+    expect(page.querySelector('.dock .edit-toggle')).toBeNull();
+    expect(page.querySelectorAll('.dock .row .mini')).toHaveLength(0);
   });
 
-  it('fixar um grupo em modo de edição o põe no topo da lista', async () => {
+  it('a seta para baixo na alça move o grupo uma posição para baixo', async () => {
     await render(json({ data: SIX_GROUPS, nextCursor: null }));
-    page.querySelector<HTMLButtonElement>('.dock .edit-toggle')!.click();
+    page.querySelector<HTMLButtonElement>('.dock .list-toggle')!.click();
     fixture.detectChanges();
 
-    page.querySelectorAll<HTMLButtonElement>('.dock .pin')[2].click();
+    const grip = page.querySelectorAll<HTMLButtonElement>('.dock .grip')[0];
+    grip.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
     fixture.detectChanges();
 
-    expect(page.querySelector('.dock .row .name-text')?.textContent).toBe('Cousins');
-    expect(page.querySelectorAll('.dock .pin')[0].getAttribute('aria-pressed')).toBe('true');
-    expect(page.querySelectorAll('.dock .pin')[1].getAttribute('aria-pressed')).toBe('false');
+    const names = Array.from(page.querySelectorAll('.dock .row .name-text')).map((el) => el.textContent);
+    expect(names.slice(0, 2)).toEqual(['Work', 'Us two']);
+  });
+
+  it('a nova ordem vai para a conta ao usar a seta', async () => {
+    await render(json({ data: SIX_GROUPS, nextCursor: null }));
+    page.querySelector<HTMLButtonElement>('.dock .list-toggle')!.click();
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    fixture.detectChanges();
+
+    page.querySelectorAll<HTMLButtonElement>('.dock .grip')[0].dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }),
+    );
+    await settle();
+
+    const call = fetchMock.mock.calls.find((item) => String(item[0]).includes('/groups/order'))!;
+    expect(call[1].method).toBe('PUT');
+    const ids = SIX_GROUPS.map((group) => group.id);
+    expect(JSON.parse(call[1].body)).toEqual({ groupIds: [ids[1], ids[0], ...ids.slice(2)] });
+  });
+
+  it('se a ordem não for salva, a lista volta à ordem anterior', async () => {
+    await render(json({ data: SIX_GROUPS, nextCursor: null }));
+    page.querySelector<HTMLButtonElement>('.dock .list-toggle')!.click();
+    fetchMock.mockResolvedValueOnce(json({ code: 'UNKNOWN', message: 'x' }, 500));
+    fixture.detectChanges();
+
+    page.querySelectorAll<HTMLButtonElement>('.dock .grip')[0].dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }),
+    );
+    await settle();
+
+    const names = Array.from(page.querySelectorAll('.dock .row .name-text')).map((el) => el.textContent);
+    expect(names.slice(0, 2)).toEqual([SIX_GROUPS[0].name, SIX_GROUPS[1].name]);
   });
 
   it('a tela inicial não tem cabeçalho próprio nem o rodapé do site: quem traz isso é o layout privado', async () => {
@@ -206,11 +238,11 @@ describe('Home', () => {
     expect(page.querySelector('app-private-header')).toBeNull();
   });
 
-  it('o dock tem Todos os grupos, Editar ordem e Cartas, com os marcadores do passo a passo', async () => {
+  it('o dock tem Todos os grupos e Cartas, com os marcadores do passo a passo', async () => {
     await render(json({ data: SIX_GROUPS, nextCursor: null }));
 
     expect(page.querySelector('.dock [data-tour="list"]')).not.toBeNull();
-    expect(page.querySelector('.dock [data-tour="edit"]')).not.toBeNull();
+    expect(page.querySelector('.dock [data-tour="edit"]')).toBeNull();
     expect(page.querySelector('.dock [data-tour="letters"]')).not.toBeNull();
     expect(page.querySelector('[data-tour="stage"]')).not.toBeNull();
   });
@@ -280,17 +312,28 @@ describe('Home', () => {
     expect(show).toHaveBeenCalledWith('Only public groups have invite links. For closed groups, invite by email.');
   });
 
-  it('trocar fundo muda a varanda; dar a volta toda devolve o mesmo fundo', async () => {
+  it('a câmera gira até o grupo escolhido; voltar ao primeiro devolve o mesmo ângulo', async () => {
     await render(json({ data: SIX_GROUPS, nextCursor: null }));
-    const panorama = () => page.querySelector<HTMLElement>('.strip')!;
-    const start = panorama().style.getPropertyValue('--cam');
+    const panorama = () => page.querySelector<HTMLElement>('.panorama')!;
+    const first = panorama().style.getPropertyValue('--cam');
 
-    button('Change background').click();
+    button('Next group').click();
     fixture.detectChanges();
-    expect(panorama().style.getPropertyValue('--cam')).not.toBe(start);
+    const second = panorama().style.getPropertyValue('--cam');
+    expect(second).not.toBe(first);
 
-    for (let i = 0; i < 3; i++) button('Change background').click();
+    button('Previous group').click();
     fixture.detectChanges();
-    expect(panorama().style.getPropertyValue('--cam')).toBe(start);
+    expect(panorama().style.getPropertyValue('--cam')).toBe(first);
+  });
+
+  it('o anel não dá a volta: no primeiro grupo, voltar não muda a câmera', async () => {
+    await render(json({ data: SIX_GROUPS, nextCursor: null }));
+    const panorama = () => page.querySelector<HTMLElement>('.panorama')!;
+    const first = panorama().style.getPropertyValue('--cam');
+
+    button('Previous group').click();
+    fixture.detectChanges();
+    expect(panorama().style.getPropertyValue('--cam')).toBe(first);
   });
 });

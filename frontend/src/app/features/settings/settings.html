@@ -9,21 +9,128 @@
     <section class="language" aria-labelledby="language-title">
       <h2 id="language-title">{{ t.settings.language.title }}</h2>
       <p class="lead">{{ t.settings.language.lead }}</p>
-      <fieldset class="language-options">
-        <legend class="legend">{{ t.settings.language.legend }}</legend>
-        @for (option of languageOptions; track option) {
-          <label class="radio">
-            <input
-              type="radio"
-              name="site-language"
-              [value]="option"
-              [checked]="i18n.preference() === option"
-              (change)="chooseLanguage(option)"
-            />
-            <span>{{ languageLabel(option) }}</span>
-          </label>
+      <div class="language-picker" (focusout)="onLanguageFocusOut($event)">
+        <button
+          #languageTrigger
+          type="button"
+          class="language-trigger"
+          aria-haspopup="listbox"
+          [attr.aria-expanded]="languageOpen()"
+          aria-controls="language-listbox"
+          (click)="toggleLanguage()"
+          (keydown.escape)="closeLanguage()"
+        >
+          <span class="language-current">
+            @if (flagFor(i18n.preference()); as code) {
+              <app-flag [code]="code" />
+            } @else {
+              <span class="flag-none" aria-hidden="true"></span>
+            }
+            <span>{{ languageLabel(i18n.preference()) }}</span>
+          </span>
+          <span class="chevron" aria-hidden="true"></span>
+        </button>
+        @if (languageOpen()) {
+          <ul
+            id="language-listbox"
+            class="language-list"
+            role="listbox"
+            [attr.aria-label]="t.settings.language.legend"
+            (keydown)="onLanguageKey($event)"
+          >
+            @for (option of languageOptions; track option) {
+              <li
+                #languageOption
+                class="language-option"
+                role="option"
+                tabindex="-1"
+                [attr.aria-selected]="i18n.preference() === option"
+                [class.selected]="i18n.preference() === option"
+                (click)="chooseLanguage(option)"
+                (keydown.enter)="chooseLanguage(option)"
+                (keydown.space)="$event.preventDefault(); chooseLanguage(option)"
+              >
+                @if (flagFor(option); as code) {
+                  <app-flag [code]="code" />
+                } @else {
+                  <span class="flag-none" aria-hidden="true"></span>
+                }
+                <span>{{ languageLabel(option) }}</span>
+              </li>
+            }
+          </ul>
         }
-      </fieldset>
+      </div>
+    </section>
+
+    <section class="block" aria-labelledby="background-title">
+      <h2 id="background-title">{{ t.settings.background.title }}</h2>
+      <p class="lead">{{ t.settings.background.lead }}</p>
+      <div class="scenes">
+        @for (key of backgroundKeys; track key) {
+          <button
+            type="button"
+            class="scene"
+            [class.current]="key === currentBackground()"
+            [attr.aria-pressed]="key === currentBackground()"
+            [disabled]="backgroundBusy()"
+            (click)="chooseBackground(key)"
+          >
+            <img
+              class="scene-thumb"
+              [src]="backgroundUrl(key)"
+              [alt]="i18n.format('settings.background.previewAlt', { name: backgroundName(key) })"
+              width="320"
+              height="160"
+              loading="lazy"
+            />
+            <span class="scene-name">{{ backgroundName(key) }}</span>
+            @if (key === currentBackground()) {
+              <span class="scene-state">{{ t.settings.background.current }}</span>
+            } @else {
+              <span class="scene-state scene-use">{{ t.settings.background.use }}</span>
+            }
+          </button>
+        }
+      </div>
+    </section>
+
+    <section class="block" aria-labelledby="plan-title">
+      <h2 id="plan-title">{{ t.settings.plans.title }}</h2>
+      <p class="lead">{{ t.settings.plans.lead }}</p>
+      <ul class="plans">
+        @for (plan of plans(); track plan.name; let first = $first) {
+          <li class="plan" [class.current]="first">
+            <div class="plan-head">
+              <h3>{{ plan.name }}</h3>
+              <p class="price">{{ plan.price }}</p>
+            </div>
+            <p class="tagline">{{ plan.tagline }}</p>
+            <dl class="limits">
+              <div>
+                <dt>{{ t.plans.created }}</dt>
+                <dd>{{ plan.created }}</dd>
+              </div>
+              <div>
+                <dt>{{ t.plans.total }}</dt>
+                <dd>{{ plan.total }}</dd>
+              </div>
+            </dl>
+            @if (first) {
+              <p class="plan-state">{{ t.settings.plans.current }}</p>
+            } @else {
+              <button
+                type="button"
+                class="button secondary"
+                [attr.aria-label]="i18n.format('settings.plans.chooseNamed', { name: plan.name })"
+                (click)="choosePlan()"
+              >
+                {{ t.settings.plans.choose }}
+              </button>
+            }
+          </li>
+        }
+      </ul>
     </section>
 
     @if (loading()) {

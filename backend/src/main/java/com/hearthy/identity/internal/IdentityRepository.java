@@ -16,8 +16,20 @@ import org.springframework.stereotype.Repository;
 public class IdentityRepository {
 
 	public record UserRow(UUID id, String email, String passwordHash, String displayName,
-			Instant emailVerifiedAt, int failedLogins, Instant lockedUntil, Instant createdAt) {
+			Instant emailVerifiedAt, int failedLogins, Instant lockedUntil, Instant createdAt, Instant termsAcceptedAt,
+			String backgroundKey, Instant avatarUpdatedAt, String planKey) {
 	}
+
+	/** Foto de perfil: tipo, bytes e instante da última troca (usado como versão no cache). */
+	public record AvatarRow(String contentType, byte[] data, Instant updatedAt) {
+	}
+
+	/** Colunas de usuário com a data da foto, para qualquer consulta que monta um UserRow. */
+	private static final String USER_COLUMNS = """
+			u.id, u.email, u.password_hash, u.display_name, u.email_verified_at, u.failed_logins, u.locked_until,
+			u.created_at, u.terms_accepted_at, u.background_key, u.plan_key, a.updated_at AS avatar_updated_at
+			""";
+	private static final String USER_FROM = "FROM users u LEFT JOIN user_avatars a ON a.user_id = u.id";
 
 	public record SessionRow(UUID id, UUID userId, Instant refreshExpiresAt, String previousRefreshHash, Instant revokedAt) {
 	}
@@ -77,11 +89,55 @@ public class IdentityRepository {
 		return rows == 1;
 	}
 
-	public Optional<UserRow> findUserByEmail(String email) {
-		return jdbc.sql("""
-				SELECT id, email, password_hash, display_name, email_verified_at, failed_logins, locked_until, created_at
-				FROM users WHERE email = :email
+	/** Conta criada pelo Google: sem senha e já com o e-mail confirmado (o Google confirmou). Devolve false se o e-mail já existe. */
+	public boolean insertGoogleUser(UUID id, String email, String displayName, Instant now) {
+		int rows = jdbc.sql("""
+				INSERT INTO users (id, email, password_hash, display_name, email_verified_at, created_at, updated_at)
+				VALUES (:id, :email, NULL, :displayName, :now, :now, :now)
+				ON CONFLICT (email) DO NOTHING
 				""")
+				.param("id", id)
+				.param("email", email)
+				.param("displayName", displayName)
+				.param("now", ts(now))
+				.update();
+		return rows == 1;
+	}
+
+	public Optional<UserRow> findUserByGoogleSub(String sub) {
+		return jdbc.sql("SELECT " + USER_COLUMNS + USER_FROM + " JOIN user_google_accounts g ON g.user_id = u.id WHERE g.google_sub = :sub")
+				.param("sub", sub)
+				.query(IdentityRepository::userRow)
+				.optional();
+	}
+
+	public void linkGoogleAccount(UUID userId, String sub, String email, Instant now) {
+		jdbc.sql("""
+				INSERT INTO user_google_accounts (user_id, google_sub, email, created_at)
+				VALUES (:userId, :sub, :email, :now)
+				ON CONFLICT (user_id) DO NOTHING
+				""")
+				.param("userId", userId)
+				.param("sub", sub)
+				.param("email", email)
+				.param("now", ts(now))
+				.update();
+	}
+
+	/** Grava o aceite dos termos na versão informada. Aceitar de novo só atualiza a data. */
+	public void acceptTerms(UUID userId, String version, Instant now) {
+		jdbc.sql("""
+				UPDATE users SET terms_version = :version, terms_accepted_at = :now, updated_at = :now
+				WHERE id = :id
+				""")
+				.param("version", version)
+				.param("now", ts(now))
+				.param("id", userId)
+				.update();
+	}
+
+	public Optional<UserRow> findUserByEmail(String email) {
+		return jdbc.sql("SELECT " + USER_COLUMNS + USER_FROM + " WHERE u.email = :email")
 				.param("email", email)
 				.query(IdentityRepository::userRow)
 				.optional();
@@ -210,10 +266,8 @@ public class IdentityRepository {
 	}
 
 	public Optional<UserRow> findCurrentUser(String accessHash, Instant now) {
-		return jdbc.sql("""
-				SELECT u.id, u.email, u.password_hash, u.display_name, u.email_verified_at,
-				       u.failed_logins, u.locked_until, u.created_at
-				FROM sessions s JOIN users u ON u.id = s.user_id
+		return jdbc.sql("SELECT " + USER_COLUMNS + """
+				FROM sessions s JOIN users u ON u.id = s.user_id LEFT JOIN user_avatars a ON a.user_id = u.id
 				WHERE s.access_token_hash = :accessHash AND s.access_expires_at > :now AND s.revoked_at IS NULL
 				""")
 				.param("accessHash", accessHash)
@@ -304,7 +358,53 @@ public class IdentityRepository {
 				instant(rs, "email_verified_at"),
 				rs.getInt("failed_logins"),
 				instant(rs, "locked_until"),
-				instant(rs, "created_at"));
+				instant(rs, "created_at"),
+				instant(rs, "terms_accepted_at"),
+				rs.getString("background_key"),
+				instant(rs, "avatar_updated_at"),
+				rs.getString("plan_key"));
+	}
+
+	/** Troca o nome que aparece para as outras pessoas. Já validado no service. */
+	public void updateDisplayName(UUID userId, String displayName, Instant now) {
+		jdbc.sql("UPDATE users SET display_name = :name, updated_at = :now WHERE id = :id")
+				.param("name", displayName)
+				.param("now", ts(now))
+				.param("id", userId)
+				.update();
+	}
+
+	public void updateBackground(UUID userId, String backgroundKey, Instant now) {
+		jdbc.sql("UPDATE users SET background_key = :key, updated_at = :now WHERE id = :id")
+				.param("key", backgroundKey)
+				.param("now", ts(now))
+				.param("id", userId)
+				.update();
+	}
+
+	public void upsertAvatar(UUID userId, String contentType, byte[] data, Instant now) {
+		jdbc.sql("""
+				INSERT INTO user_avatars (user_id, content_type, data, updated_at) VALUES (:id, :type, :data, :now)
+				ON CONFLICT (user_id) DO UPDATE SET content_type = EXCLUDED.content_type,
+				    data = EXCLUDED.data, updated_at = EXCLUDED.updated_at
+				""")
+				.param("id", userId)
+				.param("type", contentType)
+				.param("data", data)
+				.param("now", ts(now))
+				.update();
+	}
+
+	public Optional<AvatarRow> findAvatar(UUID userId) {
+		return jdbc.sql("SELECT content_type, data, updated_at FROM user_avatars WHERE user_id = :id")
+				.param("id", userId)
+				.query((rs, n) -> new AvatarRow(rs.getString("content_type"), rs.getBytes("data"),
+						instant(rs, "updated_at")))
+				.optional();
+	}
+
+	public void deleteAvatar(UUID userId) {
+		jdbc.sql("DELETE FROM user_avatars WHERE user_id = :id").param("id", userId).update();
 	}
 
 	private static Instant instant(ResultSet rs, String column) throws SQLException {

@@ -9,6 +9,7 @@ import com.hearthy.platform.RateLimiter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -35,7 +36,8 @@ public class AuthController {
 	public record SignupRequest(
 			@NotBlank @Email @Size(max = 254) String email,
 			@NotBlank @Size(min = 6, max = 64) String password,
-			@NotBlank @Size(min = 2, max = 60) String displayName) {
+			@NotBlank @Size(min = 2, max = 60) String displayName,
+			@AssertTrue boolean acceptTerms) {
 	}
 
 	public record LoginRequest(
@@ -60,7 +62,9 @@ public class AuthController {
 			@NotBlank @Size(min = 6, max = 64) String newPassword) {
 	}
 
-	public record MeResponse(UUID id, String email, String displayName, boolean emailVerified, Instant createdAt) {
+	/** avatarUpdatedAt é null sem foto; a tela usa a data como versão da imagem. */
+	public record MeResponse(UUID id, String email, String displayName, boolean emailVerified, Instant createdAt,
+			boolean termsAccepted, String backgroundKey, Instant avatarUpdatedAt, String planKey) {
 	}
 
 	// Limites por janela fixa. Ver docs/decisoes.md (seção de identidade).
@@ -203,6 +207,14 @@ public class AuthController {
 		if (user == null) {
 			throw new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "Entre para continuar.");
 		}
-		return new MeResponse(user.id(), user.email(), user.displayName(), user.emailVerified(), user.createdAt());
+		return new MeResponse(user.id(), user.email(), user.displayName(), user.emailVerified(), user.createdAt(),
+				user.termsAccepted(), user.backgroundKey(), user.avatarUpdatedAt(), user.planKey());
+	}
+
+	/** Aceite dos termos para conta que ainda não aceitou (ex.: entrou com Google). */
+	@PostMapping("/auth/terms")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void acceptTerms(HttpServletRequest request) {
+		authService.acceptTerms(requireUser(request).id());
 	}
 }

@@ -12,6 +12,17 @@
   border-bottom: 1px solid var(--color-header-line);
 }
 
+/* Mesmo efeito do cabeçalho público: fixo, sem fundo nem linha, e a cena aparece por trás. */
+.private-header.is-transparent {
+  position: fixed;
+  inset: 0 0 auto;
+  background: transparent;
+  border-bottom-color: transparent;
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease;
+}
+
 .bar {
   display: flex;
   flex-wrap: wrap;
@@ -148,4 +159,39 @@
 
 .menu-item:hover {
   background: rgb(127 127 127 / 0.14);
+}
+
+/* Botão de novo grupo bloqueado pelo plano: continua focável e clicável, abre a lista de planos. */
+.new-group {
+  position: relative;
+  display: inline-flex;
+}
+
+.button.is-limited {
+  opacity: 0.55;
+  cursor: pointer;
+}
+
+/* Dica do limite: aparece no hover e no foco do botão. Fica no DOM para o leitor de tela. */
+.limit-hint {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  z-index: 60;
+  display: none;
+  width: max-content;
+  max-width: 18rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--color-header-line);
+  border-radius: 0.75rem;
+  background: var(--color-header-bg);
+  color: var(--color-text);
+  font-size: 0.9rem;
+  line-height: 1.4;
+  box-shadow: 0 12px 30px rgb(0 0 0 / 0.4);
+}
+
+.new-group:hover .limit-hint,
+.new-group:focus-within .limit-hint {
+  display: block;
 }

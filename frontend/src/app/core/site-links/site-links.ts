@@ -1,6 +1,8 @@
-// Preencher quando os endereços existirem. Vazio aparece como "em breve" no rodapé.
+import { appConfig } from '../config/app-config';
+
+// Vêm do .env (FRONT_LINK_*). Vazio aparece como "em breve" no rodapé.
 export const siteLinks = {
-  coutinhoLabs: 'https://www.coutinholabs.com/',
+  coutinhoLabs: appConfig.linkCoutinhoLabs,
   /** URL de formulário ou "mailto:..." */
-  feedback: '',
+  feedback: appConfig.linkFeedback,
 };

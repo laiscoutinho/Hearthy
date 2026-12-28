@@ -50,32 +50,53 @@
   background: linear-gradient(to bottom, #050d14, #0c1f26 60%);
 }
 
+/* Praia: a imagem ocupa a altura toda da tela (100vh). Uma volta de 360° ocupa 3 alturas de tela,
+   então cada grupo (20°) é 1/6 da altura. --cam é o deslocamento do grupo escolhido, calculado no componente. */
 .panorama {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 36%;
-  height: 600px;
-  overflow: hidden;
-}
-
-/* A faixa é que desliza; a janela (.panorama) fica parada e recorta a cena na tela inteira.
-   Ao trocar de grupo, a varanda desliza de lado: a cena anda para a esquerda, como ao arrastar. */
-.strip {
-  position: absolute;
   inset: 0;
-  transform: translate3d(calc(var(--cam, 0) * -1px), 0, 0);
-  transition: transform 1.1s cubic-bezier(0.22, 0.7, 0.2, 1);
+  background-image: var(--scene);
+  background-size: auto 100vh;
+  background-repeat: repeat-x;
+  background-position: var(--cam, 50vw) 0;
+  transition: background-position 1.1s cubic-bezier(0.22, 0.7, 0.2, 1);
 }
 
-/* Cópia do cenário (2800 x 600), posicionada em x pelo HTML. */
-.scene {
-  position: absolute;
-  top: 0;
-  width: 2800px;
-  height: 600px;
-  max-width: none;
-  image-rendering: pixelated;
+/* Fundo que não gira (ex.: floresta): ocupa a tela inteira, cortado ao centro, sem repetir. */
+.panorama.still {
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-position: center;
+  transition: none;
+}
+
+/* Botões de anterior e próximo: o SVG precisa de traço, senão aparece como bloco cheio. */
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-white);
+  cursor: pointer;
+}
+
+.icon-button:hover,
+.icon-button:focus-visible {
+  background: rgb(255 255 255 / 0.1);
+}
+
+.icon-button svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* Chão de deck: tábuas em perspectiva e brilho quente vindo da fogueira. */
@@ -159,17 +180,49 @@
   }
 }
 
-/* Base de toras sob o grupo do centro: o orbe fica "sentado" sobre as toras, e as chamas aparecem ao redor dele. */
+/* Toco deitado no chão, logo abaixo do grupo do centro (sem sobrepor o orbe, que fica por cima dele).
+   O top fica abaixo do raio do orbe escolhido (9rem × 1.3 / 2 ≈ 5.9rem). */
 .fire {
   position: absolute;
-  top: calc(50% + 0.5rem);
+  top: calc(50% + 6rem);
   left: var(--cx);
   z-index: 0;
-  width: 15rem;
-  height: auto;
+  width: 22rem;
   pointer-events: none;
   transform: translateX(-50%);
-  overflow: visible;
+}
+
+/* Sombra de contato no chão: o toco parece apoiado na terra. */
+.fire::before {
+  content: '';
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  bottom: -0.5rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.6), transparent);
+}
+
+/* Luz do fogo: um halo quente atrás do toco que alcança o grupo escolhido. */
+.fire-glow {
+  position: absolute;
+  left: 50%;
+  top: 35%;
+  width: 280%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 160 70 / 0.5), rgb(255 110 30 / 0.18) 50%, transparent 100%);
+  transform: translate(-50%, -50%);
+  animation: home-glow 3.2s ease-in-out infinite;
+}
+
+.log {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 0.4rem 0.6rem rgb(0 0 0 / 0.45));
 }
 
 /* Palco: ocupa a tela toda, então o grupo escolhido fica exatamente no centro. A câmera balança devagar. */
@@ -202,14 +255,14 @@
   top: 0;
   display: grid;
   place-items: center;
-  width: 6.5rem;
-  height: 6.5rem;
+  width: 9rem;
+  height: 9rem;
   margin: 0;
   padding: 0;
   border: 0;
   border-radius: 50%;
   color: var(--color-white);
-  font: 700 2rem/1 var(--font-title);
+  font: 700 2.6rem/1 var(--font-title);
   box-shadow: 0 0.6rem 1.4rem rgb(0 0 0 / 0.55);
   cursor: pointer;
   /* Fila horizontal: --d é a posição em relação ao escolhido. Nada gira em volta do fogo. */
@@ -225,39 +278,22 @@
   pointer-events: none;
 }
 
-/* O escolhido: maior e com anel âmbar, no centro da tela. */
+/* O escolhido: maior, com anel âmbar e iluminado pela luz do fogo, que oscila de leve. */
 .ring-item.is-selected {
-  box-shadow: 0 0 0 4px var(--color-amber), 0 0.8rem 2rem rgb(0 0 0 / 0.5);
+  box-shadow: 0 0 0 4px var(--color-amber), 0 0 2.5rem 0.6rem rgb(255 150 60 / 0.45), 0 0.8rem 2rem rgb(0 0 0 / 0.5);
+  animation: home-light 3.2s ease-in-out infinite;
 }
 
-.flame {
-  transform-box: view-box;
-  transform-origin: 150px 90px;
-  animation: home-flame 4s ease-in-out infinite;
-}
-
-.ember {
-  transform-box: fill-box;
-  animation: home-ember 3.8s ease-out infinite;
-}
-
-@keyframes home-flame {
+@keyframes home-glow {
   50% {
-    transform: scale(1.05) rotate(3deg);
+    opacity: 0.75;
+    transform: translate(-50%, -50%) scale(1.06);
   }
 }
 
-@keyframes home-ember {
-  0% {
-    opacity: 0;
-    transform: translate(0, 0);
-  }
-  20% {
-    opacity: 0.9;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(var(--dx), -70px);
+@keyframes home-light {
+  50% {
+    box-shadow: 0 0 0 4px var(--color-amber), 0 0 3.5rem 1rem rgb(255 150 60 / 0.6), 0 0.8rem 2rem rgb(0 0 0 / 0.5);
   }
 }
 
@@ -527,17 +563,6 @@
   white-space: nowrap;
 }
 
-.pinned-note {
-  justify-self: start;
-  margin: 0;
-  padding: 0.25rem 0.6rem;
-  border-radius: 999px;
-  background: rgb(255 182 46 / 0.16);
-  color: var(--color-amber);
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
 
 .actions {
   display: flex;
@@ -572,11 +597,6 @@
   color: var(--color-black);
 }
 
-/* Ícones do cabeçalho, do menu e das ações: traço branco (ou da cor do texto), sem preenchimento. */
-
-.pin.is-on svg {
-  fill: currentColor;
-}
 
 /* Menu da conta: abre embaixo do ícone de perfil, ícones sempre à esquerda. */
 
@@ -613,27 +633,88 @@
   width: 100%;
 }
 
+/* Painel da listagem sem caixa própria: os cartões flutuam sobre a praia, e as ações ficam embaixo. */
+/* A listagem tem a mesma largura da barra de ações (o dock já é do tamanho das ações) e o mesmo fundo delas. */
+.dock.has-list {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
 .list {
   display: grid;
-  gap: 0.25rem;
+  gap: 0.5rem;
+  /* width 0 + min-width 100%: a lista acompanha a largura das ações e não a aumenta. */
+  width: 0;
+  min-width: 100%;
+  max-height: min(52svh, 32rem);
   margin: 0;
-  padding: 0;
+  padding: 0.5rem;
+  border: 1px solid rgb(255 255 255 / 0.32);
+  border-radius: 1.25rem;
+  background: rgb(14 14 14 / 0.7);
+  overflow-y: auto;
   list-style: none;
   animation: fade-up 0.2s var(--ease-out) both;
 }
 
+/* Cada grupo é um retângulo de largura total: alça para arrastar à esquerda, nome ao lado. */
 .row {
   display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.25rem;
-  border-radius: 0.75rem;
+  align-items: stretch;
+  gap: 0;
+  border: 1px solid rgb(255 255 255 / 0.5);
+  border-radius: 0.4rem;
+  color: var(--color-white);
+  text-shadow: 0 1px 6px rgb(0 0 0 / 0.55);
   animation: fade-up 0.2s var(--ease-out) both;
   animation-delay: calc(var(--i, 0) * 25ms);
 }
 
 .row.is-selected {
-  background: rgb(255 122 26 / 0.18);
+  border-color: var(--color-amber);
+  box-shadow: inset 0 0 0 1px var(--color-amber);
+}
+
+.row.is-dragging {
+  opacity: 0.6;
+  border-style: dashed;
+}
+
+/* Alça: ícone de seis pontinhos, a mão vira "agarrar" ao passar o ponteiro. */
+.grip {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-right: 1px solid rgb(255 255 255 / 0.35);
+  border-radius: 0.4rem 0 0 0.4rem;
+  background: transparent;
+  color: var(--color-white);
+  cursor: grab;
+  touch-action: none;
+}
+
+.grip:active {
+  cursor: grabbing;
+}
+
+.grip:hover {
+  background: rgb(255 255 255 / 0.14);
+}
+
+.grip svg {
+  width: 1.4rem;
+  height: 1.4rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
 }
 
 .name {
@@ -696,28 +777,17 @@
 }
 
 .hint {
-  max-width: 22rem;
+  max-width: 14rem;
   margin: 0;
-  padding: 0 0.5rem;
+  padding: 0 0.25rem;
   text-align: center;
-  color: rgb(255 255 255 / 0.8);
-  font-size: 0.9rem;
+  color: rgb(255 255 255 / 0.5);
+  font-size: 0.72rem;
+  line-height: 1.3;
 }
 
 
 
-.mini:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-
-.pin.is-on {
-  color: var(--color-amber);
-}
-
-.pin.is-on svg {
-  fill: currentColor;
-}
 
 /* Sobre o fundo escuro, o foco precisa de cor clara para aparecer. */
 .home button:focus-visible {
@@ -732,9 +802,14 @@
   }
 
   .ring-item {
-    width: 5.5rem;
-    height: 5.5rem;
-    font-size: 1.7rem;
+    width: 7.5rem;
+    height: 7.5rem;
+    font-size: 2.2rem;
+  }
+
+  /* Orbe menor no celular: o toco desce um pouco menos para continuar abaixo dele. */
+  .fire {
+    top: calc(50% + 5.2rem);
   }
 
   .panel {
@@ -839,18 +914,14 @@
     animation: none;
   }
 
-  .flame,
-  .ember,
   .fog,
-  .firefly {
+  .firefly,
+  .fire-glow,
+  .ring-item.is-selected {
     animation: none;
   }
 
-  .strip {
+  .panorama {
     transition: none;
-  }
-
-  .ember {
-    opacity: 0;
   }
 }

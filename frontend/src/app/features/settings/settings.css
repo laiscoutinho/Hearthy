@@ -95,46 +95,91 @@ h1 {
   opacity: 0.6;
 }
 
-/* Idioma: escolha em lista de rádios, uma opção por linha. */
-.language {
-  display: grid;
-  gap: 0.5rem;
-  margin-bottom: 2rem;
+/* Idioma: dropdown com bandeira e nome. A lista abre sobre o conteúdo, com o mesmo fundo do cabeçalho. */
+.language-picker {
+  position: relative;
+  max-width: 20rem;
 }
 
-.language h2 {
-  margin: 0;
-  font-size: 1.25rem;
-}
-
-.legend {
-  margin-bottom: 0.25rem;
-  padding: 0;
-  font-size: 0.9rem;
-  font-weight: 600;
-}
-
-.language-options {
-  display: grid;
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.radio {
+.language-trigger {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  min-height: 2.5rem;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--color-header-line);
+  border-radius: 0.75rem;
+  background: var(--color-header-bg);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
   cursor: pointer;
 }
 
-.radio input {
-  width: 1.1rem;
-  height: 1.1rem;
+.language-trigger:focus-visible,
+.language-option:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.language-current,
+.language-option {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.flag-none {
+  display: inline-block;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.chevron {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg) translateY(-2px);
+}
+
+.language-list {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  right: 0;
+  display: grid;
+  gap: 0.15rem;
   margin: 0;
-  accent-color: var(--color-orange);
+  padding: 0.4rem;
+  list-style: none;
+  border: 1px solid var(--color-header-line);
+  border-radius: 0.75rem;
+  background: var(--color-header-bg);
+  box-shadow: 0 12px 28px rgb(0 0 0 / 45%);
+}
+
+.language-option {
+  min-height: 2.5rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: 0.5rem;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.language-option:hover {
+  background: rgb(255 255 255 / 0.08);
+}
+
+.language-option.selected {
+  font-weight: 600;
+  color: var(--color-accent-text);
 }
 
 /* Voltar e Salvar ficam lado a lado, na mesma altura, à direita. */
@@ -145,4 +190,159 @@ h1 {
   align-items: center;
   gap: 0.75rem;
   margin-top: 1.5rem;
+}
+
+/* Seções de fundo e planos: mesmo ritmo da seção de idioma, com título, texto e conteúdo. */
+.block {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 2.5rem;
+}
+
+.block h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.block > .lead {
+  margin-bottom: 0.5rem;
+}
+
+/* Fundos: três cartões lado a lado, com a miniatura e o estado de cada um. */
+.scenes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 1rem;
+}
+
+.scene {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.6rem;
+  border: 2px solid rgb(0 0 0 / 0.12);
+  border-radius: 1rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.scene:hover:not(:disabled) {
+  border-color: rgb(0 0 0 / 0.3);
+}
+
+.scene.current {
+  border-color: var(--color-orange);
+}
+
+.scene:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.scene:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.scene-thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  border-radius: 0.6rem;
+  object-fit: cover;
+}
+
+.scene-name {
+  font-weight: 600;
+}
+
+.scene-state {
+  font-size: 0.875rem;
+  opacity: 0.75;
+}
+
+.scene-state.scene-use {
+  color: var(--color-accent-text);
+  opacity: 1;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* Planos: um cartão por plano, o atual primeiro. */
+.plans {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plan {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  border: 1px solid rgb(0 0 0 / 0.12);
+  border-radius: 1rem;
+}
+
+.plan.current {
+  border-color: var(--color-orange);
+}
+
+.plan-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+
+.plan h3 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.price {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.tagline {
+  margin: 0;
+  font-size: 0.9rem;
+  opacity: 0.8;
+}
+
+.limits {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.limits div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.9rem;
+}
+
+.limits dt {
+  opacity: 0.75;
+}
+
+.limits dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-state {
+  margin: 0;
+  font-weight: 600;
+  color: var(--color-accent-text);
 }

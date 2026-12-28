@@ -13,12 +13,9 @@ describe('Login', () => {
 
   const query = <T extends Element = HTMLElement>(selector: string) => page.querySelector<T>(selector)!;
 
-  function fill(email: string, password: string, accept = true): void {
+  function fill(email: string, password: string): void {
     query<HTMLInputElement>('#login-email').value = email;
     query<HTMLInputElement>('#login-password').value = password;
-    const terms = query<HTMLInputElement>('input[name="terms"]');
-    terms.checked = accept;
-    terms.dispatchEvent(new Event('change'));
   }
 
   function submitForm(): void {
@@ -39,16 +36,8 @@ describe('Login', () => {
     vi.unstubAllGlobals();
   });
 
-  it('não envia enquanto os termos não forem aceitos', async () => {
-    document.cookie = 'hearthy_csrf=t; path=/';
-    fill('ana@example.com', 'senha-forte-123', false);
-
-    submitForm();
-    await fixture.whenStable();
-    fixture.detectChanges();
-
-    expect(fetchMock).not.toHaveBeenCalled();
-    expect(TestBed.inject(Toasts).items().at(-1)?.message).toContain('Tick the box');
+  it('não pede o aceite dos termos (ele fica só no cadastro)', () => {
+    expect(page.querySelector('input[name="terms"]')).toBeNull();
   });
 
   it('mostra o erro do backend com o texto do idioma atual', async () => {

@@ -29,6 +29,8 @@ public class AuthService {
 	public static final String PURPOSE_VERIFY_EMAIL = "VERIFY_EMAIL";
 	public static final String PURPOSE_PASSWORD_RESET = "PASSWORD_RESET";
 	public static final int MAX_CODE_ATTEMPTS = 5;
+	/** Versão dos Termos de uso e da Política de privacidade que o aceite registra. Mudar o texto muda esta versão. */
+	public static final String TERMS_VERSION = "2026-12-28";
 
 	private static final Logger log = LoggerFactory.getLogger(AuthService.class);
 
@@ -64,6 +66,8 @@ public class AuthService {
 			throw new ApiException(HttpStatus.CONFLICT, "EMAIL_TAKEN",
 					"Este e-mail já tem uma conta. Entre ou recupere sua senha.");
 		}
+		// O cadastro só existe com o aceite (o controller exige acceptTerms=true).
+		repository.acceptTerms(userId, TERMS_VERSION, now);
 		sendVerification(userId, email, displayName.trim(), now);
 	}
 
@@ -193,7 +197,8 @@ public class AuthService {
 		if (isLocked(user, now)) {
 			throw accountLocked();
 		}
-		if (!hasher.matches(password, user.passwordHash())) {
+		// Conta criada pelo Google não tem senha: entrar com senha responde como senha errada.
+		if (user.passwordHash() == null || !hasher.matches(password, user.passwordHash())) {
 			int failures = user.failedLogins() + 1;
 			boolean lock = failures >= properties.maxFailedLogins();
 			repository.updateFailedLogins(user.id(), lock ? 0 : failures,
@@ -261,7 +266,18 @@ public class AuthService {
 	public Optional<CurrentUser> currentUser(String accessToken) {
 		return repository.findCurrentUser(Tokens.hash(accessToken), clock.instant())
 				.map(user -> new CurrentUser(user.id(), user.email(), user.displayName(),
-						user.emailVerifiedAt() != null, user.createdAt()));
+						user.emailVerifiedAt() != null, user.createdAt(), user.termsAcceptedAt() != null,
+						user.backgroundKey(), user.avatarUpdatedAt(), user.planKey()));
+	}
+
+	/** Registra o aceite dos termos na versão atual. Chamado no cadastro e pela tela de aceite. */
+	public void acceptTerms(UUID userId) {
+		repository.acceptTerms(userId, TERMS_VERSION, clock.instant());
+	}
+
+	/** Abre sessão para a conta já autenticada por outro meio (login com Google). */
+	public TokenPair openSession(UUID userId) {
+		return createSession(userId, clock.instant());
 	}
 
 	private TokenPair createSession(UUID userId, Instant now) {

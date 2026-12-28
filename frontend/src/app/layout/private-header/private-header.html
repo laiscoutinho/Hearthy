@@ -1,5 +1,5 @@
 @let t = i18n.text().header;
-<header class="private-header" [class.is-light]="light()">
+<header class="private-header" [class.is-light]="light()" [class.is-transparent]="transparent()">
   <div class="container bar">
     <a class="logo" routerLink="/inicio" [attr.aria-label]="t.brandAlt">
       <img class="logo-dark" src="brand/hearthy-logo-escuro.png" width="682" height="253" alt="" />
@@ -7,7 +7,23 @@
     </a>
 
     <div class="actions">
-      <a class="button" routerLink="/bem-vindo" data-tour="new-group">{{ t.newGroup }}</a>
+      @if (plan.newGroupBlocked()) {
+        <span class="new-group">
+          <button
+            type="button"
+            class="button is-limited"
+            data-tour="new-group"
+            aria-disabled="true"
+            aria-describedby="new-group-limit"
+            (click)="plansOpen.set(true)"
+          >
+            {{ t.newGroup }}
+          </button>
+          <span id="new-group-limit" role="tooltip" class="limit-hint">{{ limitMessage() }}</span>
+        </span>
+      } @else {
+        <a class="button" routerLink="/bem-vindo" data-tour="new-group">{{ t.newGroup }}</a>
+      }
 
       @if (showTheme()) {
         <app-theme-toggle />
@@ -81,3 +97,7 @@
     </div>
   </div>
 </header>
+
+@if (plansOpen()) {
+  <app-plans-dialog (closed)="plansOpen.set(false)" />
+}

@@ -1,17 +1,26 @@
 spring:
   application:
     name: hearthy
+  servlet:
+    multipart:
+      # A foto de perfil tem limite de 2 MB no serviço; aqui só fica folga para o corpo do formulário.
+      max-file-size: 3MB
+      max-request-size: 3MB
   mail:
-    host: ${MAIL_HOST:localhost}
-    port: ${MAIL_PORT:1025}
+    host: ${BACK_MAIL_HOST}
+    port: ${BACK_MAIL_PORT}
 
 hearthy:
   web:
-    frontend-url: ${FRONTEND_URL:http://localhost:8081}
-    allowed-origins: ${ALLOWED_ORIGINS:http://localhost:8081,http://127.0.0.1:8081,http://localhost:4200}
-    cookie-secure: ${COOKIE_SECURE:true}
+    frontend-url: ${BACK_FRONTEND_URL}
+    allowed-origins: ${BACK_ALLOWED_ORIGINS}
+    cookie-secure: ${BACK_COOKIE_SECURE}
   mail:
-    from: ${MAIL_FROM:Hearthy <nao-responder@hearthy.local>}
+    from: ${BACK_MAIL_FROM}
+  google:
+    client-id: ${BACK_GOOGLE_CLIENT_ID:}
+    client-secret: ${BACK_GOOGLE_CLIENT_SECRET:}
+    redirect-uri: ${BACK_GOOGLE_REDIRECT_URI:}
   auth:
     access-ttl: 15m
     refresh-ttl: 30d
